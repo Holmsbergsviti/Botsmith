@@ -102,6 +102,48 @@ Restart the API, then in the dashboard activate your bot — it will call `setWe
 
 ---
 
+## Deploying to Render
+
+The repo includes a `render.yaml` blueprint — Render will create all services automatically.
+
+### One-click deploy
+
+1. Push this repo to GitHub (if not already there)
+2. Go to [render.com](https://render.com) → **New** → **Blueprint**
+3. Connect your GitHub repo — Render reads `render.yaml` and creates:
+   - **houseofbots-db** — PostgreSQL database (free tier)
+   - **houseofbots-api** — Fastify API (Docker, free tier)
+   - **houseofbots-web** — React SPA (static site, free tier)
+
+### After first deploy — set two env vars
+
+**On `houseofbots-api`** (Render dashboard → service → Environment):
+```
+API_URL = https://houseofbots-api.onrender.com
+```
+This is the public URL Telegram calls for webhooks. Set it, then re-deploy the API.
+
+**On `houseofbots-web`** (same place):
+```
+VITE_API_URL = https://houseofbots-api.onrender.com
+```
+This is baked in at build time. Set it, then trigger a manual deploy of the web service.
+
+### Free tier note
+
+Render's free web services **spin down after 15 minutes of inactivity**, which can cause Telegram webhook calls to time out. For production, upgrade the API to **Starter ($7/mo)** for always-on. Alternatively, use [UptimeRobot](https://uptimerobot.com) to ping `/health` every 5 minutes for free.
+
+### Database migrations & seeding
+
+Migrations run automatically on API startup (`prisma migrate deploy`). To seed the 5 templates, run locally with the Render `DATABASE_URL`:
+
+```bash
+# Get the external connection string from Render dashboard → houseofbots-db → Info
+DATABASE_URL="postgresql://..." cd packages/db && npx ts-node prisma/seed.ts
+```
+
+---
+
 ## License
 
 MIT
