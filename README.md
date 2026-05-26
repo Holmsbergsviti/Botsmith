@@ -102,45 +102,75 @@ Restart the API, then in the dashboard activate your bot — it will call `setWe
 
 ---
 
-## Deploying to Render
+## Deploying — Free, No Credit Card
 
-The repo includes a `render.yaml` blueprint — Render will create all services automatically.
+Three services, all permanently free with no card required:
 
-### One-click deploy
+| Service | Role | Sign up |
+|---|---|---|
+| [Neon](https://neon.tech) | PostgreSQL database | GitHub login |
+| [Koyeb](https://koyeb.com) | Fastify API (Docker) | GitHub login |
+| [Vercel](https://vercel.com) | React frontend | GitHub login |
 
-1. Push this repo to GitHub (if not already there)
-2. Go to [render.com](https://render.com) → **New** → **Blueprint**
-3. Connect your GitHub repo — Render reads `render.yaml` and creates:
-   - **houseofbots-db** — PostgreSQL database (free tier)
-   - **houseofbots-api** — Fastify API (Docker, free tier)
-   - **houseofbots-web** — React SPA (static site, free tier)
+---
 
-### After first deploy — set two env vars
+### Step 1 — Database (Neon)
 
-**On `houseofbots-api`** (Render dashboard → service → Environment):
-```
-API_URL = https://houseofbots-api.onrender.com
-```
-This is the public URL Telegram calls for webhooks. Set it, then re-deploy the API.
+1. Go to [neon.tech](https://neon.tech) → **Sign up with GitHub** → **Create project** → name it `houseofbots`
+2. Copy the **Connection string** (looks like `postgresql://user:pass@ep-xxx.neon.tech/neondb?sslmode=require`)
+3. Keep it handy — you'll paste it as `DATABASE_URL` in the next step
 
-**On `houseofbots-web`** (same place):
-```
-VITE_API_URL = https://houseofbots-api.onrender.com
-```
-This is baked in at build time. Set it, then trigger a manual deploy of the web service.
+---
 
-### Free tier note
+### Step 2 — API (Koyeb)
 
-Render's free web services **spin down after 15 minutes of inactivity**, which can cause Telegram webhook calls to time out. For production, upgrade the API to **Starter ($7/mo)** for always-on. Alternatively, use [UptimeRobot](https://uptimerobot.com) to ping `/health` every 5 minutes for free.
+1. Go to [koyeb.com](https://koyeb.com) → **Sign up with GitHub**
+2. **Create App** → **Docker** → connect your GitHub repo
+3. Set:
+   - **Dockerfile path**: `apps/api/Dockerfile`
+   - **Docker context**: `/` (repo root)
+   - **Port**: `3001`
+4. Add environment variables:
+   ```
+   NODE_ENV        = production
+   DATABASE_URL    = <your Neon connection string>
+   JWT_SECRET      = <random 32-char string>
+   ENCRYPTION_KEY  = <random 32-char string>
+   API_URL         = https://<your-koyeb-app>.koyeb.app
+   PORT            = 3001
+   ```
+   > For `JWT_SECRET` and `ENCRYPTION_KEY`, generate random values at [randomkeygen.com](https://randomkeygen.com) (use "256-bit WEP Keys").
+   
+   > For `API_URL`: Koyeb shows you the public URL before you finish creating the app — use that.
 
-### Database migrations & seeding
+5. Deploy. The API runs `prisma migrate deploy` on startup automatically.
 
-Migrations run automatically on API startup (`prisma migrate deploy`). To seed the 5 templates, run locally with the Render `DATABASE_URL`:
-
+**Seed the templates** (one-time, from your local machine):
 ```bash
-# Get the external connection string from Render dashboard → houseofbots-db → Info
-DATABASE_URL="postgresql://..." cd packages/db && npx ts-node prisma/seed.ts
+DATABASE_URL="postgresql://..." pnpm --filter @hob/db db:seed
 ```
+
+---
+
+### Step 3 — Frontend (Vercel)
+
+1. Go to [vercel.com](https://vercel.com) → **Sign up with GitHub**
+2. **Add New Project** → import your GitHub repo
+3. Set the **Root Directory** to `apps/web`
+4. Framework preset: **Vite**
+5. Add one environment variable:
+   ```
+   VITE_API_URL = https://<your-koyeb-app>.koyeb.app
+   ```
+6. Deploy — Vercel auto-detects Vite and runs `pnpm build`
+
+Your frontend is live at `https://houseofbots.vercel.app` (or a custom domain).
+
+---
+
+### Auto-deploys
+
+Both Koyeb and Vercel redeploy automatically on every push to `main`. 🎉
 
 ---
 
