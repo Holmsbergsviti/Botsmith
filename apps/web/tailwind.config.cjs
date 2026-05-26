@@ -1,0 +1,21 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        'hob-indigo': '#1E1B4B',
+        'hob-gold': '#F5B947',
+        'hob-cream': '#FAF7F2',
+        'hob-charcoal': '#2C2A2E',
+        'hob-sage': '#A8C4A2',
+        'hob-terracotta': '#D67D5C',
+      },
+      fontFamily: {
+        serif: ['Fraunces', 'Georgia', 'serif'],
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+      },
+    },
+  },
+  plugins: [require('@tailwindcss/typography')],
+};

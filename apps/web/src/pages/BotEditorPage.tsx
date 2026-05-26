@@ -1,0 +1,279 @@
+import React, { useState } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Plus, Pencil, Trash2, Zap, ZapOff, Settings, ChevronLeft, Users, MessageSquare } from 'lucide-react';
+import { botsApi, commandsApi } from '../lib/api';
+import { useToast } from '../context/ToastContext';
+import Navbar from '../components/layout/Navbar';
+import Button from '../components/ui/Button';
+import Badge from '../components/ui/Badge';
+import Input from '../components/ui/Input';
+import Textarea from '../components/ui/Textarea';
+import Spinner from '../components/ui/Spinner';
+
+export default function BotEditorPage() {
+  const { id } = useParams<{ id: string }>();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+
+  const { data: botData, isLoading: loadingBot } = useQuery({
+    queryKey: ['bot', id],
+    queryFn: () => botsApi.get(id!).then((r) => r.data.bot),
+    enabled: !!id,
+  });
+
+  const { data: commandsData, isLoading: loadingCmds } = useQuery({
+    queryKey: ['commands', id],
+    queryFn: () => commandsApi.list(id!).then((r) => r.data.commands),
+    enabled: !!id,
+  });
+
+  const { data: stats } = useQuery({
+    queryKey: ['stats', id],
+    queryFn: () => botsApi.stats(id!).then((r) => r.data),
+    enabled: !!id,
+  });
+
+  const [editSettings, setEditSettings] = useState(false);
+  const [settingsForm, setSettingsForm] = useState({ name: '', welcomeMessage: '', avatarUrl: '' });
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [toggling, setToggling] = useState(false);
+
+  const openSettings = () => {
+    if (!botData) return;
+    setSettingsForm({
+      name: botData.name,
+      welcomeMessage: botData.welcomeMessage,
+      avatarUrl: botData.avatarUrl ?? '',
+    });
+    setEditSettings(true);
+  };
+
+  const saveSettings = async () => {
+    setSavingSettings(true);
+    try {
+      await botsApi.update(id!, {
+        name: settingsForm.name,
+        welcomeMessage: settingsForm.welcomeMessage,
+        avatarUrl: settingsForm.avatarUrl || undefined,
+      });
+      qc.invalidateQueries({ queryKey: ['bot', id] });
+      setEditSettings(false);
+      toast('Settings saved!', 'success');
+    } catch {
+      toast('Failed to save settings', 'error');
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const toggleActive = async () => {
+    if (!botData) return;
+    setToggling(true);
+    try {
+      if (botData.isActive) {
+        await botsApi.pause(id!);
+        toast('Bot paused', 'info');
+      } else {
+        await botsApi.activate(id!);
+        toast('Bot activated! 🚀', 'success');
+      }
+      qc.invalidateQueries({ queryKey: ['bot', id] });
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed';
+      toast(msg, 'error');
+    } finally {
+      setToggling(false);
+    }
+  };
+
+  const deleteCommand = useMutation({
+    mutationFn: (cid: string) => commandsApi.delete(id!, cid),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['commands', id] });
+      toast('Command deleted', 'info');
+    },
+    onError: () => toast('Failed to delete command', 'error'),
+  });
+
+  const deleteBot = async () => {
+    if (!confirm('Are you sure you want to delete this bot? This cannot be undone.')) return;
+    try {
+      await botsApi.delete(id!);
+      toast('Bot deleted', 'info');
+      navigate('/dashboard');
+    } catch {
+      toast('Failed to delete bot', 'error');
+    }
+  };
+
+  if (loadingBot) {
+    return (
+      <div className="min-h-screen bg-hob-cream">
+        <Navbar />
+        <div className="flex justify-center py-24"><Spinner className="w-10 h-10" /></div>
+      </div>
+    );
+  }
+
+  if (!botData) {
+    return (
+      <div className="min-h-screen bg-hob-cream">
+        <Navbar />
+        <div className="max-w-2xl mx-auto px-6 py-20 text-center">
+          <p className="text-gray-500">Bot not found.</p>
+          <Link to="/dashboard"><Button className="mt-4">Back to dashboard</Button></Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-hob-cream">
+      <Navbar />
+      <main className="max-w-6xl mx-auto px-6 py-10">
+        {/* Breadcrumb */}
+        <Link to="/dashboard" className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo mb-6">
+          <ChevronLeft className="w-4 h-4" /> Dashboard
+        </Link>
+
+        {/* Bot header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10">
+          <div className="flex items-center gap-4">
+            <div className="bg-hob-indigo/10 text-hob-indigo p-3 rounded-2xl">
+              <Settings className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="flex items-center gap-3">
+                <h1 className="font-serif text-3xl font-bold text-hob-indigo">{botData.name}</h1>
+                <Badge variant={botData.isActive ? 'active' : 'inactive'}>
+                  {botData.isActive ? 'Active' : 'Paused'}
+                </Badge>
+              </div>
+              {botData.username && <p className="text-gray-400 text-sm">@{botData.username}</p>}
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="ghost" size="sm" onClick={openSettings}>
+              <Settings className="w-4 h-4" /> Settings
+            </Button>
+            <Button
+              variant={botData.isActive ? 'danger' : 'primary'}
+              size="sm"
+              loading={toggling}
+              onClick={toggleActive}
+            >
+              {botData.isActive ? <><ZapOff className="w-4 h-4" /> Pause</> : <><Zap className="w-4 h-4" /> Activate</>}
+            </Button>
+          </div>
+        </div>
+
+        {/* Stats */}
+        {stats && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-10">
+            <StatCard icon={<Users className="w-5 h-5" />} label="Total users" value={stats.totalUsers} />
+            <StatCard icon={<MessageSquare className="w-5 h-5" />} label="Messages today" value={stats.messagesToday} />
+            <StatCard icon={<MessageSquare className="w-5 h-5" />} label="This week" value={stats.messagesThisWeek} />
+          </div>
+        )}
+
+        {/* Settings panel (inline) */}
+        {editSettings && (
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-8">
+            <h2 className="font-serif text-xl font-bold text-hob-indigo mb-5">Bot Settings</h2>
+            <div className="space-y-4">
+              <Input
+                label="Bot Name"
+                value={settingsForm.name}
+                onChange={(e) => setSettingsForm((s) => ({ ...s, name: e.target.value }))}
+              />
+              <Textarea
+                label="Welcome Message"
+                value={settingsForm.welcomeMessage}
+                onChange={(e) => setSettingsForm((s) => ({ ...s, welcomeMessage: e.target.value }))}
+                rows={3}
+              />
+              <Input
+                label="Avatar URL (optional)"
+                type="url"
+                value={settingsForm.avatarUrl}
+                onChange={(e) => setSettingsForm((s) => ({ ...s, avatarUrl: e.target.value }))}
+              />
+              <div className="flex gap-3">
+                <Button variant="ghost" onClick={() => setEditSettings(false)}>Cancel</Button>
+                <Button onClick={saveSettings} loading={savingSettings}>Save changes</Button>
+                <Button variant="danger" onClick={deleteBot} className="ml-auto">
+                  <Trash2 className="w-4 h-4" /> Delete bot
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Commands */}
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+            <h2 className="font-serif text-xl font-bold text-hob-indigo">Commands</h2>
+            <Link to={`/bots/${id}/commands/new`}>
+              <Button size="sm" variant="secondary">
+                <Plus className="w-4 h-4" /> Add Command
+              </Button>
+            </Link>
+          </div>
+
+          {loadingCmds ? (
+            <div className="flex justify-center py-12"><Spinner /></div>
+          ) : !commandsData || commandsData.length === 0 ? (
+            <div className="text-center py-16 text-gray-400">
+              <p className="mb-4">No commands yet. Add your first command!</p>
+              <Link to={`/bots/${id}/commands/new`}>
+                <Button size="sm"><Plus className="w-4 h-4" /> Add Command</Button>
+              </Link>
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-50">
+              {commandsData.map((cmd) => (
+                <div key={cmd.id} className="flex items-center gap-4 px-6 py-4 hover:bg-gray-50 transition-colors">
+                  <code className="bg-hob-indigo/10 text-hob-indigo text-sm px-2.5 py-1 rounded-lg font-mono shrink-0">
+                    {cmd.trigger}
+                  </code>
+                  <p className="text-sm text-gray-600 flex-1 truncate">{cmd.responseText}</p>
+                  {cmd.replyMarkup && (
+                    <Badge variant="default">Has buttons</Badge>
+                  )}
+                  <div className="flex gap-2 shrink-0">
+                    <Link to={`/bots/${id}/commands/${cmd.id}/edit`}>
+                      <Button variant="ghost" size="sm">
+                        <Pencil className="w-3.5 h-3.5" />
+                      </Button>
+                    </Link>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => deleteCommand.mutate(cmd.id)}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
+  return (
+    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex items-center gap-3">
+      <div className="bg-hob-indigo/10 text-hob-indigo p-2 rounded-lg">{icon}</div>
+      <div>
+        <p className="text-2xl font-bold text-hob-charcoal">{value}</p>
+        <p className="text-xs text-gray-500">{label}</p>
+      </div>
+    </div>
+  );
+}

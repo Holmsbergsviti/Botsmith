@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  bots         Bot[]
+}
+
+model Bot {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token          String    @unique
+  name           String
+  username       String?
+  avatarUrl      String?
+  welcomeMessage String    @default("Welcome! I'm ready to help.")
+  isActive       Boolean   @default(false)
+  templateId     String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  commands       Command[]
+  botUsers       BotUser[]
+  messages       Message[]
+}
+
+model Command {
+  id           String   @id @default(cuid())
+  botId        String
+  bot          Bot      @relation(fields: [botId], references: [id], onDelete: Cascade)
+  trigger      String
+  responseText String
+  replyMarkup  Json?
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([botId, trigger])
+}
+
+model BotUser {
+  id             String    @id @default(cuid())
+  botId          String
+  bot            Bot       @relation(fields: [botId], references: [id], onDelete: Cascade)
+  telegramUserId String
+  firstName      String?
+  lastName       String?
+  username       String?
+  firstSeenAt    DateTime  @default(now())
+  messages       Message[]
+
+  @@unique([botId, telegramUserId])
+}
+
+model Message {
+  id        String    @id @default(cuid())
+  botId     String
+  bot       Bot       @relation(fields: [botId], references: [id], onDelete: Cascade)
+  botUserId String?
+  botUser   BotUser?  @relation(fields: [botUserId], references: [id])
+  direction Direction
+  text      String
+  createdAt DateTime  @default(now())
+}
+
+enum Direction {
+  IN
+  OUT
+}
+
+model Template {
+  id          String            @id @default(cuid())
+  name        String
+  description String
+  category    String
+  previewText String
+  commands    TemplateCommand[]
+}
+
+model TemplateCommand {
+  id           String   @id @default(cuid())
+  templateId   String
+  template     Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  trigger      String
+  responseText String
+  replyMarkup  Json?
+  sortOrder    Int      @default(0)
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@hob/db",
+  "version": "0.0.1",
+  "scripts": {
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.14.0"
+  },
+  "devDependencies": {
+    "prisma": "^5.14.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.4.0"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}
