@@ -1,7 +1,9 @@
 import axios from 'axios';
+import type { Flow } from '@hob/flow';
 
 const api = axios.create({
-  baseURL: '/api',
+  // VITE_API_URL points at the API when the frontend is hosted separately (e.g. Vercel)
+  baseURL: `${import.meta.env.VITE_API_URL ?? ''}/api`,
   headers: { 'Content-Type': 'application/json' },
 });
 
@@ -60,6 +62,21 @@ export const commandsApi = {
   update: (botId: string, cid: string, data: Partial<Omit<Command, 'id' | 'botId' | 'createdAt' | 'updatedAt'>>) =>
     api.patch<{ command: Command }>(`/bots/${botId}/commands/${cid}`, data),
   delete: (botId: string, cid: string) => api.delete(`/bots/${botId}/commands/${cid}`),
+};
+
+// Flows
+export const flowsApi = {
+  get: (botId: string) =>
+    api.get<{ draft: Flow; publishedAt: string | null; hasUnpublishedChanges: boolean }>(`/bots/${botId}/flow`),
+  save: (botId: string, flow: Flow) => api.put<{ draft: Flow }>(`/bots/${botId}/flow`, flow),
+  publish: (botId: string) => api.post<{ publishedAt: string }>(`/bots/${botId}/flow/publish`),
+  submissions: (botId: string, form?: string) =>
+    api.get<{ submissions: Submission[]; forms: { name: string; count: number }[] }>(`/bots/${botId}/submissions`, {
+      params: form ? { form } : {},
+    }),
+  submissionsCsv: (botId: string, form?: string) =>
+    api.get<Blob>(`/bots/${botId}/submissions`, { params: { format: 'csv', ...(form ? { form } : {}) }, responseType: 'blob' }),
+  payments: (botId: string) => api.get<{ payments: Payment[] }>(`/bots/${botId}/payments`),
 };
 
 // Templates
@@ -131,4 +148,22 @@ export interface TemplateCommand {
   responseText: string;
   replyMarkup?: InlineKeyboardMarkup | null;
   sortOrder: number;
+}
+
+export interface Submission {
+  id: string;
+  formName: string;
+  data: Record<string, string>;
+  createdAt: string;
+  botUser?: { firstName?: string; lastName?: string; username?: string; telegramUserId: string } | null;
+}
+
+export interface Payment {
+  id: string;
+  nodeId: string;
+  amount: number;
+  currency: string;
+  telegramChargeId: string;
+  createdAt: string;
+  botUser?: { firstName?: string; username?: string } | null;
 }

@@ -1,0 +1,153 @@
+import React, { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { ChevronLeft, Download, Star } from 'lucide-react';
+import { botsApi, flowsApi } from '../lib/api';
+import { useToast } from '../context/ToastContext';
+import Navbar from '../components/layout/Navbar';
+import Button from '../components/ui/Button';
+import Spinner from '../components/ui/Spinner';
+
+export default function SubmissionsPage() {
+  const { id: botId } = useParams<{ id: string }>();
+  const { toast } = useToast();
+  const [form, setForm] = useState<string | undefined>();
+  const [downloading, setDownloading] = useState(false);
+
+  const { data: bot } = useQuery({
+    queryKey: ['bot', botId],
+    queryFn: () => botsApi.get(botId!).then((r) => r.data.bot),
+    enabled: !!botId,
+  });
+  const { data, isLoading } = useQuery({
+    queryKey: ['submissions', botId, form],
+    queryFn: () => flowsApi.submissions(botId!, form).then((r) => r.data),
+    enabled: !!botId,
+  });
+  const { data: payments } = useQuery({
+    queryKey: ['payments', botId],
+    queryFn: () => flowsApi.payments(botId!).then((r) => r.data.payments),
+    enabled: !!botId,
+  });
+
+  const submissions = data?.submissions ?? [];
+  const columns = [...new Set(submissions.flatMap((s) => Object.keys(s.data)))];
+
+  const downloadCsv = async () => {
+    setDownloading(true);
+    try {
+      const res = await flowsApi.submissionsCsv(botId!, form);
+      const url = URL.createObjectURL(res.data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${form ?? 'submissions'}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast('Failed to export CSV', 'error');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-hob-cream">
+      <Navbar />
+      <main className="max-w-6xl mx-auto px-6 py-10 space-y-8">
+        <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo">
+          <ChevronLeft className="w-4 h-4" /> {bot?.name ?? 'Bot'}
+        </Link>
+
+        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm">
+          <div className="flex flex-wrap items-center gap-3 px-6 py-4 border-b border-gray-100">
+            <h1 className="font-serif text-xl font-bold text-hob-indigo mr-auto">Form submissions</h1>
+            <div className="flex flex-wrap gap-1.5">
+              <FilterChip active={!form} onClick={() => setForm(undefined)}>All</FilterChip>
+              {data?.forms.map((f) => (
+                <FilterChip key={f.name} active={form === f.name} onClick={() => setForm(f.name)}>
+                  {f.name} ({f.count})
+                </FilterChip>
+              ))}
+            </div>
+            <Button size="sm" variant="ghost" onClick={downloadCsv} loading={downloading} disabled={!submissions.length}>
+              <Download className="w-4 h-4" /> CSV
+            </Button>
+          </div>
+
+          {isLoading ? (
+            <div className="flex justify-center py-12"><Spinner /></div>
+          ) : !submissions.length ? (
+            <p className="text-center py-16 text-gray-400">
+              No submissions yet. Add a <strong>Save form</strong> block to your flow to collect answers.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="text-left text-xs uppercase tracking-wide text-gray-400">
+                  <tr>
+                    <th className="px-6 py-3 font-medium">When</th>
+                    <th className="px-3 py-3 font-medium">Form</th>
+                    <th className="px-3 py-3 font-medium">User</th>
+                    {columns.map((c) => (
+                      <th key={c} className="px-3 py-3 font-medium">{c}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-50">
+                  {submissions.map((s) => (
+                    <tr key={s.id} className="hover:bg-gray-50">
+                      <td className="px-6 py-3 whitespace-nowrap text-gray-500">{new Date(s.createdAt).toLocaleString()}</td>
+                      <td className="px-3 py-3">{s.formName}</td>
+                      <td className="px-3 py-3 text-gray-600">
+                        {s.botUser?.username ? `@${s.botUser.username}` : s.botUser?.firstName ?? '—'}
+                      </td>
+                      {columns.map((c) => (
+                        <td key={c} className="px-3 py-3 text-hob-charcoal">{s.data[c] ?? ''}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm">
+          <div className="flex items-center gap-2 px-6 py-4 border-b border-gray-100">
+            <Star className="w-5 h-5 text-hob-gold" />
+            <h2 className="font-serif text-xl font-bold text-hob-indigo">Payments</h2>
+            <span className="ml-auto text-sm text-gray-500">
+              {payments?.reduce((sum, p) => sum + p.amount, 0) ?? 0} ⭐ total
+            </span>
+          </div>
+          {!payments?.length ? (
+            <p className="text-center py-12 text-gray-400">No payments yet.</p>
+          ) : (
+            <div className="divide-y divide-gray-50">
+              {payments.map((p) => (
+                <div key={p.id} className="flex items-center gap-4 px-6 py-3 text-sm">
+                  <span className="text-gray-500 w-44">{new Date(p.createdAt).toLocaleString()}</span>
+                  <span className="flex-1">{p.botUser?.username ? `@${p.botUser.username}` : p.botUser?.firstName ?? '—'}</span>
+                  <span className="font-semibold">{p.amount} ⭐</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function FilterChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`text-xs px-3 py-1 rounded-full border transition-colors ${
+        active ? 'bg-hob-indigo text-white border-hob-indigo' : 'border-gray-200 text-gray-600 hover:border-hob-indigo'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}

@@ -1,6 +1,27 @@
 # House of Bots
 
-**House of Bots** is a no-code platform for building, hosting, and managing Telegram bots — all from a beautiful web dashboard. Connect your bot token, define commands and responses, go live in minutes.
+**House of Bots** is a no-code platform for building, hosting, and managing Telegram bots — all from a beautiful web dashboard. Connect your bot token, design the conversation in the visual flow builder, go live in minutes.
+
+## Flow builder
+
+Each bot has a visual flow (`/bots/:id/flow`) made of blocks connected by arrows:
+
+| Block | What it does |
+|-------|--------------|
+| Start | Entry point, triggered by a `/command` (`/start` deep-link params land in `{{start_param}}`) |
+| Message | Sends text; menu buttons branch the flow, link buttons open a URL |
+| Question | Asks something and saves the answer (text, number, email or phone, validated) |
+| Condition | Branches on a saved answer (equals, contains, exists, greater/less than) |
+| Save form | Stores collected answers as a submission (viewable and exportable as CSV) |
+| Payment | Sends a Telegram Stars invoice; the `paid` arrow runs after payment |
+| End | Ends the conversation |
+
+Messages can use `{{first_name}}`, `{{username}}` and any saved answer like `{{email}}`.
+Edits are saved as a draft; the bot runs the last **published** version. A published flow
+takes priority over the simple `/command` replies, which still work as a fallback.
+
+The flow format and the conversation engine live in `packages/flow` (`@hob/flow`), a pure
+module shared by the API and the editor (`pnpm --filter @hob/flow test`).
 
 ---
 
@@ -32,9 +53,12 @@ pnpm install
 
 # 5. Run database migrations and seed templates
 pnpm db:migrate
-cd packages/db && npx ts-node prisma/seed.ts && cd ../..
+pnpm --filter @hob/db db:seed
 
-# 6. Start dev servers (api on :3001, web on :5173)
+# 6. Build shared packages once (dev also does this automatically)
+pnpm build --filter @hob/db --filter @hob/flow
+
+# 7. Start dev servers (api on :3001, web on :5173)
 pnpm dev
 ```
 
@@ -55,6 +79,9 @@ API_URL=https://abc123.ngrok-free.app
 
 Restart the API, then in the dashboard activate your bot — it will call `setWebhook` automatically.
 
+Activation also registers a random webhook secret; the API rejects webhook calls that don't carry it.
+Bots activated before this was added must be paused and activated once more.
+
 ---
 
 ## Project Structure
@@ -65,7 +92,8 @@ Restart the API, then in the dashboard activate your bot — it will call `setWe
 │   ├── api/          # Fastify + TypeScript REST API (port 3001)
 │   └── web/          # React + Vite + Tailwind frontend (port 5173)
 ├── packages/
-│   └── db/           # @hob/db — Prisma schema, client, seed
+│   ├── db/           # @hob/db — Prisma schema, migrations, client, seed
+│   └── flow/         # @hob/flow — flow schema + conversation engine (tested)
 ├── turbo.json        # Turborepo task pipeline
 ├── pnpm-workspace.yaml
 ├── docker-compose.yml
@@ -88,6 +116,10 @@ Restart the API, then in the dashboard activate your bot — it will call `setWe
 | POST | `/api/bots/:id/commands` | Create command |
 | GET | `/api/templates` | List templates |
 | POST | `/api/bots/:id/apply-template` | Apply a template |
+| GET/PUT | `/api/bots/:id/flow` | Read / save the flow draft |
+| POST | `/api/bots/:id/flow/publish` | Make the draft live |
+| GET | `/api/bots/:id/submissions` | Form submissions (`?form=`, `?format=csv`) |
+| GET | `/api/bots/:id/payments` | Telegram Stars payments |
 | POST | `/webhook/:botId` | Telegram webhook receiver |
 
 ---
@@ -144,6 +176,9 @@ Three services, all permanently free with no card required:
    > For `API_URL`: Koyeb shows you the public URL before you finish creating the app — use that.
 
 5. Deploy. The API runs `prisma migrate deploy` on startup automatically.
+   If your database was created earlier with `prisma db push` (before migrations were committed),
+   mark the baseline as applied once: `DATABASE_URL=... npx prisma migrate resolve --applied 20261013000000_init`
+   from `packages/db`.
 
 **Seed the templates** (one-time, from your local machine):
 ```bash

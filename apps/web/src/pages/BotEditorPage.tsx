@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Pencil, Trash2, Zap, ZapOff, Settings, ChevronLeft, Users, MessageSquare } from 'lucide-react';
+import { Plus, Pencil, Trash2, Zap, ZapOff, Settings, ChevronLeft, Users, MessageSquare, Workflow, ClipboardList } from 'lucide-react';
 import { botsApi, commandsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
@@ -177,6 +177,31 @@ export default function BotEditorPage() {
             <StatCard icon={<MessageSquare className="w-5 h-5" />} label="This week" value={stats.messagesThisWeek} />
           </div>
         )}
+
+        {/* Flow builder */}
+        <div className="bg-hob-indigo text-white rounded-2xl p-6 mb-8 flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="bg-white/10 p-3 rounded-xl self-start">
+            <Workflow className="w-6 h-6" />
+          </div>
+          <div className="flex-1">
+            <h2 className="font-serif text-xl font-bold">Flow builder</h2>
+            <p className="text-sm text-white/70">
+              Design menus, questions, forms and payments visually. A published flow takes priority over the commands below.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Link to={`/bots/${id}/submissions`}>
+              <Button size="sm" variant="ghost" className="border-white/40 text-white">
+                <ClipboardList className="w-4 h-4" /> Submissions
+              </Button>
+            </Link>
+            <Link to={`/bots/${id}/flow`}>
+              <Button size="sm" variant="secondary">
+                <Workflow className="w-4 h-4" /> Open builder
+              </Button>
+            </Link>
+          </div>
+        </div>
 
         {/* Settings panel (inline) */}
         {editSettings && (
