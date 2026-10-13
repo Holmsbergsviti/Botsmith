@@ -1,0 +1,223 @@
+import type { Flow, FlowNode, InputType } from './schema';
+
+// The engine is pure: given a flow, a user's session and one incoming event it
+// returns what to send and the next session. All Telegram and database I/O
+// lives in the API, which keeps the conversation logic easy to test.
+
+export interface Session {
+  /** Node the user is parked on (a question, a menu, an unpaid invoice), or null. */
+  nodeId: string | null;
+  vars: Record<string, string>;
+}
+
+export type FlowEvent =
+  | { kind: 'text'; text: string }
+  | { kind: 'callback'; data: string }
+  | { kind: 'payment'; payload: string };
+
+export interface OutButton {
+  label: string;
+  data?: string;
+  url?: string;
+}
+
+export type Action =
+  | { type: 'send'; text: string; buttons?: OutButton[] }
+  | { type: 'invoice'; title: string; description: string; amount: number; currency: string; payload: string }
+  | { type: 'submit'; formName: string; data: Record<string, string> };
+
+export interface StepResult {
+  /** False when the flow has nothing to say about this event (caller may fall back). */
+  handled: boolean;
+  actions: Action[];
+  session: Session;
+}
+
+const MAX_STEPS = 50;
+
+export const callbackData = (nodeId: string, buttonId: string) => `b:${nodeId}:${buttonId}`;
+export const paymentPayload = (nodeId: string) => `p:${nodeId}`;
+
+export function newSession(vars: Record<string, string> = {}): Session {
+  return { nodeId: null, vars };
+}
+
+export function step(flow: Flow, session: Session, event: FlowEvent): StepResult {
+  const nodes = new Map(flow.nodes.map((n) => [n.id, n]));
+  const vars = { ...session.vars };
+  const actions: Action[] = [];
+  const unhandled: StepResult = { handled: false, actions: [], session };
+
+  const run = (startId: string | undefined): StepResult => {
+    const parkedOn = advance(nodes, startId, vars, actions);
+    return { handled: true, actions, session: { nodeId: parkedOn, vars } };
+  };
+
+  if (event.kind === 'text') {
+    const command = parseCommand(event.text);
+    if (command) {
+      const start = flow.nodes.find((n) => n.type === 'start' && n.trigger === command.name);
+      if (start && start.type === 'start') {
+        if (command.arg) vars.start_param = command.arg;
+        return run(start.next);
+      }
+    }
+
+    const current = session.nodeId ? nodes.get(session.nodeId) : undefined;
+    if (current?.type === 'question') {
+      const value = normalizeInput(event.text, current.inputType);
+      if (value === null) {
+        actions.push({ type: 'send', text: current.errorText ?? defaultError(current.inputType) });
+        return { handled: true, actions, session: { nodeId: current.id, vars } };
+      }
+      vars[current.variable] = value;
+      return run(current.next);
+    }
+    return unhandled;
+  }
+
+  if (event.kind === 'callback') {
+    // Buttons encode their own location, so menus keep working after the user
+    // has moved on to another part of the flow.
+    const [tag, nodeId, buttonId] = event.data.split(':');
+    if (tag !== 'b' || !nodeId || !buttonId) return unhandled;
+    const node = nodes.get(nodeId);
+    if (node?.type !== 'message') return unhandled;
+    const button = node.buttons?.find((b) => b.id === buttonId);
+    if (!button) return unhandled;
+    vars.last_choice = button.label;
+    return run(button.next);
+  }
+
+  // Successful payment
+  const [tag, nodeId] = event.payload.split(':');
+  if (tag !== 'p' || !nodeId) return unhandled;
+  const node = nodes.get(nodeId);
+  if (node?.type !== 'payment') return unhandled;
+  vars.paid = 'true';
+  return run(node.next);
+}
+
+/** Walks automatic nodes from `id` and returns the node the user is parked on. */
+function advance(
+  nodes: Map<string, FlowNode>,
+  id: string | undefined,
+  vars: Record<string, string>,
+  actions: Action[],
+): string | null {
+  for (let i = 0; i < MAX_STEPS && id; i++) {
+    const node = nodes.get(id);
+    if (!node) return null;
+
+    switch (node.type) {
+      case 'start':
+        id = node.next;
+        break;
+
+      case 'message': {
+        const buttons = node.buttons ?? [];
+        actions.push({
+          type: 'send',
+          text: interpolate(node.text, vars),
+          buttons: buttons.length
+            ? buttons.map((b) => (b.url ? { label: b.label, url: b.url } : { label: b.label, data: callbackData(node.id, b.id) }))
+            : undefined,
+        });
+        if (buttons.some((b) => !b.url)) return node.id;
+        id = node.next;
+        break;
+      }
+
+      case 'question':
+        actions.push({ type: 'send', text: interpolate(node.text, vars) });
+        return node.id;
+
+      case 'condition':
+        id = evaluate(node.operator, vars[node.variable], node.value) ? node.next : node.elseNext;
+        break;
+
+      case 'form': {
+        const data: Record<string, string> = {};
+        for (const field of node.fields) data[field] = vars[field] ?? '';
+        actions.push({ type: 'submit', formName: node.formName, data });
+        if (node.successText) actions.push({ type: 'send', text: interpolate(node.successText, vars) });
+        id = node.next;
+        break;
+      }
+
+      case 'payment':
+        actions.push({
+          type: 'invoice',
+          title: interpolate(node.title, vars),
+          description: interpolate(node.description, vars),
+          amount: node.amount,
+          currency: node.currency,
+          payload: paymentPayload(node.id),
+        });
+        return node.id;
+
+      case 'end':
+        return null;
+    }
+  }
+  return null;
+}
+
+export function interpolate(text: string, vars: Record<string, string>): string {
+  return text.replace(/\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}/g, (_, name: string) => vars[name] ?? '');
+}
+
+function parseCommand(text: string): { name: string; arg?: string } | null {
+  const match = /^(\/[a-zA-Z0-9_]+)(?:@\w+)?(?:\s+(.+))?$/s.exec(text.trim());
+  if (!match) return null;
+  return { name: match[1]!, arg: match[2]?.trim() };
+}
+
+function normalizeInput(raw: string, type: InputType): string | null {
+  const text = raw.trim();
+  if (!text) return null;
+  switch (type) {
+    case 'number': {
+      const n = Number(text.replace(',', '.'));
+      return Number.isFinite(n) ? String(n) : null;
+    }
+    case 'email':
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text) ? text.toLowerCase() : null;
+    case 'phone': {
+      const digits = text.replace(/[\s()-]/g, '');
+      return /^\+?\d{7,15}$/.test(digits) ? digits : null;
+    }
+    default:
+      return text;
+  }
+}
+
+function defaultError(type: InputType): string {
+  switch (type) {
+    case 'number':
+      return 'Please send a number.';
+    case 'email':
+      return 'Please send a valid email address.';
+    case 'phone':
+      return 'Please send a valid phone number.';
+    default:
+      return 'Please send a text reply.';
+  }
+}
+
+function evaluate(op: string, actual: string | undefined, expected = ''): boolean {
+  switch (op) {
+    case 'exists':
+      return actual !== undefined && actual !== '';
+    case 'equals':
+      return (actual ?? '').toLowerCase() === expected.toLowerCase();
+    case 'contains':
+      return (actual ?? '').toLowerCase().includes(expected.toLowerCase());
+    case 'gt':
+      return Number(actual) > Number(expected);
+    case 'lt':
+      return Number(actual) < Number(expected);
+    default:
+      return false;
+  }
+}
