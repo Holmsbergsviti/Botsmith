@@ -11,7 +11,7 @@ import botRoutes from './routes/bots.js';
 import commandRoutes from './routes/commands.js';
 import flowRoutes from './routes/flows.js';
 import statsRoutes from './routes/stats.js';
-import templateRoutes from './routes/templates.js';
+import templateRoutes, { applyTemplateRoutes } from './routes/templates.js';
 import webhookRoutes from './routes/webhook.js';
 
 export async function buildServer() {
@@ -47,13 +47,7 @@ export async function buildServer() {
       await api.register(statsRoutes, { prefix: '/bots' });
       await api.register(flowRoutes, { prefix: '/bots/:id' });
       await api.register(templateRoutes, { prefix: '/templates' });
-      // Also expose apply-template under bots
-      await api.register(
-        async (botsApi) => {
-          await botsApi.register(templateRoutes, { prefix: '' });
-        },
-        { prefix: '/bots' },
-      );
+      await api.register(applyTemplateRoutes, { prefix: '/bots' });
     },
     { prefix: '/api' },
   );

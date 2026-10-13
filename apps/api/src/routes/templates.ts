@@ -10,7 +10,11 @@ const templateRoutes: FastifyPluginAsync = async (fastify) => {
     });
     return reply.send({ templates });
   });
+};
 
+// Mounted under /api/bots. Kept separate from templateRoutes so the template
+// list (GET /) isn't registered twice, which clashed with GET /api/bots.
+export const applyTemplateRoutes: FastifyPluginAsync = async (fastify) => {
   // Apply a template to a bot
   fastify.post('/:id/apply-template', {
     preHandler: [fastify.authenticate],

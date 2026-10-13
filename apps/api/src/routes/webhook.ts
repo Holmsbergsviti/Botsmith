@@ -143,10 +143,13 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
 
         if (msg.successful_payment) {
           const p = msg.successful_payment;
-          await fastify.prisma.payment.upsert({
+          // Telegram may redeliver an update; only continue the flow once per charge
+          const seen = await fastify.prisma.payment.findUnique({
             where: { telegramChargeId: p.telegram_payment_charge_id },
-            update: {},
-            create: {
+          });
+          if (seen) return;
+          await fastify.prisma.payment.create({
+            data: {
               botId: bot.id,
               botUserId: botUser.id,
               nodeId: p.invoice_payload.replace(/^p:/, ''),
