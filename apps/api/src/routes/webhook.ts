@@ -1,6 +1,9 @@
+import crypto from 'crypto';
 import { FastifyPluginAsync } from 'fastify';
-import { sendMessage, answerCallbackQuery } from '../lib/telegram.js';
+import type { FlowEvent } from '@hob/flow';
+import { sendMessage, answerCallbackQuery, answerPreCheckoutQuery } from '../lib/telegram.js';
 import { decryptToken } from '../lib/crypto.js';
+import { loadPublishedFlow, runFlow } from '../lib/runtime.js';
 
 interface TelegramFrom {
   id: number;
@@ -14,6 +17,12 @@ interface TelegramMessage {
   from?: TelegramFrom;
   chat: { id: number };
   text?: string;
+  successful_payment?: {
+    currency: string;
+    total_amount: number;
+    invoice_payload: string;
+    telegram_payment_charge_id: string;
+  };
 }
 
 interface TelegramCallbackQuery {
@@ -23,29 +32,50 @@ interface TelegramCallbackQuery {
   data?: string;
 }
 
+interface TelegramPreCheckoutQuery {
+  id: string;
+  from: TelegramFrom;
+  currency: string;
+  total_amount: number;
+  invoice_payload: string;
+}
+
 interface TelegramUpdate {
   update_id: number;
   message?: TelegramMessage;
   callback_query?: TelegramCallbackQuery;
+  pre_checkout_query?: TelegramPreCheckoutQuery;
 }
 
 const POWERED_BY = '\n\n_Powered by [House of Bots](https://houseofbots.com)_';
 
+function secretMatches(expected: string | null, received: unknown): boolean {
+  if (!expected || typeof received !== 'string') return false;
+  const a = Buffer.from(expected);
+  const b = Buffer.from(received);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 const webhookRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post('/:botId', async (request, reply) => {
-    // Always return 200 to Telegram
-    reply.status(200).send({ ok: true });
-
     const { botId } = request.params as { botId: string };
     const update = request.body as TelegramUpdate;
 
-    try {
-      const bot = await fastify.prisma.bot.findUnique({
-        where: { id: botId },
-        include: { commands: true },
-      });
+    const bot = await fastify.prisma.bot.findUnique({
+      where: { id: botId },
+      include: { commands: true },
+    });
 
-      if (!bot || !bot.isActive) return;
+    // Telegram echoes the secret we registered in setWebhook; anything else is forged
+    if (!bot || !secretMatches(bot.webhookSecret, request.headers['x-telegram-bot-api-secret-token'])) {
+      return reply.status(401).send({ ok: false });
+    }
+
+    // Always return 200 to Telegram so it doesn't retry
+    reply.status(200).send({ ok: true });
+
+    try {
+      if (!bot.isActive) return;
 
       let rawToken: string;
       try {
@@ -55,17 +85,10 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
         return;
       }
 
-      // Handle regular messages
-      if (update.message) {
-        const msg = update.message;
-        const chatId = msg.chat.id;
-        const text = msg.text ?? '';
-        const from = msg.from;
+      const flow = await loadPublishedFlow(fastify, bot.id);
 
-        if (!from) return;
-
-        // Upsert bot user
-        const botUser = await fastify.prisma.botUser.upsert({
+      const upsertBotUser = (from: TelegramFrom) =>
+        fastify.prisma.botUser.upsert({
           where: {
             botId_telegramUserId: {
               botId: bot.id,
@@ -86,6 +109,56 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
           },
         });
 
+      const profile = (from: TelegramFrom) => ({
+        first_name: from.first_name ?? '',
+        last_name: from.last_name ?? '',
+        username: from.username ?? '',
+      });
+
+      const tryFlow = async (from: TelegramFrom, botUserId: string, chatId: number, event: FlowEvent) =>
+        !!flow &&
+        runFlow(fastify, flow, { botId: bot.id, token: rawToken, chatId, botUserId, profile: profile(from) }, event);
+
+      // Payments: Telegram asks us to confirm the order before charging
+      if (update.pre_checkout_query) {
+        const q = update.pre_checkout_query;
+        const nodeId = q.invoice_payload.startsWith('p:') ? q.invoice_payload.slice(2) : '';
+        const node = flow?.nodes.find((n) => n.id === nodeId);
+        const valid =
+          node?.type === 'payment' && node.amount === q.total_amount && node.currency === q.currency;
+        await answerPreCheckoutQuery(rawToken, q.id, valid);
+        return;
+      }
+
+      // Handle regular messages
+      if (update.message) {
+        const msg = update.message;
+        const chatId = msg.chat.id;
+        const text = msg.text ?? '';
+        const from = msg.from;
+
+        if (!from) return;
+
+        const botUser = await upsertBotUser(from);
+
+        if (msg.successful_payment) {
+          const p = msg.successful_payment;
+          await fastify.prisma.payment.upsert({
+            where: { telegramChargeId: p.telegram_payment_charge_id },
+            update: {},
+            create: {
+              botId: bot.id,
+              botUserId: botUser.id,
+              nodeId: p.invoice_payload.replace(/^p:/, ''),
+              amount: p.total_amount,
+              currency: p.currency,
+              telegramChargeId: p.telegram_payment_charge_id,
+            },
+          });
+          await tryFlow(from, botUser.id, chatId, { kind: 'payment', payload: p.invoice_payload });
+          return;
+        }
+
         // Log inbound message
         await fastify.prisma.message.create({
           data: {
@@ -96,7 +169,9 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
           },
         });
 
-        // Find matching command
+        if (await tryFlow(from, botUser.id, chatId, { kind: 'text', text })) return;
+
+        // Fall back to simple command → reply pairs
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const command = (bot.commands as any[]).find((cmd) => text.startsWith(cmd.trigger));
 
@@ -135,27 +210,9 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
 
         if (!chatId) return;
 
-        // Upsert bot user
-        const botUser = await fastify.prisma.botUser.upsert({
-          where: {
-            botId_telegramUserId: {
-              botId: bot.id,
-              telegramUserId: String(from.id),
-            },
-          },
-          update: {
-            firstName: from.first_name,
-            lastName: from.last_name,
-            username: from.username,
-          },
-          create: {
-            botId: bot.id,
-            telegramUserId: String(from.id),
-            firstName: from.first_name,
-            lastName: from.last_name,
-            username: from.username,
-          },
-        });
+        const botUser = await upsertBotUser(from);
+
+        if (await tryFlow(from, botUser.id, chatId, { kind: 'callback', data })) return;
 
         // Match callback data against command triggers
         // eslint-disable-next-line @typescript-eslint/no-explicit-any

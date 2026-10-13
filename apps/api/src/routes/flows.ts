@@ -1,0 +1,127 @@
+import { FastifyPluginAsync, FastifyRequest } from 'fastify';
+import { Prisma } from '@hob/db';
+import { emptyFlow, flowSchema } from '@hob/flow';
+
+// Mounted under /api/bots/:id
+
+const flowRoutes: FastifyPluginAsync = async (fastify) => {
+  const ownedBot = (request: FastifyRequest) => {
+    const { id } = request.params as { id: string };
+    return fastify.prisma.bot.findFirst({ where: { id, userId: request.user.userId } });
+  };
+
+  // Current draft, plus whether it differs from what's live
+  fastify.get('/flow', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const bot = await ownedBot(request);
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+
+    const flow = await fastify.prisma.flow.findUnique({ where: { botId: bot.id } });
+    return reply.send({
+      draft: flow?.draft ?? emptyFlow,
+      publishedAt: flow?.publishedAt ?? null,
+      hasUnpublishedChanges: !flow?.published || JSON.stringify(flow.draft) !== JSON.stringify(flow.published),
+    });
+  });
+
+  // Save draft (validated, but not live until published)
+  fastify.put('/flow', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const bot = await ownedBot(request);
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+
+    const result = flowSchema.safeParse(request.body);
+    if (!result.success) {
+      return reply.status(400).send({ error: result.error.issues[0]?.message ?? 'Invalid flow', issues: result.error.issues });
+    }
+    const draft = result.data as Prisma.InputJsonObject;
+    const flow = await fastify.prisma.flow.upsert({
+      where: { botId: bot.id },
+      create: { botId: bot.id, draft },
+      update: { draft },
+    });
+    return reply.send({ draft: flow.draft, publishedAt: flow.publishedAt });
+  });
+
+  // Make the saved draft live
+  fastify.post('/flow/publish', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const bot = await ownedBot(request);
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+
+    const flow = await fastify.prisma.flow.findUnique({ where: { botId: bot.id } });
+    if (!flow) return reply.status(400).send({ error: 'Save the flow before publishing' });
+
+    const result = flowSchema.safeParse(flow.draft);
+    if (!result.success) {
+      return reply.status(400).send({ error: result.error.issues[0]?.message ?? 'Invalid flow' });
+    }
+    if (!result.data.nodes.some((n) => n.type === 'start')) {
+      return reply.status(400).send({ error: 'Add a Start block so users can enter the flow' });
+    }
+
+    const updated = await fastify.prisma.flow.update({
+      where: { botId: bot.id },
+      data: { published: flow.draft as Prisma.InputJsonObject, publishedAt: new Date() },
+    });
+    return reply.send({ publishedAt: updated.publishedAt });
+  });
+
+  // Form submissions, newest first; ?form=Name filters, ?format=csv exports
+  fastify.get('/submissions', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const bot = await ownedBot(request);
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+
+    const { form, format } = request.query as { form?: string; format?: string };
+    const submissions = await fastify.prisma.submission.findMany({
+      where: { botId: bot.id, ...(form ? { formName: form } : {}) },
+      include: { botUser: { select: { firstName: true, lastName: true, username: true, telegramUserId: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: format === 'csv' ? 10000 : 500,
+    });
+
+    if (format !== 'csv') {
+      const forms = await fastify.prisma.submission.groupBy({
+        by: ['formName'],
+        where: { botId: bot.id },
+        _count: true,
+      });
+      return reply.send({ submissions, forms: forms.map((f) => ({ name: f.formName, count: f._count })) });
+    }
+
+    const fields = [...new Set(submissions.flatMap((s) => Object.keys(s.data as object)))];
+    const header = ['submitted_at', 'form', 'telegram_user', ...fields];
+    const rows = submissions.map((s) => {
+      const data = s.data as Record<string, string>;
+      return [
+        s.createdAt.toISOString(),
+        s.formName,
+        s.botUser?.username ? `@${s.botUser.username}` : (s.botUser?.telegramUserId ?? ''),
+        ...fields.map((f) => data[f] ?? ''),
+      ];
+    });
+    const csv = [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
+    return reply
+      .header('Content-Type', 'text/csv; charset=utf-8')
+      .header('Content-Disposition', `attachment; filename="submissions-${bot.id}.csv"`)
+      .send(csv);
+  });
+
+  fastify.get('/payments', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const bot = await ownedBot(request);
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+
+    const payments = await fastify.prisma.payment.findMany({
+      where: { botId: bot.id },
+      include: { botUser: { select: { firstName: true, username: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 500,
+    });
+    return reply.send({ payments });
+  });
+};
+
+function csvCell(value: string): string {
+  // Quote everything and neutralise spreadsheet formula injection
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+export default flowRoutes;

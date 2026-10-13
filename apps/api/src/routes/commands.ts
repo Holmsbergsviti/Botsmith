@@ -1,5 +1,6 @@
 import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
+import { Prisma } from '@hob/db';
 
 const createCommandSchema = z.object({
   trigger: z.string().regex(/^\/[a-zA-Z0-9_]+$/, 'Trigger must start with / and contain only letters, numbers, and underscores'),
@@ -68,7 +69,7 @@ const commandRoutes: FastifyPluginAsync = async (fastify) => {
         botId,
         trigger,
         responseText,
-        replyMarkup: replyMarkup ?? null,
+        replyMarkup: (replyMarkup ?? Prisma.JsonNull) as Prisma.InputJsonValue,
         sortOrder: sortOrder ?? 0,
       },
     });
@@ -136,7 +137,13 @@ const commandRoutes: FastifyPluginAsync = async (fastify) => {
 
     const updated = await fastify.prisma.command.update({
       where: { id: cid },
-      data: result.data,
+      data: {
+        ...result.data,
+        replyMarkup:
+          result.data.replyMarkup === undefined
+            ? undefined
+            : ((result.data.replyMarkup ?? Prisma.JsonNull) as Prisma.InputJsonValue),
+      },
     });
 
     return reply.send({ command: updated });

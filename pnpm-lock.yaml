@@ -29,6 +29,9 @@ importers:
       '@hob/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@hob/flow':
+        specifier: workspace:*
+        version: link:../../packages/flow
       bcrypt:
         specifier: ^5.1.1
         version: 5.1.1
