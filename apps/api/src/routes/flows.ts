@@ -1,6 +1,8 @@
 import { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { Prisma } from '@hob/db';
-import { emptyFlow, flowSchema } from '@hob/flow';
+import { commandMenu, emptyFlow, flowSchema } from '@hob/flow';
+import { decryptToken } from '../lib/crypto.js';
+import { setMyCommands } from '../lib/telegram.js';
 
 // Mounted under /api/bots/:id
 
@@ -61,7 +63,16 @@ const flowRoutes: FastifyPluginAsync = async (fastify) => {
       where: { botId: bot.id },
       data: { published: flow.draft as Prisma.InputJsonObject, publishedAt: new Date() },
     });
-    return reply.send({ publishedAt: updated.publishedAt });
+    // Keep Telegram's "/" menu in sync with the flow's commands. Not fatal: the
+    // flow is live either way, so report it as a warning for the editor to show.
+    let warning: string | undefined;
+    try {
+      await setMyCommands(decryptToken(bot.token), commandMenu(result.data));
+    } catch (err) {
+      fastify.log.warn({ err }, 'setMyCommands failed');
+      warning = 'Published, but Telegram did not accept the command menu. Check your command names.';
+    }
+    return reply.send({ publishedAt: updated.publishedAt, warning });
   });
 
   // Form submissions, newest first; ?form=Name filters, ?format=csv exports

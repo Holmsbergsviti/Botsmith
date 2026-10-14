@@ -99,28 +99,71 @@ async function call(token: string, method: string, body: Record<string, unknown>
   }
 }
 
-export interface InlineButton {
+export interface OutgoingButton {
   label: string;
   data?: string;
   url?: string;
+  /** Open `url` as a Mini App inside Telegram */
+  app?: boolean;
 }
 
-/** Sends plain text (no parse mode, so user-supplied answers can't break formatting). */
-export async function sendText(
-  token: string,
-  chatId: number | string,
-  text: string,
-  buttons?: InlineButton[],
-): Promise<void> {
-  const body: Record<string, unknown> = { chat_id: chatId, text };
-  if (buttons?.length) {
-    body.reply_markup = {
-      inline_keyboard: buttons.map((b) => [
-        b.url ? { text: b.label, url: b.url } : { text: b.label, callback_data: b.data },
-      ]),
-    };
+export interface OutgoingMessage {
+  text: string;
+  imageUrl?: string;
+  buttons?: OutgoingButton[];
+  keyboard?: 'inline' | 'reply';
+}
+
+const CAPTION_LIMIT = 1024;
+
+function replyMarkup(msg: OutgoingMessage): unknown {
+  const buttons = msg.buttons ?? [];
+  if (!buttons.length) return undefined;
+  if (msg.keyboard === 'reply') {
+    // Phone-keyboard buttons send their label as a message; only Mini App links are allowed
+    const keys = buttons
+      .filter((b) => !b.url || b.app)
+      .map((b) => (b.url ? { text: b.label, web_app: { url: b.url } } : { text: b.label }));
+    const rows: unknown[][] = [];
+    for (let i = 0; i < keys.length; i += 2) rows.push(keys.slice(i, i + 2));
+    return { keyboard: rows, resize_keyboard: true, is_persistent: true };
   }
-  await call(token, 'sendMessage', body);
+  return {
+    inline_keyboard: buttons.map((b) => [
+      b.url
+        ? b.app
+          ? { text: b.label, web_app: { url: b.url } }
+          : { text: b.label, url: b.url }
+        : { text: b.label, callback_data: b.data },
+    ]),
+  };
+}
+
+/**
+ * Sends a flow message: plain text (no parse mode, so user-supplied answers can't
+ * break formatting), optionally with a picture and inline or keyboard buttons.
+ */
+export async function sendFlowMessage(token: string, chatId: number | string, msg: OutgoingMessage): Promise<void> {
+  const markup = replyMarkup(msg);
+  if (msg.imageUrl) {
+    if (msg.text.length <= CAPTION_LIMIT) {
+      await call(token, 'sendPhoto', { chat_id: chatId, photo: msg.imageUrl, caption: msg.text, reply_markup: markup });
+      return;
+    }
+    await call(token, 'sendPhoto', { chat_id: chatId, photo: msg.imageUrl });
+  }
+  await call(token, 'sendMessage', { chat_id: chatId, text: msg.text, reply_markup: markup });
+}
+
+/** Fills the "/" command menu users see in the chat. */
+export async function setMyCommands(token: string, commands: { command: string; description: string }[]): Promise<void> {
+  const res = await fetch(`${BASE}/bot${token}/setMyCommands`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ commands }),
+  });
+  const data = (await res.json()) as TelegramResponse<boolean>;
+  if (!data.ok) throw new Error(data.description ?? 'Failed to set commands');
 }
 
 /** Invoice in Telegram Stars (currency XTR), which needs no provider token. */
