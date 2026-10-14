@@ -33,6 +33,8 @@ model Bot {
   isActive       Boolean      @default(false)
   // Sent by Telegram in X-Telegram-Bot-Api-Secret-Token on every webhook call
   webhookSecret  String?
+  // Owner's own Telegram chat, linked with /admin <code>, for "Notify me" alerts
+  adminChatId    String?
   templateId     String?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
@@ -41,6 +43,7 @@ model Bot {
   messages       Message[]
   flow           Flow?
   app            MiniAppPage?
+  broadcasts     Broadcast[]
   sessions       Session[]
   submissions    Submission[]
   payments       Payment[]
@@ -69,6 +72,10 @@ model BotUser {
   lastName       String?
   username       String?
   firstSeenAt    DateTime     @default(now())
+  // Labels set by Tag blocks, used to target broadcasts
+  tags           String[]     @default([])
+  // Set when Telegram reports the person blocked the bot; skipped by broadcasts
+  blocked        Boolean      @default(false)
   messages       Message[]
   session        Session?
   submissions    Submission[]
@@ -78,14 +85,18 @@ model BotUser {
 }
 
 model Message {
-  id        String    @id @default(cuid())
-  botId     String
-  bot       Bot       @relation(fields: [botId], references: [id], onDelete: Cascade)
-  botUserId String?
-  botUser   BotUser?  @relation(fields: [botUserId], references: [id])
-  direction Direction
-  text      String
-  createdAt DateTime  @default(now())
+  id         String    @id @default(cuid())
+  botId      String
+  bot        Bot       @relation(fields: [botId], references: [id], onDelete: Cascade)
+  botUserId  String?
+  botUser    BotUser?  @relation(fields: [botUserId], references: [id])
+  direction  Direction
+  text       String
+  // OUT messages typed by a person in the inbox rather than sent by the flow
+  byOperator Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+
+  @@index([botId, botUserId, createdAt])
 }
 
 enum Direction {
@@ -175,4 +186,30 @@ model MiniAppPage {
   published   Json?
   publishedAt DateTime?
   updatedAt   DateTime  @updatedAt
+}
+
+model Broadcast {
+  id        String          @id @default(cuid())
+  botId     String
+  bot       Bot             @relation(fields: [botId], references: [id], onDelete: Cascade)
+  text      String
+  imageUrl  String?
+  // [{ label, url }] link buttons under the message
+  buttons   Json?
+  // Only people with this tag; null means everyone
+  tag       String?
+  status    BroadcastStatus @default(SENDING)
+  total     Int             @default(0)
+  sent      Int             @default(0)
+  failed    Int             @default(0)
+  // Recipients are sent in id order; this is the last BotUser id handled
+  cursor    String?
+  createdAt DateTime        @default(now())
+
+  @@index([botId, createdAt])
+}
+
+enum BroadcastStatus {
+  SENDING
+  DONE
 }

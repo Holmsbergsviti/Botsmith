@@ -143,6 +143,61 @@ describe('flow engine', () => {
     ]);
   });
 
+  it('runs tag, notify, webhook and random blocks, and answers keywords', () => {
+    const f = flowSchema.parse({
+      version: 1,
+      nodes: [
+        { id: 's', type: 'start', trigger: '/start', next: 'ask' },
+        { id: 'faq', type: 'start', trigger: '/prices', keywords: ['price', 'how much'], next: 'p' },
+        { id: 'p', type: 'message', text: 'Coffee is 3€' },
+        { id: 'ask', type: 'question', text: 'Name?', variable: 'name', next: 'tag' },
+        { id: 'tag', type: 'tag', add: ['lead'], remove: ['cold'], next: 'n' },
+        { id: 'n', type: 'notify', text: 'New lead: {{name}}', next: 'w' },
+        { id: 'w', type: 'webhook', url: 'https://hooks.example.com/x', fields: ['name'], next: 'r' },
+        {
+          id: 'r',
+          type: 'random',
+          branches: [
+            { id: 'a', label: 'A', weight: 1, next: 'ma' },
+            { id: 'b', label: 'B', weight: 3, next: 'mb' },
+          ],
+        },
+        { id: 'ma', type: 'message', text: 'Variant A' },
+        { id: 'mb', type: 'message', text: 'Variant B' },
+      ],
+    });
+    const asked = step(f, newSession(), { kind: 'text', text: '/start' }).session;
+    const r = step(f, asked, { kind: 'text', text: 'Ann' }, { random: () => 0.1 });
+    expect(r.actions).toEqual([
+      { type: 'tag', add: ['lead'], remove: ['cold'] },
+      { type: 'notify', text: 'New lead: Ann' },
+      { type: 'webhook', url: 'https://hooks.example.com/x', data: { name: 'Ann' } },
+      { type: 'send', text: 'Variant A', imageUrl: undefined, buttons: undefined, keyboard: undefined },
+    ]);
+    expect(texts(step(f, asked, { kind: 'text', text: 'Ann' }, { random: () => 0.9 }))).toEqual(['Variant B']);
+
+    // Keywords match whole words, case-insensitively, but not while a question is open
+    expect(texts(step(f, newSession(), { kind: 'text', text: 'What is the PRICE?' }))).toEqual(['Coffee is 3€']);
+    expect(texts(step(f, newSession(), { kind: 'text', text: 'how much is it' }))).toEqual(['Coffee is 3€']);
+    expect(step(f, newSession(), { kind: 'text', text: 'priceless' }).handled).toBe(false);
+    expect(step(f, asked, { kind: 'text', text: 'price' }).session.vars.name).toBe('price');
+  });
+
+  it('stays quiet while a human handles the chat, until a command', () => {
+    const f = flowSchema.parse({
+      version: 1,
+      nodes: [
+        { id: 's', type: 'start', trigger: '/start', next: 'h' },
+        { id: 'h', type: 'human', text: 'Connecting you to our team…' },
+      ],
+    });
+    const r = step(f, newSession(), { kind: 'text', text: '/start' });
+    expect(r.actions).toEqual([{ type: 'handoff', text: 'Connecting you to our team…' }]);
+    const quiet = step(f, r.session, { kind: 'text', text: 'hello?' });
+    expect(quiet).toEqual({ handled: true, actions: [], session: r.session });
+    expect(step(f, r.session, { kind: 'text', text: '/start' }).actions).toHaveLength(1);
+  });
+
   it('rejects flows with dangling links', () => {
     const result = flowSchema.safeParse({ version: 1, nodes: [{ id: 's', type: 'start', trigger: '/start', next: 'nope' }] });
     expect(result.success).toBe(false);

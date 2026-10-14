@@ -25,6 +25,17 @@ pictures in messages, buttons shown **as a keyboard** (an app-like menu under th
 link buttons that open **inside Telegram** as a Mini App, and command descriptions that fill
 Telegram's "/" menu when you publish.
 
+## Growth and support tools
+
+- **Broadcasts** (`/bots/:id/broadcasts`): message everyone, or only people with a tag. Sent in
+  small rate-limited batches that the dashboard drives, so it works on serverless hosting.
+- **Inbox** (`/bots/:id/inbox`): read every conversation and reply as a person. A *Talk to a
+  human* block pauses the bot for that person until you press *Resume bot*.
+- **Notifications**: send `/admin <code>` (shown on the bot page) to your bot from your own
+  Telegram, and *Notify me* blocks, hand-offs and Mini App orders will message you there.
+- More flow blocks: **Tag person**, **Send to webhook** (public https URLs only), **Random split**,
+  and **keyword triggers** on Command blocks for FAQ-style auto-replies.
+
 ## Mini App builder
 
 Each bot can also have a **Mini App** (`/bots/:id/app`): a page that opens inside Telegram,

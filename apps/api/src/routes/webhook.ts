@@ -3,7 +3,8 @@ import { FastifyPluginAsync } from 'fastify';
 import type { FlowEvent } from '@hob/flow';
 import { sendMessage, answerCallbackQuery, answerPreCheckoutQuery } from '../lib/telegram.js';
 import { decryptToken } from '../lib/crypto.js';
-import { loadPublishedFlow, runFlow } from '../lib/runtime.js';
+import { loadPublishedFlow, notifyOwner, runFlow } from '../lib/runtime.js';
+import { adminLinkCode } from '../lib/crypto.js';
 import { loadPublishedApp } from '../lib/app.js';
 
 interface TelegramFrom {
@@ -108,15 +109,32 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
             },
           });
 
-        const profile = (from: TelegramFrom) => ({
+        type BotUserRow = Awaited<ReturnType<typeof upsertBotUser>>;
+
+        const profile = (from: TelegramFrom, botUser: BotUserRow) => ({
           first_name: from.first_name ?? '',
           last_name: from.last_name ?? '',
           username: from.username ?? '',
+          tags: botUser.tags.join(','),
         });
 
-        const tryFlow = async (from: TelegramFrom, botUserId: string, chatId: number, event: FlowEvent) =>
+        const tryFlow = async (from: TelegramFrom, botUser: BotUserRow, chatId: number, event: FlowEvent) =>
           !!flow &&
-          runFlow(fastify, flow, { botId: bot.id, token: rawToken, chatId, botUserId, profile: profile(from) }, event);
+          runFlow(
+            fastify,
+            flow,
+            {
+              botId: bot.id,
+              botName: bot.name,
+              token: rawToken,
+              chatId,
+              botUserId: botUser.id,
+              adminChatId: bot.adminChatId,
+              tags: botUser.tags,
+              profile: profile(from, botUser),
+            },
+            event,
+          );
 
         // Payments: Telegram asks us to confirm the order before charging
         if (update.pre_checkout_query) {
@@ -167,7 +185,23 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
                 telegramChargeId: p.telegram_payment_charge_id,
               },
             });
-            await tryFlow(from, botUser.id, chatId, { kind: 'payment', payload: p.invoice_payload });
+            if (p.invoice_payload.startsWith('a:')) {
+              const who = [from.first_name, from.username ? `(@${from.username})` : ''].filter(Boolean).join(' ');
+              await notifyOwner(rawToken, bot.adminChatId, `${who} paid ${p.total_amount} ⭐ in your Mini App`);
+            }
+            await tryFlow(from, botUser, chatId, { kind: 'payment', payload: p.invoice_payload });
+            return;
+          }
+
+          // The owner links their own chat for alerts by sending /admin <code> from the dashboard
+          const adminLink = /^\/admin(?:@\w+)?\s+(\S+)$/.exec(text.trim());
+          if (adminLink) {
+            if (adminLink[1] === adminLinkCode(bot.id)) {
+              await fastify.prisma.bot.update({ where: { id: bot.id }, data: { adminChatId: String(chatId) } });
+              await sendMessage(rawToken, chatId, '✅ Done! This chat will now get your Botsmith notifications.');
+            } else {
+              await sendMessage(rawToken, chatId, 'That code is not right. Copy it again from your bot settings.');
+            }
             return;
           }
 
@@ -181,7 +215,7 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
             },
           });
 
-          if (await tryFlow(from, botUser.id, chatId, { kind: 'text', text })) return;
+          if (await tryFlow(from, botUser, chatId, { kind: 'text', text })) return;
 
           // Fall back to simple command → reply pairs
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -224,7 +258,7 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
 
           const botUser = await upsertBotUser(from);
 
-          if (await tryFlow(from, botUser.id, chatId, { kind: 'callback', data })) return;
+          if (await tryFlow(from, botUser, chatId, { kind: 'callback', data })) return;
 
           // Match callback data against command triggers
           // eslint-disable-next-line @typescript-eslint/no-explicit-any

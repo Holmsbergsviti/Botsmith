@@ -26,3 +26,9 @@ export function decryptToken(encrypted: string): string {
   const decrypted = Buffer.concat([decipher.update(encryptedBuffer), decipher.final()]);
   return decrypted.toString('utf8');
 }
+
+/** Short code the owner sends to their bot (/admin <code>) to receive alerts there. */
+export function adminLinkCode(botId: string): string {
+  const secret = process.env.JWT_SECRET ?? process.env.ENCRYPTION_KEY ?? '';
+  return crypto.createHmac('sha256', secret).update(`admin:${botId}`).digest('hex').slice(0, 10);
+}

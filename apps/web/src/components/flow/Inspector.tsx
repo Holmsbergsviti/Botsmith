@@ -50,6 +50,13 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
             hint="Telegram shows this next to the command when people tap /"
             onChange={(e) => onChange({ ...block, description: e.target.value })}
           />
+          <ListInput
+            label="Also start on these words (optional)"
+            value={block.keywords}
+            placeholder="price, how much, menu"
+            hint="Comma-separated. When a message contains one of them, this starts too. Great for FAQs."
+            onChange={(keywords) => onChange({ ...block, keywords })}
+          />
           <GoTo label="First step" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
         </>
       )}
@@ -228,6 +235,139 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
         </>
       )}
 
+      {block.type === 'tag' && (
+        <>
+          <ListInput
+            label="Add tags"
+            value={block.add}
+            placeholder="customer, vip"
+            hint="Comma-separated. Use them to send broadcasts to just these people."
+            normalize={(t) => t.replace(/\s+/g, '_')}
+            onChange={(add) => onChange({ ...block, add })}
+          />
+          <ListInput
+            label="Remove tags"
+            value={block.remove}
+            placeholder="lead"
+            normalize={(t) => t.replace(/\s+/g, '_')}
+            onChange={(remove) => onChange({ ...block, remove })}
+          />
+          <GoTo label="Then go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+        </>
+      )}
+
+      {block.type === 'notify' && (
+        <>
+          <Textarea
+            label="Alert text"
+            rows={3}
+            value={block.text}
+            hint={VARS_HINT}
+            onChange={(e) => onChange({ ...block, text: e.target.value })}
+          />
+          <p className="text-xs text-gray-500">
+            Your bot sends this to your own Telegram, with the person's name. Connect your chat once under the bot's
+            Notifications settings.
+          </p>
+          <GoTo label="Then go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+        </>
+      )}
+
+      {block.type === 'webhook' && (
+        <>
+          <Input
+            label="Webhook address"
+            type="url"
+            value={block.url}
+            hint="An https:// address from Zapier, Make, n8n or your CRM. We send the answers as JSON."
+            onChange={(e) => onChange({ ...block, url: e.target.value })}
+          />
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-hob-charcoal">Answers to send</p>
+            <p className="text-xs text-gray-500">None ticked sends everything.</p>
+            {variables.map((v) => (
+              <label key={v} className="flex items-center gap-2 text-sm text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={!!block.fields?.includes(v)}
+                  onChange={(e) => {
+                    const fields = e.target.checked ? [...(block.fields ?? []), v] : (block.fields ?? []).filter((f) => f !== v);
+                    onChange({ ...block, fields: fields.length ? fields : undefined });
+                  }}
+                />
+                {v}
+              </label>
+            ))}
+          </div>
+          <GoTo label="Then go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+        </>
+      )}
+
+      {block.type === 'human' && (
+        <>
+          <Textarea
+            label="Message to the person (optional)"
+            rows={3}
+            value={block.text ?? ''}
+            onChange={(e) => onChange({ ...block, text: e.target.value || undefined })}
+          />
+          <p className="text-xs text-gray-500">
+            The bot stops answering this person and you get an alert. Reply from the bot's Inbox; press "Resume bot" there
+            when you're done. If they send a command, the bot takes over again.
+          </p>
+        </>
+      )}
+
+      {block.type === 'random' && (
+        <div className="space-y-2">
+          <p className="text-sm font-medium text-hob-charcoal">Branches</p>
+          <p className="text-xs text-gray-500">Each person goes down one branch at random, weighted by the numbers.</p>
+          {block.branches.map((branch, i) => {
+            const set = (patch: Partial<typeof branch>) =>
+              onChange({ ...block, branches: block.branches.map((b, j) => (j === i ? { ...b, ...patch } : b)) });
+            return (
+              <div key={branch.id} className="rounded-xl border border-gray-200 p-2 space-y-1.5">
+                <div className="flex gap-2 items-center">
+                  <Input aria-label="Branch name" value={branch.label} onChange={(e) => set({ label: e.target.value })} />
+                  <Input
+                    aria-label="Weight"
+                    type="number"
+                    min={1}
+                    max={100}
+                    className="w-20"
+                    value={branch.weight}
+                    onChange={(e) => set({ weight: Math.min(100, Math.max(1, Math.floor(Number(e.target.value) || 1))) })}
+                  />
+                  <button
+                    className="p-2 text-gray-400 hover:text-red-600 disabled:opacity-30"
+                    title="Remove branch"
+                    disabled={block.branches.length <= 2}
+                    onClick={() => onChange({ ...block, branches: block.branches.filter((_, j) => j !== i) })}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+                <GoTo label="Go to" value={branch.next} blocks={blocks} self={block.id} onChange={(next) => set({ next })} />
+              </div>
+            );
+          })}
+          {block.branches.length < 6 && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                onChange({
+                  ...block,
+                  branches: [...block.branches, { id: newId(), label: String.fromCharCode(65 + block.branches.length), weight: 50 }],
+                })
+              }
+            >
+              <Plus className="w-3.5 h-3.5" /> Branch
+            </Button>
+          )}
+        </div>
+      )}
+
       {block.type === 'payment' && (
         <>
           <Input label="Title" value={block.title} onChange={(e) => onChange({ ...block, title: e.target.value })} />
@@ -243,6 +383,37 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
         </>
       )}
     </div>
+  );
+}
+
+/** Comma-separated list input that keeps what's typed (including a trailing comma) while editing. */
+function ListInput({
+  value,
+  onChange,
+  normalize = (x) => x,
+  ...props
+}: {
+  label: string;
+  value: string[] | undefined;
+  onChange: (list: string[] | undefined) => void;
+  normalize?: (item: string) => string;
+  placeholder?: string;
+  hint?: string;
+}) {
+  const [text, setText] = React.useState((value ?? []).join(', '));
+  return (
+    <Input
+      {...props}
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        const list = e.target.value
+          .split(',')
+          .map((x) => normalize(x.trim()))
+          .filter(Boolean);
+        onChange(list.length ? list : undefined);
+      }}
+    />
   );
 }
 

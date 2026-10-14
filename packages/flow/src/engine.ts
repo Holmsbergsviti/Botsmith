@@ -34,7 +34,17 @@ export type Action =
       keyboard?: 'inline' | 'reply';
     }
   | { type: 'invoice'; title: string; description: string; amount: number; currency: string; payload: string }
-  | { type: 'submit'; formName: string; data: Record<string, string> };
+  | { type: 'submit'; formName: string; data: Record<string, string> }
+  | { type: 'tag'; add: string[]; remove: string[] }
+  | { type: 'notify'; text: string }
+  | { type: 'webhook'; url: string; data: Record<string, string> }
+  /** The conversation is handed to a person; the bot stays quiet until a command or "resume" */
+  | { type: 'handoff'; text?: string };
+
+export interface StepOptions {
+  /** Random number in [0, 1) for Random split blocks; injectable for tests */
+  random?: () => number;
+}
 
 export interface StepResult {
   /** False when the flow has nothing to say about this event (caller may fall back). */
@@ -52,14 +62,15 @@ export function newSession(vars: Record<string, string> = {}): Session {
   return { nodeId: null, vars };
 }
 
-export function step(flow: Flow, session: Session, event: FlowEvent): StepResult {
+export function step(flow: Flow, session: Session, event: FlowEvent, options: StepOptions = {}): StepResult {
   const nodes = new Map(flow.nodes.map((n) => [n.id, n]));
   const vars = { ...session.vars };
   const actions: Action[] = [];
   const unhandled: StepResult = { handled: false, actions: [], session };
+  const random = options.random ?? Math.random;
 
   const run = (startId: string | undefined): StepResult => {
-    const parkedOn = advance(nodes, startId, vars, actions);
+    const parkedOn = advance(nodes, startId, vars, actions, random);
     return { handled: true, actions, session: { nodeId: parkedOn, vars } };
   };
 
@@ -75,6 +86,9 @@ export function step(flow: Flow, session: Session, event: FlowEvent): StepResult
     }
 
     const current = session.nodeId ? nodes.get(session.nodeId) : undefined;
+
+    // A person is handling this chat: the bot stays quiet (commands above still work)
+    if (current?.type === 'human') return { handled: true, actions: [], session };
 
     // Keyboard buttons arrive as plain text with the button's label. Prefer the
     // keyboard the user was just shown, then any keyboard in the flow.
@@ -93,6 +107,9 @@ export function step(flow: Flow, session: Session, event: FlowEvent): StepResult
       vars[current.variable] = value;
       return run(current.next);
     }
+
+    const byKeyword = findKeyword(flow, event.text);
+    if (byKeyword) return run(byKeyword.next);
     return unhandled;
   }
 
@@ -124,6 +141,7 @@ function advance(
   id: string | undefined,
   vars: Record<string, string>,
   actions: Action[],
+  random: () => number,
 ): string | null {
   for (let i = 0; i < MAX_STEPS && id; i++) {
     const node = nodes.get(id);
@@ -183,11 +201,56 @@ function advance(
         });
         return node.id;
 
+      case 'tag':
+        actions.push({ type: 'tag', add: node.add ?? [], remove: node.remove ?? [] });
+        id = node.next;
+        break;
+
+      case 'notify':
+        actions.push({ type: 'notify', text: interpolate(node.text, vars) });
+        id = node.next;
+        break;
+
+      case 'webhook': {
+        const data: Record<string, string> = {};
+        const keys = node.fields?.length ? node.fields : Object.keys(vars);
+        for (const key of keys) data[key] = vars[key] ?? '';
+        actions.push({ type: 'webhook', url: node.url, data });
+        id = node.next;
+        break;
+      }
+
+      case 'human':
+        actions.push({ type: 'handoff', text: node.text ? interpolate(node.text, vars) : undefined });
+        return node.id;
+
+      case 'random': {
+        const total = node.branches.reduce((sum, b) => sum + b.weight, 0);
+        let roll = random() * total;
+        const branch = node.branches.find((b) => (roll -= b.weight) < 0) ?? node.branches[node.branches.length - 1]!;
+        vars.last_choice = branch.label;
+        id = branch.next;
+        break;
+      }
+
       case 'end':
         return null;
     }
   }
   return null;
+}
+
+/** A Command block whose keywords appear in the message as whole words. */
+function findKeyword(flow: Flow, text: string) {
+  const words = ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
+  for (const node of flow.nodes) {
+    if (node.type !== 'start' || !node.keywords?.length) continue;
+    for (const keyword of node.keywords) {
+      const k = keyword.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+      if (k && words.includes(` ${k} `)) return node;
+    }
+  }
+  return undefined;
 }
 
 function findKeyboardButton(flow: Flow, current: FlowNode | undefined, text: string) {

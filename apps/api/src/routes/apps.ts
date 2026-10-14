@@ -6,6 +6,7 @@ import { decryptToken } from '../lib/crypto.js';
 import { appStats, loadPublishedApp, miniAppUrl } from '../lib/app.js';
 import { createInvoiceLink, setMenuButtonWebApp } from '../lib/telegram.js';
 import { verifyInitData, type WebAppUser } from '../lib/webapp.js';
+import { notifyOwner } from '../lib/runtime.js';
 
 // Owner routes, mounted under /api/bots/:id
 
@@ -132,6 +133,9 @@ export const publicAppRoutes: FastifyPluginAsync = async (fastify) => {
     await fastify.prisma.submission.create({
       data: { botId: found.bot.id, botUserId: botUser.id, formName: block.formName, data },
     });
+    const who = [user.first_name, user.username ? `(@${user.username})` : ''].filter(Boolean).join(' ');
+    const summary = block.fields.map((f) => `${f.label}: ${data[f.name] || '-'}`).join('\n');
+    await notifyOwner(decryptToken(found.bot.token), found.bot.adminChatId, `New "${block.formName}" from ${who}\n${summary}`);
     return reply.send({ ok: true });
   });
 

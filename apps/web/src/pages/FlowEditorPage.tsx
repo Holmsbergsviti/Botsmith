@@ -24,7 +24,7 @@ import BlockNode, { type BlockNodeType } from '../components/flow/BlockNode';
 import Inspector from '../components/flow/Inspector';
 import TestChat from '../components/flow/TestChat';
 import { FLOW_TEMPLATES, type FlowTemplate } from '../components/flow/templates';
-import { BLOCKS, PALETTE, connect, createBlock, layout, outHandles } from '../components/flow/blocks';
+import { BLOCKS, PALETTE_GROUPS, connect, createBlock, layout, outHandles } from '../components/flow/blocks';
 
 const nodeTypes = { block: BlockNode };
 
@@ -260,26 +260,30 @@ function FlowEditor() {
       <div className="flex-1 flex min-h-0">
         {/* Palette */}
         <aside className="w-52 shrink-0 bg-white border-r border-gray-200 p-3 space-y-1.5 overflow-y-auto">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 px-1 mb-2">Add block</p>
-          {PALETTE.map((type) => {
-            const meta = BLOCKS[type];
-            const Icon = meta.icon;
-            return (
-              <button
-                key={type}
-                onClick={() => addBlock(type)}
-                className="w-full flex items-start gap-2.5 p-2 rounded-xl text-left hover:bg-hob-cream transition-colors"
-              >
-                <span className={`p-1.5 rounded-lg ${meta.accent}`}>
-                  <Icon className="w-3.5 h-3.5" />
-                </span>
-                <span>
-                  <span className="block text-sm font-medium text-hob-charcoal">{meta.label}</span>
-                  <span className="block text-[11px] text-gray-500 leading-tight">{meta.hint}</span>
-                </span>
-              </button>
-            );
-          })}
+          {PALETTE_GROUPS.map((group) => (
+            <div key={group.title} className="space-y-1 pb-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 px-1 pt-1">{group.title}</p>
+              {group.types.map((type) => {
+                const meta = BLOCKS[type];
+                const Icon = meta.icon;
+                return (
+                  <button
+                    key={type}
+                    onClick={() => addBlock(type)}
+                    className="w-full flex items-start gap-2.5 p-2 rounded-xl text-left hover:bg-hob-cream transition-colors"
+                  >
+                    <span className={`p-1.5 rounded-lg ${meta.accent}`}>
+                      <Icon className="w-3.5 h-3.5" />
+                    </span>
+                    <span>
+                      <span className="block text-sm font-medium text-hob-charcoal">{meta.label}</span>
+                      <span className="block text-[11px] text-gray-500 leading-tight">{meta.hint}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
           <p className="text-[11px] text-gray-400 px-1 pt-3 leading-snug">
             Connect blocks by dragging from a gold dot to another block, or pick "go to" in the panel on the right.
             Select a block or arrow and press Backspace to delete it.
