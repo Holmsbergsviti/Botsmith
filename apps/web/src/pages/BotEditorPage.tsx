@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Pencil, Trash2, Zap, ZapOff, Settings, ChevronLeft, Users, MessageSquare, Workflow, ClipboardList } from 'lucide-react';
+import { Plus, Pencil, Trash2, Zap, ZapOff, Settings, ChevronLeft, Users, MessageSquare, Workflow, ClipboardList, Smartphone } from 'lucide-react';
 import { botsApi, commandsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
@@ -201,6 +201,24 @@ export default function BotEditorPage() {
               </Button>
             </Link>
           </div>
+        </div>
+
+        {/* Mini App builder */}
+        <div className="bg-white border border-gray-100 shadow-sm rounded-2xl p-6 mb-8 flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="bg-hob-gold/20 text-hob-indigo p-3 rounded-xl self-start">
+            <Smartphone className="w-6 h-6" />
+          </div>
+          <div className="flex-1">
+            <h2 className="font-serif text-xl font-bold text-hob-indigo">Mini App</h2>
+            <p className="text-sm text-gray-500">
+              Build a page that opens inside Telegram, like an app: products, forms, a goal bar and a leaderboard.
+            </p>
+          </div>
+          <Link to={`/bots/${id}/app`}>
+            <Button size="sm">
+              <Smartphone className="w-4 h-4" /> Open app builder
+            </Button>
+          </Link>
         </div>
 
         {/* Settings panel (inline) */}

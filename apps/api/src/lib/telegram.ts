@@ -194,3 +194,36 @@ export async function answerPreCheckoutQuery(
     ...(ok ? {} : { error_message: errorMessage ?? 'This item is no longer available.' }),
   });
 }
+
+/** Creates a Telegram Stars invoice link a Mini App can open with WebApp.openInvoice. */
+export async function createInvoiceLink(
+  token: string,
+  invoice: { title: string; description: string; payload: string; amount: number; photoUrl?: string },
+): Promise<string> {
+  const res = await fetch(`${BASE}/bot${token}/createInvoiceLink`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: invoice.title,
+      description: invoice.description,
+      payload: invoice.payload,
+      currency: 'XTR',
+      prices: [{ label: invoice.title, amount: invoice.amount }],
+      ...(invoice.photoUrl ? { photo_url: invoice.photoUrl } : {}),
+    }),
+  });
+  const data = (await res.json()) as TelegramResponse<string>;
+  if (!data.ok || !data.result) throw new Error(data.description ?? 'Failed to create invoice');
+  return data.result;
+}
+
+/** Puts an "Open app" button next to the message box that opens the Mini App. */
+export async function setMenuButtonWebApp(token: string, text: string, url: string): Promise<void> {
+  const res = await fetch(`${BASE}/bot${token}/setChatMenuButton`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ menu_button: { type: 'web_app', text, web_app: { url } } }),
+  });
+  const data = (await res.json()) as TelegramResponse<boolean>;
+  if (!data.ok) throw new Error(data.description ?? 'Failed to set menu button');
+}

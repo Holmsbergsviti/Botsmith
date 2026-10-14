@@ -4,6 +4,7 @@ import type { FlowEvent } from '@hob/flow';
 import { sendMessage, answerCallbackQuery, answerPreCheckoutQuery } from '../lib/telegram.js';
 import { decryptToken } from '../lib/crypto.js';
 import { loadPublishedFlow, runFlow } from '../lib/runtime.js';
+import { loadPublishedApp } from '../lib/app.js';
 
 interface TelegramFrom {
   id: number;
@@ -120,10 +121,17 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
         // Payments: Telegram asks us to confirm the order before charging
         if (update.pre_checkout_query) {
           const q = update.pre_checkout_query;
-          const nodeId = q.invoice_payload.startsWith('p:') ? q.invoice_payload.slice(2) : '';
-          const node = flow?.nodes.find((n) => n.id === nodeId);
-          const valid =
-            node?.type === 'payment' && node.amount === q.total_amount && node.currency === q.currency;
+          let valid = false;
+          if (q.invoice_payload.startsWith('a:')) {
+            // Bought from a product block in the Mini App
+            const app = await loadPublishedApp(fastify, bot.id);
+            const product = app?.blocks.find((b) => b.id === q.invoice_payload.slice(2));
+            valid = product?.type === 'product' && product.price === q.total_amount && q.currency === 'XTR';
+          } else {
+            const nodeId = q.invoice_payload.startsWith('p:') ? q.invoice_payload.slice(2) : '';
+            const node = flow?.nodes.find((n) => n.id === nodeId);
+            valid = node?.type === 'payment' && node.amount === q.total_amount && node.currency === q.currency;
+          }
           await answerPreCheckoutQuery(rawToken, q.id, valid);
           return;
         }
@@ -150,7 +158,10 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
               data: {
                 botId: bot.id,
                 botUserId: botUser.id,
-                nodeId: p.invoice_payload.replace(/^p:/, ''),
+                // Flow payments store the payment block id; Mini App ones "app:<product id>"
+                nodeId: p.invoice_payload.startsWith('a:')
+                  ? `app:${p.invoice_payload.slice(2)}`
+                  : p.invoice_payload.replace(/^p:/, ''),
                 amount: p.total_amount,
                 currency: p.currency,
                 telegramChargeId: p.telegram_payment_charge_id,

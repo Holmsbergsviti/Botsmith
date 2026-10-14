@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { Flow } from '@hob/flow';
+import type { AppStats, Flow, MiniApp } from '@hob/flow';
 
 const api = axios.create({
   // VITE_API_URL points at the API when the frontend is hosted separately (e.g. Vercel)
@@ -77,6 +77,31 @@ export const flowsApi = {
   submissionsCsv: (botId: string, form?: string) =>
     api.get<Blob>(`/bots/${botId}/submissions`, { params: { format: 'csv', ...(form ? { form } : {}) }, responseType: 'blob' }),
   payments: (botId: string) => api.get<{ payments: Payment[] }>(`/bots/${botId}/payments`),
+};
+
+// Mini App (owner)
+export const appsApi = {
+  get: (botId: string) =>
+    api.get<{ draft: MiniApp; publishedAt: string | null; url: string | null }>(`/bots/${botId}/app`),
+  save: (botId: string, app: MiniApp) => api.put(`/bots/${botId}/app`, app),
+  publish: (botId: string) =>
+    api.post<{ publishedAt: string; url: string | null; warning?: string }>(`/bots/${botId}/app/publish`),
+};
+
+// Mini App (public, called from inside Telegram). Separate client: a 401 here
+// means "open from Telegram", not "log in to the dashboard".
+const publicApi = axios.create({
+  baseURL: `${import.meta.env.VITE_API_URL ?? ''}/api/public/apps`,
+  headers: { 'Content-Type': 'application/json' },
+});
+
+export const publicAppApi = {
+  get: (botId: string) =>
+    publicApi.get<{ app: MiniApp; stats: AppStats; botName: string; botUsername?: string }>(`/${botId}`),
+  submit: (botId: string, initData: string, blockId: string, values: Record<string, string>) =>
+    publicApi.post(`/${botId}/submit`, { initData, blockId, values }),
+  invoice: (botId: string, initData: string, productId: string) =>
+    publicApi.post<{ link: string }>(`/${botId}/invoice`, { initData, productId }),
 };
 
 // Templates

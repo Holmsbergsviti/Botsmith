@@ -1,0 +1,167 @@
+import { FastifyPluginAsync, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { Prisma } from '@hob/db';
+import { appInvoicePayload, appSchema, emptyApp } from '@hob/flow';
+import { decryptToken } from '../lib/crypto.js';
+import { appStats, loadPublishedApp, miniAppUrl } from '../lib/app.js';
+import { createInvoiceLink, setMenuButtonWebApp } from '../lib/telegram.js';
+import { verifyInitData, type WebAppUser } from '../lib/webapp.js';
+
+// Owner routes, mounted under /api/bots/:id
+
+export const appRoutes: FastifyPluginAsync = async (fastify) => {
+  const ownedBot = (request: FastifyRequest) => {
+    const { id } = request.params as { id: string };
+    return fastify.prisma.bot.findFirst({ where: { id, userId: request.user.userId } });
+  };
+
+  fastify.get('/app', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const bot = await ownedBot(request);
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    const page = await fastify.prisma.miniAppPage.findUnique({ where: { botId: bot.id } });
+    return reply.send({
+      draft: page?.draft ?? emptyApp,
+      publishedAt: page?.publishedAt ?? null,
+      url: miniAppUrl(bot.id),
+    });
+  });
+
+  fastify.put('/app', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const bot = await ownedBot(request);
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    const result = appSchema.safeParse(request.body);
+    if (!result.success) {
+      return reply.status(400).send({ error: result.error.issues[0]?.message ?? 'Invalid app' });
+    }
+    const draft = result.data as unknown as Prisma.InputJsonObject;
+    await fastify.prisma.miniAppPage.upsert({
+      where: { botId: bot.id },
+      create: { botId: bot.id, draft },
+      update: { draft },
+    });
+    return reply.send({ ok: true });
+  });
+
+  fastify.post('/app/publish', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const bot = await ownedBot(request);
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    const page = await fastify.prisma.miniAppPage.findUnique({ where: { botId: bot.id } });
+    if (!page) return reply.status(400).send({ error: 'Save the app before publishing' });
+    const result = appSchema.safeParse(page.draft);
+    if (!result.success) return reply.status(400).send({ error: result.error.issues[0]?.message ?? 'Invalid app' });
+
+    const updated = await fastify.prisma.miniAppPage.update({
+      where: { botId: bot.id },
+      data: { published: page.draft as Prisma.InputJsonObject, publishedAt: new Date() },
+    });
+
+    // Put an "Open app" button next to the bot's message box. Telegram only
+    // accepts https addresses, so this is skipped (with a notice) in local dev.
+    let warning: string | undefined;
+    const url = miniAppUrl(bot.id);
+    try {
+      if (!url?.startsWith('https://')) throw new Error('Mini Apps need an https address');
+      await setMenuButtonWebApp(decryptToken(bot.token), result.data.buttonText, url);
+    } catch (err) {
+      fastify.log.warn({ err }, 'setChatMenuButton failed');
+      warning = "Published! The bot's menu button couldn't be set in Telegram, but the app is live at its link.";
+    }
+    return reply.send({ publishedAt: updated.publishedAt, url, warning });
+  });
+};
+
+// Public routes used by the Mini App itself, mounted under /api/public/apps/:botId
+
+const submitBody = z.object({
+  initData: z.string().min(1),
+  blockId: z.string(),
+  values: z.record(z.string().max(2000)),
+});
+const invoiceBody = z.object({ initData: z.string().min(1), productId: z.string() });
+
+export const publicAppRoutes: FastifyPluginAsync = async (fastify) => {
+  const load = async (request: FastifyRequest) => {
+    const { botId } = request.params as { botId: string };
+    const bot = await fastify.prisma.bot.findUnique({ where: { id: botId } });
+    if (!bot) return null;
+    const app = await loadPublishedApp(fastify, bot.id);
+    return app ? { bot, app } : null;
+  };
+
+  const botUserFor = (botId: string, user: WebAppUser) =>
+    fastify.prisma.botUser.upsert({
+      where: { botId_telegramUserId: { botId, telegramUserId: String(user.id) } },
+      update: { firstName: user.first_name, lastName: user.last_name, username: user.username },
+      create: {
+        botId,
+        telegramUserId: String(user.id),
+        firstName: user.first_name,
+        lastName: user.last_name,
+        username: user.username,
+      },
+    });
+
+  fastify.get('/', async (request, reply) => {
+    const found = await load(request);
+    if (!found) return reply.status(404).send({ error: 'This app is not published yet' });
+    const stats = await appStats(fastify, found.bot.id, found.app);
+    return reply.send({ app: found.app, stats, botName: found.bot.name, botUsername: found.bot.username });
+  });
+
+  fastify.post('/submit', async (request, reply) => {
+    const found = await load(request);
+    if (!found) return reply.status(404).send({ error: 'This app is not published yet' });
+    const body = submitBody.safeParse(request.body);
+    if (!body.success) return reply.status(400).send({ error: 'Invalid request' });
+
+    // Only accept submissions signed by Telegram for this bot
+    const user = verifyInitData(body.data.initData, decryptToken(found.bot.token));
+    if (!user) return reply.status(401).send({ error: 'Open this app from Telegram to submit' });
+
+    const block = found.app.blocks.find((b) => b.id === body.data.blockId);
+    if (block?.type !== 'form') return reply.status(400).send({ error: 'Form not found' });
+
+    const data: Record<string, string> = {};
+    for (const field of block.fields) {
+      const value = (body.data.values[field.name] ?? '').trim();
+      if (field.required && !value) return reply.status(400).send({ error: `Please fill in "${field.label}"` });
+      data[field.name] = value;
+    }
+
+    const botUser = await botUserFor(found.bot.id, user);
+    await fastify.prisma.submission.create({
+      data: { botId: found.bot.id, botUserId: botUser.id, formName: block.formName, data },
+    });
+    return reply.send({ ok: true });
+  });
+
+  fastify.post('/invoice', async (request, reply) => {
+    const found = await load(request);
+    if (!found) return reply.status(404).send({ error: 'This app is not published yet' });
+    const body = invoiceBody.safeParse(request.body);
+    if (!body.success) return reply.status(400).send({ error: 'Invalid request' });
+
+    const token = decryptToken(found.bot.token);
+    const user = verifyInitData(body.data.initData, token);
+    if (!user) return reply.status(401).send({ error: 'Open this app from Telegram to pay' });
+
+    const product = found.app.blocks.find((b) => b.id === body.data.productId);
+    if (product?.type !== 'product') return reply.status(400).send({ error: 'Product not found' });
+
+    // Make sure the buyer exists so the payment can be credited to them on the leaderboard
+    await botUserFor(found.bot.id, user);
+    try {
+      const link = await createInvoiceLink(token, {
+        title: product.title,
+        description: product.description || product.title,
+        payload: appInvoicePayload(product.id),
+        amount: product.price,
+        photoUrl: product.imageUrl,
+      });
+      return reply.send({ link });
+    } catch (err) {
+      fastify.log.error({ err }, 'createInvoiceLink failed');
+      return reply.status(502).send({ error: "Telegram couldn't create the payment. Try again in a moment." });
+    }
+  });
+};
