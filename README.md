@@ -1,6 +1,27 @@
-# House of Bots
+# Botsmith
 
-**House of Bots** is a no-code platform for building, hosting, and managing Telegram bots — all from a beautiful web dashboard. Connect your bot token, define commands and responses, go live in minutes.
+**Botsmith** is a no-code platform for building, hosting, and managing Telegram bots — all from a beautiful web dashboard. Connect your bot token, design the conversation in the visual flow builder, go live in minutes.
+
+## Flow builder
+
+Each bot has a visual flow (`/bots/:id/flow`) made of blocks connected by arrows:
+
+| Block | What it does |
+|-------|--------------|
+| Start | Entry point, triggered by a `/command` (`/start` deep-link params land in `{{start_param}}`) |
+| Message | Sends text; menu buttons branch the flow, link buttons open a URL |
+| Question | Asks something and saves the answer (text, number, email or phone, validated) |
+| Condition | Branches on a saved answer (equals, contains, exists, greater/less than) |
+| Save form | Stores collected answers as a submission (viewable and exportable as CSV) |
+| Payment | Sends a Telegram Stars invoice; the `paid` arrow runs after payment |
+| End | Ends the conversation |
+
+Messages can use `{{first_name}}`, `{{username}}` and any saved answer like `{{email}}`.
+Edits are saved as a draft; the bot runs the last **published** version. A published flow
+takes priority over the simple `/command` replies, which still work as a fallback.
+
+The flow format and the conversation engine live in `packages/flow` (`@hob/flow`), a pure
+module shared by the API and the editor (`pnpm --filter @hob/flow test`).
 
 ---
 
@@ -22,7 +43,8 @@ cd HouseOfBots
 
 # 2. Configure environment
 cp .env.example .env
-# Edit .env — set JWT_SECRET, ENCRYPTION_KEY, API_URL
+# Edit .env — set JWT_SECRET, ENCRYPTION_KEY, API_URL, and DIRECT_URL
+# (DIRECT_URL is used for migrations; locally it is the same as DATABASE_URL)
 
 # 3. Start the database
 docker-compose up postgres -d
@@ -32,9 +54,12 @@ pnpm install
 
 # 5. Run database migrations and seed templates
 pnpm db:migrate
-cd packages/db && npx ts-node prisma/seed.ts && cd ../..
+pnpm --filter @hob/db db:seed
 
-# 6. Start dev servers (api on :3001, web on :5173)
+# 6. Build shared packages once (dev also does this automatically)
+pnpm build --filter @hob/db --filter @hob/flow
+
+# 7. Start dev servers (api on :3001, web on :5173)
 pnpm dev
 ```
 
@@ -55,6 +80,9 @@ API_URL=https://abc123.ngrok-free.app
 
 Restart the API, then in the dashboard activate your bot — it will call `setWebhook` automatically.
 
+Activation also registers a random webhook secret; the API rejects webhook calls that don't carry it.
+Bots activated before this was added must be paused and activated once more.
+
 ---
 
 ## Project Structure
@@ -65,7 +93,8 @@ Restart the API, then in the dashboard activate your bot — it will call `setWe
 │   ├── api/          # Fastify + TypeScript REST API (port 3001)
 │   └── web/          # React + Vite + Tailwind frontend (port 5173)
 ├── packages/
-│   └── db/           # @hob/db — Prisma schema, client, seed
+│   ├── db/           # @hob/db — Prisma schema, migrations, client, seed
+│   └── flow/         # @hob/flow — flow schema + conversation engine (tested)
 ├── turbo.json        # Turborepo task pipeline
 ├── pnpm-workspace.yaml
 ├── docker-compose.yml
@@ -88,6 +117,10 @@ Restart the API, then in the dashboard activate your bot — it will call `setWe
 | POST | `/api/bots/:id/commands` | Create command |
 | GET | `/api/templates` | List templates |
 | POST | `/api/bots/:id/apply-template` | Apply a template |
+| GET/PUT | `/api/bots/:id/flow` | Read / save the flow draft |
+| POST | `/api/bots/:id/flow/publish` | Make the draft live |
+| GET | `/api/bots/:id/submissions` | Form submissions (`?form=`, `?format=csv`) |
+| GET | `/api/bots/:id/payments` | Telegram Stars payments |
 | POST | `/webhook/:botId` | Telegram webhook receiver |
 
 ---
@@ -102,77 +135,48 @@ Restart the API, then in the dashboard activate your bot — it will call `setWe
 
 ---
 
-## Deploying — Free, No Credit Card
+## Deploying — Supabase + Netlify
 
-Three services, all permanently free with no card required:
+One Netlify site serves both the dashboard and the API (as a Netlify Function, configured in
+`netlify.toml`). The database is Supabase Postgres. Both have free tiers.
 
-| Service | Role | Sign up |
-|---|---|---|
-| [Neon](https://neon.tech) | PostgreSQL database | GitHub login |
-| [Koyeb](https://koyeb.com) | Fastify API (Docker) | GitHub login |
-| [Vercel](https://vercel.com) | React frontend | GitHub login |
+### Step 1 — Database (Supabase)
 
----
+1. Create a project at [supabase.com](https://supabase.com) (pick a region near your users and save the database password).
+2. Click **Connect** at the top of the project and copy two connection strings:
+   - **Transaction pooler** (port `6543`) → this is `DATABASE_URL`. Append `?pgbouncer=true&connection_limit=1`.
+   - **Session pooler** (port `5432`) → this is `DIRECT_URL` (used only to run migrations during the build).
 
-### Step 1 — Database (Neon)
+### Step 2 — Site (Netlify)
 
-1. Go to [neon.tech](https://neon.tech) → **Sign up with GitHub** → **Create project** → name it `houseofbots`
-2. Copy the **Connection string** (looks like `postgresql://user:pass@ep-xxx.neon.tech/neondb?sslmode=require`)
-3. Keep it handy — you'll paste it as `DATABASE_URL` in the next step
-
----
-
-### Step 2 — API (Koyeb)
-
-1. Go to [koyeb.com](https://koyeb.com) → **Sign up with GitHub**
-2. **Create App** → **Docker** → connect your GitHub repo
-3. Set:
-   - **Dockerfile path**: `apps/api/Dockerfile`
-   - **Docker context**: `/` (repo root)
-   - **Port**: `3001`
-4. Add environment variables:
+1. In Netlify: **Add new project → Import an existing project** → pick this GitHub repo.
+2. If Netlify asks which package to deploy, choose **@hob/web** (`apps/web`). Leave the base directory as the repo root;
+   build command, publish folder and functions all come from `netlify.toml`.
+3. Under **Site configuration → Environment variables** add:
    ```
+   DATABASE_URL    = <Supabase transaction pooler URL>?pgbouncer=true&connection_limit=1
+   DIRECT_URL      = <Supabase session pooler URL>
+   JWT_SECRET      = <random string, 32+ chars>
+   ENCRYPTION_KEY  = <random string, 32+ chars>   # never change it later: it decrypts stored bot tokens
+   API_URL         = https://<your-site>.netlify.app
    NODE_ENV        = production
-   DATABASE_URL    = <your Neon connection string>
-   JWT_SECRET      = <random 32-char string>
-   ENCRYPTION_KEY  = <random 32-char string>
-   API_URL         = https://<your-koyeb-app>.koyeb.app
-   PORT            = 3001
    ```
-   > For `JWT_SECRET` and `ENCRYPTION_KEY`, generate random values at [randomkeygen.com](https://randomkeygen.com) (use "256-bit WEP Keys").
-   
-   > For `API_URL`: Koyeb shows you the public URL before you finish creating the app — use that.
-
-5. Deploy. The API runs `prisma migrate deploy` on startup automatically.
-
-**Seed the templates** (one-time, from your local machine):
-```bash
-DATABASE_URL="postgresql://..." pnpm --filter @hob/db db:seed
-```
-
----
-
-### Step 3 — Frontend (Vercel)
-
-1. Go to [vercel.com](https://vercel.com) → **Sign up with GitHub**
-2. **Add New Project** → import your GitHub repo
-3. Set the **Root Directory** to `apps/web`
-4. Framework preset: **Vite**
-5. Add one environment variable:
+   Generate random values with `openssl rand -hex 32`.
+4. Deploy. The build generates the Prisma client, builds everything and runs `prisma migrate deploy` against Supabase.
+5. Optional, one time: seed the starter templates from your machine:
+   ```bash
+   DATABASE_URL="<session pooler URL>" DIRECT_URL="<session pooler URL>" pnpm --filter @hob/db db:seed
    ```
-   VITE_API_URL = https://<your-koyeb-app>.koyeb.app
-   ```
-6. Deploy — Vercel auto-detects Vite and runs `pnpm build`
 
-Your frontend is live at `https://houseofbots.vercel.app` (or a custom domain).
+Open `https://<your-site>.netlify.app`, register, add a bot and click **Activate**. Telegram webhooks go to
+`https://<your-site>.netlify.app/webhook/<botId>`. Every push to `main` redeploys.
 
----
+Limits to know: Netlify Functions time out after 10 seconds (plenty for one Telegram update), and the
+bundled function is about 50 MB of the 250 MB allowed.
 
-### Auto-deploys
+### Self-hosting with Docker
 
-Both Koyeb and Vercel redeploy automatically on every push to `main`. 🎉
-
----
+`docker-compose up` still runs Postgres, the API and the dashboard on your own server.
 
 ## License
 

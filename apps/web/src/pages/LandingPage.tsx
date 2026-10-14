@@ -310,7 +310,7 @@ export default function LandingPage() {
         <div className="max-w-5xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <Bot className="w-5 h-5 text-hob-gold" />
-            <span className="font-serif font-bold text-white">House of Bots</span>
+            <span className="font-serif font-bold text-white">Botsmith</span>
           </div>
           <p className="text-sm italic">Your bots deserve a proper home.</p>
           <div className="flex gap-4 text-sm">

@@ -59,11 +59,15 @@ export async function answerCallbackQuery(
   });
 }
 
-export async function setWebhook(token: string, url: string): Promise<void> {
+export async function setWebhook(token: string, url: string, secretToken: string): Promise<void> {
   const res = await fetch(`${BASE}/bot${token}/setWebhook`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url }),
+    body: JSON.stringify({
+      url,
+      secret_token: secretToken,
+      allowed_updates: ['message', 'callback_query', 'pre_checkout_query'],
+    }),
   });
   const data = (await res.json()) as TelegramResponse<boolean>;
   if (!data.ok) {
@@ -81,4 +85,69 @@ export async function deleteWebhook(token: string): Promise<void> {
   if (!data.ok) {
     throw new Error(data.description ?? 'Failed to delete webhook');
   }
+}
+
+async function call(token: string, method: string, body: Record<string, unknown>): Promise<void> {
+  const res = await fetch(`${BASE}/bot${token}/${method}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = (await res.json()) as TelegramResponse<unknown>;
+  if (!data.ok) {
+    console.error(`${method} failed:`, data.description);
+  }
+}
+
+export interface InlineButton {
+  label: string;
+  data?: string;
+  url?: string;
+}
+
+/** Sends plain text (no parse mode, so user-supplied answers can't break formatting). */
+export async function sendText(
+  token: string,
+  chatId: number | string,
+  text: string,
+  buttons?: InlineButton[],
+): Promise<void> {
+  const body: Record<string, unknown> = { chat_id: chatId, text };
+  if (buttons?.length) {
+    body.reply_markup = {
+      inline_keyboard: buttons.map((b) => [
+        b.url ? { text: b.label, url: b.url } : { text: b.label, callback_data: b.data },
+      ]),
+    };
+  }
+  await call(token, 'sendMessage', body);
+}
+
+/** Invoice in Telegram Stars (currency XTR), which needs no provider token. */
+export async function sendInvoice(
+  token: string,
+  chatId: number | string,
+  invoice: { title: string; description: string; payload: string; currency: string; amount: number },
+): Promise<void> {
+  await call(token, 'sendInvoice', {
+    chat_id: chatId,
+    title: invoice.title,
+    description: invoice.description,
+    payload: invoice.payload,
+    currency: invoice.currency,
+    prices: [{ label: invoice.title, amount: invoice.amount }],
+  });
+}
+
+export async function answerPreCheckoutQuery(
+  token: string,
+  queryId: string,
+  ok: boolean,
+  errorMessage?: string,
+): Promise<void> {
+  await call(token, 'answerPreCheckoutQuery', {
+    pre_checkout_query_id: queryId,
+    ok,
+    ...(ok ? {} : { error_message: errorMessage ?? 'This item is no longer available.' }),
+  });
 }

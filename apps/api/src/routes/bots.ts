@@ -1,6 +1,7 @@
 import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { getMe, setWebhook, deleteWebhook } from '../lib/telegram.js';
+import crypto from 'crypto';
 import { encryptToken, decryptToken } from '../lib/crypto.js';
 
 const createBotSchema = z.object({
@@ -216,10 +217,12 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.status(500).send({ error: 'API_URL is not configured' });
     }
 
+    // Fresh secret on every activation; the webhook rejects calls without it
+    const webhookSecret = crypto.randomBytes(32).toString('hex');
     try {
       const rawToken = decryptToken(bot.token);
       const webhookUrl = `${apiUrl}/webhook/${bot.id}`;
-      await setWebhook(rawToken, webhookUrl);
+      await setWebhook(rawToken, webhookUrl, webhookSecret);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to set webhook';
       return reply.status(400).send({ error: message });
@@ -227,7 +230,7 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
 
     const updated = await fastify.prisma.bot.update({
       where: { id },
-      data: { isActive: true },
+      data: { isActive: true, webhookSecret },
     });
 
     return reply.send({ bot: { id: updated.id, isActive: updated.isActive } });

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
@@ -11,8 +11,12 @@ import DashboardPage from './pages/DashboardPage';
 import NewBotPage from './pages/NewBotPage';
 import BotEditorPage from './pages/BotEditorPage';
 import CommandFormPage from './pages/CommandFormPage';
+import SubmissionsPage from './pages/SubmissionsPage';
 import TemplatesPage from './pages/TemplatesPage';
 import NotFoundPage from './pages/NotFoundPage';
+
+// The canvas library is large, so the builder loads on demand
+const FlowEditorPage = lazy(() => import('./pages/FlowEditorPage'));
 
 export default function App() {
   return (
@@ -43,6 +47,24 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <BotEditorPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/bots/:id/flow"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={null}>
+                  <FlowEditorPage />
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/bots/:id/submissions"
+            element={
+              <ProtectedRoute>
+                <SubmissionsPage />
               </ProtectedRoute>
             }
           />

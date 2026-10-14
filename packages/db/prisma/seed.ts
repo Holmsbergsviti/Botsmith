@@ -62,7 +62,7 @@ async function main() {
           },
           {
             trigger: '/faq_what',
-            responseText: '🤖 This is an FAQ bot built with House of Bots. It helps answer your most common questions automatically, 24/7.',
+            responseText: '🤖 This is an FAQ bot built with Botsmith. It helps answer your most common questions automatically, 24/7.',
             sortOrder: 1,
           },
           {

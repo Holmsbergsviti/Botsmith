@@ -1,41 +1,35 @@
 FROM node:20-alpine AS base
-RUN npm install -g pnpm
+RUN npm install -g pnpm@10.34.7
 
 FROM base AS deps
 WORKDIR /app
-COPY package.json pnpm-workspace.yaml ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY apps/api/package.json ./apps/api/
 COPY packages/db/package.json ./packages/db/
-RUN pnpm install --frozen-lockfile
+COPY packages/flow/package.json ./packages/flow/
+RUN pnpm install --frozen-lockfile --filter @hob/api...
 
 FROM base AS build
 WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
-COPY --from=deps /app/apps/api/node_modules ./apps/api/node_modules
-COPY --from=deps /app/packages/db/node_modules ./packages/db/node_modules
+# node_modules is hoisted to the root (see pnpm-workspace.yaml), so copy the whole tree
+COPY --from=deps /app ./
 COPY . .
-# Generate Prisma client then compile both @hob/db and the API
+# Generate Prisma client then compile @hob/db, @hob/flow and the API
 RUN cd packages/db && npx prisma generate && npx tsc
+RUN cd packages/flow && npx tsc
 RUN cd apps/api && pnpm build
 
 FROM node:20-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
-# Prisma client + schema (needed for migrate deploy at startup)
-COPY --from=build /app/packages/db/node_modules ./packages/db/node_modules
-COPY --from=build /app/packages/db/dist ./packages/db/dist
-COPY --from=build /app/packages/db/prisma ./packages/db/prisma
-COPY --from=build /app/packages/db/package.json ./packages/db/package.json
-
-# Compiled API + its node_modules
-COPY --from=build /app/apps/api/dist ./apps/api/dist
-COPY --from=build /app/apps/api/node_modules ./apps/api/node_modules
-COPY --from=build /app/apps/api/package.json ./apps/api/package.json
-
-# Root node_modules — contains @hob/db symlink → packages/db
+# Built packages, Prisma schema/migrations (for migrate deploy at startup) and node_modules
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./package.json
+COPY --from=build /app/packages/db ./packages/db
+COPY --from=build /app/packages/flow ./packages/flow
+COPY --from=build /app/apps/api/dist ./apps/api/dist
+COPY --from=build /app/apps/api/package.json ./apps/api/package.json
 
 EXPOSE 3001
 # Run migrations then start the server

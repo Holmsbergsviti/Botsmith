@@ -7,3 +7,6 @@ allowBuilds:
   bcrypt: true
   esbuild: true
   prisma: true
+# Flat node_modules: Netlify ships @prisma/client as an external module and needs
+# its generated .prisma/client next to it, which pnpm's symlinked layout breaks.
+nodeLinker: hoisted
