@@ -1,0 +1,250 @@
+import React, { useState } from 'react';
+import type { AppBlock, AppStats, MiniApp } from '@hob/flow';
+
+// Renders a Mini App page. Used both inside Telegram (the real app) and as the
+// live preview in the app builder, so what people design is what they get.
+
+export interface AppHandlers {
+  onSubmit: (blockId: string, values: Record<string, string>) => Promise<void>;
+  onBuy: (productId: string) => Promise<void>;
+  onLink: (url: string) => void;
+  onClose: () => void;
+}
+
+interface Props {
+  app: MiniApp;
+  stats: AppStats;
+  handlers: AppHandlers;
+  /** Builder preview: clicking a block selects it instead of using it */
+  selectedId?: string | null;
+  onSelect?: (id: string) => void;
+}
+
+// Telegram passes its theme as CSS variables; fall back to a light theme elsewhere
+const T = {
+  bg: 'var(--tg-theme-bg-color, #ffffff)',
+  text: 'var(--tg-theme-text-color, #1f2937)',
+  hint: 'var(--tg-theme-hint-color, #6b7280)',
+  card: 'var(--tg-theme-secondary-bg-color, #f3f4f6)',
+};
+
+export default function AppRenderer({ app, stats, handlers, selectedId, onSelect }: Props) {
+  const preview = !!onSelect;
+  return (
+    <div style={{ background: T.bg, color: T.text, minHeight: '100%' }} className="px-4 py-4 space-y-4 text-[15px]">
+      {app.blocks.map((block) => (
+        <div
+          key={block.id}
+          onClickCapture={
+            preview
+              ? (e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onSelect!(block.id);
+                }
+              : undefined
+          }
+          className={
+            preview
+              ? `rounded-xl cursor-pointer outline-offset-4 ${selectedId === block.id ? 'outline outline-2 outline-sky-500' : 'hover:outline hover:outline-1 hover:outline-sky-300'}`
+              : undefined
+          }
+        >
+          <Block block={block} app={app} stats={stats} handlers={handlers} />
+        </div>
+      ))}
+      {!app.blocks.length && <p style={{ color: T.hint }} className="text-center py-10">Add blocks to build your app.</p>}
+    </div>
+  );
+}
+
+function Block({ block, app, stats, handlers }: { block: AppBlock; app: MiniApp; stats: AppStats; handlers: AppHandlers }) {
+  const accent = app.accent;
+  switch (block.type) {
+    case 'header':
+      return (
+        <div className="text-center space-y-2">
+          {block.imageUrl && <img src={block.imageUrl} alt="" className="w-24 h-24 mx-auto rounded-full object-cover" />}
+          <h1 className="text-2xl font-bold" style={{ fontFamily: 'inherit' }}>{block.title}</h1>
+          {block.subtitle && <p style={{ color: T.hint }}>{block.subtitle}</p>}
+        </div>
+      );
+    case 'text':
+      return <p className="whitespace-pre-wrap leading-relaxed">{block.text}</p>;
+    case 'image':
+      return (
+        <figure>
+          <img src={block.url} alt={block.caption ?? ''} className="w-full rounded-xl object-cover" />
+          {block.caption && <figcaption style={{ color: T.hint }} className="text-xs mt-1 text-center">{block.caption}</figcaption>}
+        </figure>
+      );
+    case 'button':
+      return (
+        <button
+          onClick={() => (block.action === 'close' ? handlers.onClose() : block.url && handlers.onLink(block.url))}
+          className="w-full py-3 rounded-xl font-semibold text-white"
+          style={{ background: accent }}
+        >
+          {block.label}
+        </button>
+      );
+    case 'product':
+      return <Product block={block} accent={accent} onBuy={handlers.onBuy} />;
+    case 'form':
+      return <Form block={block} accent={accent} onSubmit={handlers.onSubmit} />;
+    case 'progress': {
+      const value = stats.progress[block.id] ?? 0;
+      const pct = Math.min(100, Math.round((value / block.goal) * 100));
+      const unit = block.source === 'stars' ? ' ⭐' : '';
+      return (
+        <div className="rounded-xl p-4 space-y-2" style={{ background: T.card }}>
+          <div className="flex justify-between text-sm">
+            <span className="font-semibold">{block.label}</span>
+            <span style={{ color: T.hint }}>{pct}%</span>
+          </div>
+          <div className="h-3 rounded-full overflow-hidden" style={{ background: 'rgba(127,127,127,0.2)' }}>
+            <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: accent }} />
+          </div>
+          <p className="text-sm" style={{ color: T.hint }}>
+            {value.toLocaleString()}
+            {unit} of {block.goal.toLocaleString()}
+            {unit}
+          </p>
+        </div>
+      );
+    }
+    case 'leaderboard': {
+      const rows = stats.leaderboard.slice(0, block.limit);
+      return (
+        <div className="rounded-xl p-4" style={{ background: T.card }}>
+          <h2 className="font-semibold mb-2">{block.title}</h2>
+          {!rows.length ? (
+            <p className="text-sm" style={{ color: T.hint }}>No one yet. Be the first!</p>
+          ) : (
+            <ol className="space-y-1.5">
+              {rows.map((r, i) => (
+                <li key={i} className="flex items-center gap-3 text-sm">
+                  <span className="w-6 text-center">{['🥇', '🥈', '🥉'][i] ?? `${i + 1}.`}</span>
+                  <span className="flex-1 truncate">{r.name}</span>
+                  <span className="font-semibold">{r.stars.toLocaleString()} ⭐</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      );
+    }
+    case 'divider':
+      return <hr style={{ borderColor: 'rgba(127,127,127,0.25)' }} />;
+  }
+}
+
+function Product({
+  block,
+  accent,
+  onBuy,
+}: {
+  block: Extract<AppBlock, { type: 'product' }>;
+  accent: string;
+  onBuy: AppHandlers['onBuy'];
+}) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="rounded-xl overflow-hidden" style={{ background: T.card }}>
+      {block.imageUrl && <img src={block.imageUrl} alt="" className="w-full h-44 object-cover" />}
+      <div className="p-4 space-y-2">
+        <h3 className="font-semibold text-lg">{block.title}</h3>
+        {block.description && <p className="text-sm" style={{ color: T.hint }}>{block.description}</p>}
+        <button
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await onBuy(block.id);
+            } finally {
+              setBusy(false);
+            }
+          }}
+          className="w-full py-2.5 rounded-xl font-semibold text-white disabled:opacity-60"
+          style={{ background: accent }}
+        >
+          {busy ? '…' : `Buy for ${block.price} ⭐`}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Form({
+  block,
+  accent,
+  onSubmit,
+}: {
+  block: Extract<AppBlock, { type: 'form' }>;
+  accent: string;
+  onSubmit: AppHandlers['onSubmit'];
+}) {
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
+  const [error, setError] = useState<string | null>(null);
+
+  if (state === 'done') {
+    return (
+      <div className="rounded-xl p-4 text-center" style={{ background: T.card }}>
+        ✅ {block.successText || 'Thanks! We got it.'}
+      </div>
+    );
+  }
+
+  const inputType = (t: string) => (t === 'phone' ? 'tel' : t === 'longtext' ? 'text' : t);
+  return (
+    <form
+      className="rounded-xl p-4 space-y-3"
+      style={{ background: T.card }}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setState('sending');
+        setError(null);
+        try {
+          await onSubmit(block.id, values);
+          setState('done');
+        } catch (err) {
+          setError(err instanceof Error ? err.message : 'Could not send. Try again.');
+          setState('idle');
+        }
+      }}
+    >
+      {block.fields.map((f) => (
+        <label key={f.name} className="block text-sm">
+          <span className="block mb-1">
+            {f.label}
+            {f.required && ' *'}
+          </span>
+          {f.type === 'longtext' ? (
+            <textarea
+              rows={3}
+              required={f.required}
+              value={values[f.name] ?? ''}
+              onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+              className="w-full rounded-lg px-3 py-2 outline-none"
+              style={{ background: T.bg, color: T.text }}
+            />
+          ) : (
+            <input
+              type={inputType(f.type)}
+              required={f.required}
+              value={values[f.name] ?? ''}
+              onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+              className="w-full rounded-lg px-3 py-2 outline-none"
+              style={{ background: T.bg, color: T.text }}
+            />
+          )}
+        </label>
+      ))}
+      {error && <p className="text-sm text-red-500">{error}</p>}
+      <button disabled={state === 'sending'} className="w-full py-2.5 rounded-xl font-semibold text-white disabled:opacity-60" style={{ background: accent }}>
+        {state === 'sending' ? 'Sending…' : block.submitLabel}
+      </button>
+    </form>
+  );
+}

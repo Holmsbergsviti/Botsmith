@@ -17,6 +17,9 @@ import NotFoundPage from './pages/NotFoundPage';
 
 // The canvas library is large, so the builder loads on demand
 const FlowEditorPage = lazy(() => import('./pages/FlowEditorPage'));
+const AppBuilderPage = lazy(() => import('./pages/AppBuilderPage'));
+// The page Telegram opens as a bot's Mini App; public, no dashboard login
+const MiniAppPage = lazy(() => import('./pages/MiniAppPage'));
 
 export default function App() {
   return (
@@ -58,6 +61,24 @@ export default function App() {
                   <FlowEditorPage />
                 </Suspense>
               </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/bots/:id/app"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={null}>
+                  <AppBuilderPage />
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/app/:botId"
+            element={
+              <Suspense fallback={null}>
+                <MiniAppPage />
+              </Suspense>
             }
           />
           <Route

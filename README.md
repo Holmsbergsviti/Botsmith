@@ -20,6 +20,19 @@ Messages can use `{{first_name}}`, `{{username}}` and any saved answer like `{{e
 Edits are saved as a draft; the bot runs the last **published** version. A published flow
 takes priority over the simple `/command` replies, which still work as a fallback.
 
+Other builder features: a **Test chat** that runs the bot in the editor, starter **templates**,
+pictures in messages, buttons shown **as a keyboard** (an app-like menu under the message box),
+link buttons that open **inside Telegram** as a Mini App, and command descriptions that fill
+Telegram's "/" menu when you publish.
+
+## Mini App builder
+
+Each bot can also have a **Mini App** (`/bots/:id/app`): a page that opens inside Telegram,
+built from blocks: header, text, picture, button, product (paid in Telegram Stars), form,
+goal bar and leaderboard. Botsmith serves it at `/app/:botId`; publishing adds a button next
+to the bot's message box that opens it. Form posts and purchases are only accepted with
+Telegram-signed `initData`. Goal bars and leaderboards count Stars paid inside the app.
+
 The flow format and the conversation engine live in `packages/flow` (`@hob/flow`), a pure
 module shared by the API and the editor (`pnpm --filter @hob/flow test`).
 
@@ -161,6 +174,7 @@ One Netlify site serves both the dashboard and the API (as a Netlify Function, c
    API_URL         = https://<your-site>.netlify.app
    NODE_ENV        = production
    ```
+   (Optional: `WEB_URL` if the dashboard is on a different address than the API; Mini App links use it.)
    Generate random values with `openssl rand -hex 32`.
 4. Deploy. The build generates the Prisma client, builds everything and runs `prisma migrate deploy` against Supabase.
 5. Optional, one time: seed the starter templates from your machine:
