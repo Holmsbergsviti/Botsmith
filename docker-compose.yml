@@ -25,6 +25,7 @@ services:
       - '3001:3001'
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/houseofbots
+      DIRECT_URL: postgresql://postgres:postgres@postgres:5432/houseofbots
       JWT_SECRET: ${JWT_SECRET:-change_me_in_production_32chars}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-change_me_in_production_32chars}
       API_URL: ${API_URL:-http://localhost:3001}

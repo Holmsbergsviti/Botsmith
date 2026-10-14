@@ -10,9 +10,7 @@ RUN pnpm install --frozen-lockfile --filter @hob/web...
 
 FROM base AS build
 WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
-COPY --from=deps /app/apps/web/node_modules ./apps/web/node_modules
-COPY --from=deps /app/packages/flow/node_modules ./packages/flow/node_modules
+COPY --from=deps /app ./
 COPY . .
 RUN cd apps/web && pnpm build
 

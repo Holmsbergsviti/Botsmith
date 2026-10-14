@@ -16,6 +16,8 @@ import webhookRoutes from './routes/webhook.js';
 
 export async function buildServer() {
   const fastify = Fastify({
+    // On Netlify the function may see its own path (/.netlify/functions/api/...)
+    rewriteUrl: (req) => (req.url ?? '/').replace(/^\/\.netlify\/functions\/api(?=\/|$)/, '') || '/',
     logger: {
       level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
     },

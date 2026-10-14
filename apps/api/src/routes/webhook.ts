@@ -71,173 +71,178 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.status(401).send({ ok: false });
     }
 
-    // Always return 200 to Telegram so it doesn't retry
-    reply.status(200).send({ ok: true });
-
-    try {
-      if (!bot.isActive) return;
-
-      let rawToken: string;
+    const handleUpdate = async () => {
       try {
-        rawToken = decryptToken(bot.token);
-      } catch {
-        fastify.log.error(`Failed to decrypt token for bot ${botId}`);
-        return;
-      }
+        if (!bot.isActive) return;
 
-      const flow = await loadPublishedFlow(fastify, bot.id);
-
-      const upsertBotUser = (from: TelegramFrom) =>
-        fastify.prisma.botUser.upsert({
-          where: {
-            botId_telegramUserId: {
-              botId: bot.id,
-              telegramUserId: String(from.id),
-            },
-          },
-          update: {
-            firstName: from.first_name,
-            lastName: from.last_name,
-            username: from.username,
-          },
-          create: {
-            botId: bot.id,
-            telegramUserId: String(from.id),
-            firstName: from.first_name,
-            lastName: from.last_name,
-            username: from.username,
-          },
-        });
-
-      const profile = (from: TelegramFrom) => ({
-        first_name: from.first_name ?? '',
-        last_name: from.last_name ?? '',
-        username: from.username ?? '',
-      });
-
-      const tryFlow = async (from: TelegramFrom, botUserId: string, chatId: number, event: FlowEvent) =>
-        !!flow &&
-        runFlow(fastify, flow, { botId: bot.id, token: rawToken, chatId, botUserId, profile: profile(from) }, event);
-
-      // Payments: Telegram asks us to confirm the order before charging
-      if (update.pre_checkout_query) {
-        const q = update.pre_checkout_query;
-        const nodeId = q.invoice_payload.startsWith('p:') ? q.invoice_payload.slice(2) : '';
-        const node = flow?.nodes.find((n) => n.id === nodeId);
-        const valid =
-          node?.type === 'payment' && node.amount === q.total_amount && node.currency === q.currency;
-        await answerPreCheckoutQuery(rawToken, q.id, valid);
-        return;
-      }
-
-      // Handle regular messages
-      if (update.message) {
-        const msg = update.message;
-        const chatId = msg.chat.id;
-        const text = msg.text ?? '';
-        const from = msg.from;
-
-        if (!from) return;
-
-        const botUser = await upsertBotUser(from);
-
-        if (msg.successful_payment) {
-          const p = msg.successful_payment;
-          // Telegram may redeliver an update; only continue the flow once per charge
-          const seen = await fastify.prisma.payment.findUnique({
-            where: { telegramChargeId: p.telegram_payment_charge_id },
-          });
-          if (seen) return;
-          await fastify.prisma.payment.create({
-            data: {
-              botId: bot.id,
-              botUserId: botUser.id,
-              nodeId: p.invoice_payload.replace(/^p:/, ''),
-              amount: p.total_amount,
-              currency: p.currency,
-              telegramChargeId: p.telegram_payment_charge_id,
-            },
-          });
-          await tryFlow(from, botUser.id, chatId, { kind: 'payment', payload: p.invoice_payload });
+        let rawToken: string;
+        try {
+          rawToken = decryptToken(bot.token);
+        } catch {
+          fastify.log.error(`Failed to decrypt token for bot ${botId}`);
           return;
         }
 
-        // Log inbound message
-        await fastify.prisma.message.create({
-          data: {
-            botId: bot.id,
-            botUserId: botUser.id,
-            direction: 'IN',
-            text,
-          },
+        const flow = await loadPublishedFlow(fastify, bot.id);
+
+        const upsertBotUser = (from: TelegramFrom) =>
+          fastify.prisma.botUser.upsert({
+            where: {
+              botId_telegramUserId: {
+                botId: bot.id,
+                telegramUserId: String(from.id),
+              },
+            },
+            update: {
+              firstName: from.first_name,
+              lastName: from.last_name,
+              username: from.username,
+            },
+            create: {
+              botId: bot.id,
+              telegramUserId: String(from.id),
+              firstName: from.first_name,
+              lastName: from.last_name,
+              username: from.username,
+            },
+          });
+
+        const profile = (from: TelegramFrom) => ({
+          first_name: from.first_name ?? '',
+          last_name: from.last_name ?? '',
+          username: from.username ?? '',
         });
 
-        if (await tryFlow(from, botUser.id, chatId, { kind: 'text', text })) return;
+        const tryFlow = async (from: TelegramFrom, botUserId: string, chatId: number, event: FlowEvent) =>
+          !!flow &&
+          runFlow(fastify, flow, { botId: bot.id, token: rawToken, chatId, botUserId, profile: profile(from) }, event);
 
-        // Fall back to simple command → reply pairs
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const command = (bot.commands as any[]).find((cmd) => text.startsWith(cmd.trigger));
-
-        let replyText: string | null = null;
-
-        if (command) {
-          replyText = command.responseText;
-        } else if (text === '/start' || text.startsWith('/start ')) {
-          replyText = bot.welcomeMessage;
+        // Payments: Telegram asks us to confirm the order before charging
+        if (update.pre_checkout_query) {
+          const q = update.pre_checkout_query;
+          const nodeId = q.invoice_payload.startsWith('p:') ? q.invoice_payload.slice(2) : '';
+          const node = flow?.nodes.find((n) => n.id === nodeId);
+          const valid =
+            node?.type === 'payment' && node.amount === q.total_amount && node.currency === q.currency;
+          await answerPreCheckoutQuery(rawToken, q.id, valid);
+          return;
         }
 
-        if (replyText) {
-          const outText = replyText + POWERED_BY;
-          await sendMessage(rawToken, chatId, outText, command?.replyMarkup ?? undefined);
+        // Handle regular messages
+        if (update.message) {
+          const msg = update.message;
+          const chatId = msg.chat.id;
+          const text = msg.text ?? '';
+          const from = msg.from;
 
+          if (!from) return;
+
+          const botUser = await upsertBotUser(from);
+
+          if (msg.successful_payment) {
+            const p = msg.successful_payment;
+            // Telegram may redeliver an update; only continue the flow once per charge
+            const seen = await fastify.prisma.payment.findUnique({
+              where: { telegramChargeId: p.telegram_payment_charge_id },
+            });
+            if (seen) return;
+            await fastify.prisma.payment.create({
+              data: {
+                botId: bot.id,
+                botUserId: botUser.id,
+                nodeId: p.invoice_payload.replace(/^p:/, ''),
+                amount: p.total_amount,
+                currency: p.currency,
+                telegramChargeId: p.telegram_payment_charge_id,
+              },
+            });
+            await tryFlow(from, botUser.id, chatId, { kind: 'payment', payload: p.invoice_payload });
+            return;
+          }
+
+          // Log inbound message
           await fastify.prisma.message.create({
             data: {
               botId: bot.id,
               botUserId: botUser.id,
-              direction: 'OUT',
-              text: outText,
+              direction: 'IN',
+              text,
             },
           });
+
+          if (await tryFlow(from, botUser.id, chatId, { kind: 'text', text })) return;
+
+          // Fall back to simple command → reply pairs
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const command = (bot.commands as any[]).find((cmd) => text.startsWith(cmd.trigger));
+
+          let replyText: string | null = null;
+
+          if (command) {
+            replyText = command.responseText;
+          } else if (text === '/start' || text.startsWith('/start ')) {
+            replyText = bot.welcomeMessage;
+          }
+
+          if (replyText) {
+            const outText = replyText + POWERED_BY;
+            await sendMessage(rawToken, chatId, outText, command?.replyMarkup ?? undefined);
+
+            await fastify.prisma.message.create({
+              data: {
+                botId: bot.id,
+                botUserId: botUser.id,
+                direction: 'OUT',
+                text: outText,
+              },
+            });
+          }
         }
-      }
 
-      // Handle callback queries
-      if (update.callback_query) {
-        const cb = update.callback_query;
-        const data = cb.data ?? '';
-        const chatId = cb.message?.chat.id;
-        const from = cb.from;
+        // Handle callback queries
+        if (update.callback_query) {
+          const cb = update.callback_query;
+          const data = cb.data ?? '';
+          const chatId = cb.message?.chat.id;
+          const from = cb.from;
 
-        // Always answer callback query to remove loading state
-        await answerCallbackQuery(rawToken, cb.id);
+          // Always answer callback query to remove loading state
+          await answerCallbackQuery(rawToken, cb.id);
 
-        if (!chatId) return;
+          if (!chatId) return;
 
-        const botUser = await upsertBotUser(from);
+          const botUser = await upsertBotUser(from);
 
-        if (await tryFlow(from, botUser.id, chatId, { kind: 'callback', data })) return;
+          if (await tryFlow(from, botUser.id, chatId, { kind: 'callback', data })) return;
 
-        // Match callback data against command triggers
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const command = (bot.commands as any[]).find((cmd) => data === cmd.trigger);
-        if (command) {
-          const outText = command.responseText + POWERED_BY;
-          await sendMessage(rawToken, chatId, outText, command.replyMarkup ?? undefined);
+          // Match callback data against command triggers
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const command = (bot.commands as any[]).find((cmd) => data === cmd.trigger);
+          if (command) {
+            const outText = command.responseText + POWERED_BY;
+            await sendMessage(rawToken, chatId, outText, command.replyMarkup ?? undefined);
 
-          await fastify.prisma.message.create({
-            data: {
-              botId: bot.id,
-              botUserId: botUser.id,
-              direction: 'OUT',
-              text: outText,
-            },
-          });
+            await fastify.prisma.message.create({
+              data: {
+                botId: bot.id,
+                botUserId: botUser.id,
+                direction: 'OUT',
+                text: outText,
+              },
+            });
+          }
         }
+      } catch (err) {
+        fastify.log.error({ err }, 'Webhook handler error');
+        // Swallow: Telegram would otherwise retry the same update
       }
-    } catch (err) {
-      fastify.log.error({ err }, 'Webhook handler error');
-      // Do NOT re-throw — we already sent 200
-    }
+    };
+
+    // Finish the work before answering: serverless hosts (Netlify Functions)
+    // stop the process once the response is sent.
+    await handleUpdate();
+    // Always return 200 to Telegram so it doesn't retry
+    return reply.status(200).send({ ok: true });
   });
 };
 

@@ -1,0 +1,45 @@
+# One Netlify site serves the dashboard (static) and the API (one function).
+# Database: Supabase Postgres. Required environment variables are listed in README.
+
+[build]
+  base = "/"
+  command = "pnpm --filter @hob/db exec prisma generate && pnpm build && pnpm --filter @hob/db exec prisma migrate deploy"
+  publish = "apps/web/dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+[functions]
+  directory = "apps/api/netlify/functions"
+  node_bundler = "esbuild"
+  # Prisma ships a native query engine, so it can't be bundled; ship it as files
+  external_node_modules = ["@prisma/client"]
+  included_files = [
+    "node_modules/.prisma/client/**",
+    "packages/db/prisma/schema.prisma",
+  ]
+
+# API and Telegram webhooks go to the function; same origin, so no CORS or VITE_API_URL needed
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/api/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/webhook/*"
+  to = "/.netlify/functions/api/webhook/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/health"
+  to = "/.netlify/functions/api/health"
+  status = 200
+  force = true
+
+# Single-page app routing
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
