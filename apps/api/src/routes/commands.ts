@@ -70,11 +70,35 @@ const commandRoutes: FastifyPluginAsync = async (fastify) => {
         trigger,
         responseText,
         replyMarkup: (replyMarkup ?? Prisma.JsonNull) as Prisma.InputJsonValue,
-        sortOrder: sortOrder ?? 0,
+        // New commands go to the end of the list unless a position is given
+        sortOrder:
+          sortOrder ??
+          ((await fastify.prisma.command.aggregate({ where: { botId }, _max: { sortOrder: true } }))._max.sortOrder ?? -1) + 1,
       },
     });
 
     return reply.status(201).send({ command });
+  });
+
+  // Save a new order (drag and drop in the dashboard)
+  fastify.put('/order', {
+    preHandler: [fastify.authenticate],
+  }, async (request, reply) => {
+    const { id: botId } = request.params as { id: string };
+    const bot = await fastify.prisma.bot.findFirst({ where: { id: botId, userId: request.user.userId } });
+    if (!bot) {
+      return reply.status(404).send({ error: 'Bot not found' });
+    }
+    const result = z.object({ ids: z.array(z.string()).max(500) }).safeParse(request.body);
+    if (!result.success) {
+      return reply.status(400).send({ error: 'Invalid order' });
+    }
+    await fastify.prisma.$transaction(
+      result.data.ids.map((cid, index) =>
+        fastify.prisma.command.updateMany({ where: { id: cid, botId }, data: { sortOrder: index } }),
+      ),
+    );
+    return reply.send({ ok: true });
   });
 
   // Get a single command

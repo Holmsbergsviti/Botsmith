@@ -4,6 +4,7 @@ import { appFieldTypes, type AppBlock } from '@hob/flow';
 import Input from '../ui/Input';
 import Textarea from '../ui/Textarea';
 import Button from '../ui/Button';
+import SortableList from '../ui/SortableList';
 import { APP_BLOCKS } from './appBlocks';
 
 interface Props {
@@ -35,6 +36,13 @@ const slug = (label: string) =>
 export default function AppBlockInspector({ block, onChange, onDelete, onMove }: Props) {
   const meta = APP_BLOCKS[block.type];
   const optionalUrl = (v: string) => v.trim() || undefined;
+  // Form fields have no ids of their own (their name follows the label), so keep
+  // stable ones here for drag-and-drop; the inspector remounts per block.
+  const fieldCount = block.type === 'form' ? block.fields.length : 0;
+  const [fieldIds, setFieldIds] = React.useState<string[]>(() => Array.from({ length: fieldCount }, () => Math.random().toString(36).slice(2)));
+  if (fieldIds.length < fieldCount) {
+    setFieldIds((ids) => [...ids, ...Array.from({ length: fieldCount - ids.length }, () => Math.random().toString(36).slice(2))]);
+  }
   const uniqueName = (name: string, index: number) => {
     if (block.type !== 'form') return name;
     const taken = new Set(block.fields.filter((_, j) => j !== index).map((f) => f.name));
@@ -148,18 +156,30 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove }:
           />
           <div className="space-y-2">
             <p className="text-sm font-medium text-hob-charcoal">Fields</p>
-            {block.fields.map((field, i) => {
-              const set = (patch: Partial<typeof field>) =>
-                onChange({ ...block, fields: block.fields.map((f, j) => (j === i ? { ...f, ...patch } : f)) });
-              return (
-                <div key={i} className="rounded-xl border border-gray-200 p-2 space-y-1.5">
-                  <div className="flex gap-2 items-center">
-                    <Input aria-label="Field label" value={field.label} onChange={(e) => set({ label: e.target.value, name: uniqueName(slug(e.target.value), i) })} />
-                    <button
-                      className="p-2 text-gray-400 hover:text-red-600 disabled:opacity-30"
-                      title="Remove field"
-                      disabled={block.fields.length === 1}
-                      onClick={() => onChange({ ...block, fields: block.fields.filter((_, j) => j !== i) })}
+            <SortableList
+              className="space-y-2"
+              items={block.fields.map((field, i) => ({ field, id: fieldIds[i]! }))}
+              getId={(item) => item.id}
+              onReorder={(items) => {
+                setFieldIds(items.map((item) => item.id));
+                onChange({ ...block, fields: items.map((item) => item.field) });
+              }}
+              renderItem={({ field }, i, handle) => {
+                const set = (patch: Partial<typeof field>) =>
+                  onChange({ ...block, fields: block.fields.map((f, j) => (j === i ? { ...f, ...patch } : f)) });
+                return (
+                  <div className="rounded-xl border border-gray-200 bg-white p-2 space-y-1.5">
+                    <div className="flex gap-1 items-center">
+                      {handle}
+                      <Input aria-label="Field label" value={field.label} onChange={(e) => set({ label: e.target.value, name: uniqueName(slug(e.target.value), i) })} />
+                      <button
+                        className="p-2 text-gray-400 hover:text-red-600 disabled:opacity-30"
+                        title="Remove field"
+                        disabled={block.fields.length === 1}
+                        onClick={() => {
+                          setFieldIds((ids) => ids.filter((_, j) => j !== i));
+                          onChange({ ...block, fields: block.fields.filter((_, j) => j !== i) });
+                      }}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -177,7 +197,8 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove }:
                   </div>
                 </div>
               );
-            })}
+              }}
+            />
             <Button
               size="sm"
               variant="ghost"

@@ -1,11 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ChevronLeft, Copy, LayoutTemplate, Rocket, Save, Smartphone } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, Undo2, Redo2, Copy, LayoutTemplate, Rocket, Save, Smartphone } from 'lucide-react';
 import { appSchema, type AppBlock, type AppStats, type MiniApp } from '@hob/flow';
 import { appsApi, botsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
+import { isTyping, useHistory, type UpdateOptions } from '../lib/useHistory';
+
+const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
 import HomeLogo from '../components/layout/HomeLogo';
 import Input from '../components/ui/Input';
 import Spinner from '../components/ui/Spinner';
@@ -47,7 +50,9 @@ export default function AppBuilderPage() {
     enabled: !!botId,
   });
 
-  const [app, setApp] = useState<MiniApp | null>(null);
+  // The app lives in an undo history so every change can be undone with Ctrl/Cmd+Z
+  const history = useHistory<MiniApp>();
+  const app = history.present;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -60,20 +65,38 @@ export default function AppBuilderPage() {
     if (!remote || app !== null) return;
     const template = APP_TEMPLATES.find((t) => t.id === searchParams.get('template'));
     if (template) {
-      setApp(structuredClone(template.app));
+      history.reset(structuredClone(template.app));
       setDirty(true);
       setSearchParams({}, { replace: true });
       toast(`"${template.name}" loaded. Edit it, then Publish.`, 'info');
     } else {
-      setApp(remote.draft);
+      history.reset(remote.draft);
     }
-  }, [remote, app, searchParams, setSearchParams, toast]);
+  }, [remote, app, searchParams, setSearchParams, toast, history]);
 
-  const update = (fn: (prev: MiniApp) => MiniApp) => {
-    setApp((prev) => (prev ? fn(prev) : prev));
+  const update = (fn: (prev: MiniApp) => MiniApp, options?: UpdateOptions) => {
+    history.update(fn, options);
     setDirty(true);
   };
-  const setBlocks = (fn: (blocks: AppBlock[]) => AppBlock[]) => update((a) => ({ ...a, blocks: fn(a.blocks) }));
+  const setBlocks = (fn: (blocks: AppBlock[]) => AppBlock[], options?: UpdateOptions) =>
+    update((a) => ({ ...a, blocks: fn(a.blocks) }), options);
+
+  const removeSelected = () => {
+    if (!selectedId) return;
+    setBlocks((blocks) => blocks.filter((b) => b.id !== selectedId));
+    setSelectedId(null);
+  };
+
+  const duplicateSelected = () => {
+    const original = app?.blocks.find((b) => b.id === selectedId);
+    if (!original) return;
+    const copy = { ...structuredClone(original), id: Math.random().toString(36).slice(2, 8) };
+    setBlocks((blocks) => {
+      const at = blocks.findIndex((b) => b.id === original.id) + 1;
+      return [...blocks.slice(0, at), copy, ...blocks.slice(at)];
+    });
+    setSelectedId(copy.id);
+  };
 
   const validation = useMemo(() => (app ? appSchema.safeParse(app) : null), [app]);
   const problem = validation && !validation.success ? validation.error.issues[0] : null;
@@ -135,6 +158,44 @@ export default function AppBuilderPage() {
     }
   };
 
+  // Delete removes the selected block; Ctrl/Cmd+Z/Y undo/redo; Ctrl/Cmd+D duplicates;
+  // Alt+arrows move the block; Escape deselects. Ignored while typing in a field.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      const key = e.key.toLowerCase();
+      if (mod && key === 's') {
+        e.preventDefault();
+        if (dirty && !problem) void save();
+        return;
+      }
+      if (isTyping(e)) return;
+      if (mod && key === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) history.redo();
+        else history.undo();
+        setDirty(true);
+      } else if (mod && key === 'y') {
+        e.preventDefault();
+        history.redo();
+        setDirty(true);
+      } else if (mod && key === 'd' && selectedId) {
+        e.preventDefault();
+        duplicateSelected();
+      } else if ((key === 'delete' || key === 'backspace') && selectedId) {
+        e.preventDefault();
+        removeSelected();
+      } else if (e.altKey && (key === 'arrowup' || key === 'arrowdown') && selectedId) {
+        e.preventDefault();
+        move(selectedId, key === 'arrowup' ? -1 : 1);
+      } else if (key === 'escape') {
+        setSelectedId(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   if (isLoading || !app || !stats) {
     return (
       <div className="min-h-screen bg-hob-cream flex items-center justify-center">
@@ -161,6 +222,30 @@ export default function AppBuilderPage() {
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {problem.message}
             </span>
           )}
+          <button
+            className="p-1.5 rounded-lg text-gray-600 hover:bg-gray-100 disabled:opacity-30"
+            title={`Undo (${MOD}+Z)`}
+            aria-label="Undo"
+            disabled={!history.canUndo}
+            onClick={() => {
+              history.undo();
+              setDirty(true);
+            }}
+          >
+            <Undo2 className="w-4 h-4" />
+          </button>
+          <button
+            className="p-1.5 rounded-lg text-gray-600 hover:bg-gray-100 disabled:opacity-30"
+            title={`Redo (${MOD}+Shift+Z)`}
+            aria-label="Redo"
+            disabled={!history.canRedo}
+            onClick={() => {
+              history.redo();
+              setDirty(true);
+            }}
+          >
+            <Redo2 className="w-4 h-4" />
+          </button>
           <Button variant="ghost" size="sm" onClick={() => setShowTemplates(true)}>
             <LayoutTemplate className="w-4 h-4" /> Templates
           </Button>
@@ -212,10 +297,13 @@ export default function AppBuilderPage() {
                   handlers={{ onSubmit: noop, onBuy: noop, onLink: () => {}, onClose: () => {} }}
                   selectedId={selectedId}
                   onSelect={setSelectedId}
+                  onReorder={(blocks) => setBlocks(() => blocks)}
                 />
               </div>
             </div>
-            <p className="text-center text-xs text-gray-400 mt-3">Preview with sample numbers. Click a block to edit it.</p>
+            <p className="text-center text-xs text-gray-400 mt-3">
+              Preview with sample numbers. Click a block to edit it, drag its grip to move it, press Delete to remove it.
+            </p>
           </div>
         </div>
 
@@ -224,15 +312,12 @@ export default function AppBuilderPage() {
             <AppBlockInspector
               key={selected.id}
               block={selected}
-              onChange={(next) => setBlocks((blocks) => blocks.map((b) => (b.id === next.id ? next : b)))}
-              onDelete={() => {
-                setBlocks((blocks) => blocks.filter((b) => b.id !== selected.id));
-                setSelectedId(null);
-              }}
+              onChange={(next) => setBlocks((blocks) => blocks.map((b) => (b.id === next.id ? next : b)), { coalesce: `edit:${next.id}` })}
+              onDelete={removeSelected}
               onMove={(dir) => move(selected.id, dir)}
             />
           ) : (
-            <AppSettings app={app} url={remote?.url ?? null} onChange={(patch) => update((a) => ({ ...a, ...patch }))} onTemplates={() => setShowTemplates(true)} />
+            <AppSettings app={app} url={remote?.url ?? null} onChange={(patch) => update((a) => ({ ...a, ...patch }), { coalesce: 'settings' })} onTemplates={() => setShowTemplates(true)} />
           )}
         </aside>
       </div>
