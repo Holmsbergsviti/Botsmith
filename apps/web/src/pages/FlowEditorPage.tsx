@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ReactFlow,
@@ -69,9 +69,21 @@ function FlowEditor() {
   // Bumped to restart the test chat when the whole flow is replaced
   const [chatKey, setChatKey] = useState(0);
 
+  // ?template=<id> (from the Templates page) loads that template as an unsaved draft
+  const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
-    if (remote && blocks === null) setBlocks(layout(remote.draft.nodes));
-  }, [remote, blocks]);
+    if (!remote || blocks !== null) return;
+    const template = FLOW_TEMPLATES.find((t) => t.id === searchParams.get('template'));
+    if (template) {
+      setBlocks(layout(structuredClone(template.nodes)));
+      setDirty(true);
+      setPanel('test');
+      setSearchParams({}, { replace: true });
+      toast(`"${template.name}" loaded. Try it in the test chat, then Publish.`, 'info');
+    } else {
+      setBlocks(layout(remote.draft.nodes));
+    }
+  }, [remote, blocks, searchParams, setSearchParams, toast]);
 
   const update = useCallback((fn: (prev: FlowNode[]) => FlowNode[]) => {
     setBlocks((prev) => (prev ? fn(prev) : prev));
@@ -402,7 +414,7 @@ function TemplatePicker({
 }) {
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-white rounded-2xl shadow-xl max-w-3xl w-full p-6 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <h2 className="font-serif text-2xl font-bold text-hob-indigo">Start from a template</h2>
         <p className="text-sm text-gray-500 mb-5">
           Pick one, then change the texts and buttons to fit your business.
@@ -412,7 +424,7 @@ function TemplatePicker({
             </span>
           )}
         </p>
-        <div className="grid sm:grid-cols-2 gap-3">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {FLOW_TEMPLATES.map((t) => (
             <button
               key={t.id}
@@ -421,7 +433,8 @@ function TemplatePicker({
             >
               <span className="text-2xl">{t.emoji}</span>
               <span className="block font-semibold text-hob-charcoal mt-1">{t.name}</span>
-              <span className="block text-xs text-gray-500">{t.description}</span>
+              <span className="block text-[11px] font-semibold uppercase tracking-wide text-hob-indigo/60">{t.category}</span>
+              <span className="block text-xs text-gray-500 mt-0.5">{t.description}</span>
             </button>
           ))}
         </div>

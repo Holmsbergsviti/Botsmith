@@ -130,6 +130,11 @@ export const broadcastsApi = {
     api.post<{ broadcast: Broadcast }>(`/bots/${botId}/broadcasts/${broadcastId}/send`),
 };
 
+// Landing page sign-up for product news (no login)
+export const waitlistApi = {
+  join: (email: string) => api.post('/waitlist', { email }),
+};
+
 // Templates
 export const templatesApi = {
   list: () => api.get<{ templates: Template[] }>('/templates'),

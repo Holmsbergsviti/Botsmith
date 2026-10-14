@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ChevronLeft, Copy, LayoutTemplate, Rocket, Save, Smartphone } from 'lucide-react';
 import { appSchema, type AppBlock, type AppStats, type MiniApp } from '@hob/flow';
@@ -54,9 +54,20 @@ export default function AppBuilderPage() {
   const [publishing, setPublishing] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
 
+  // ?template=<id> (from the Templates page) loads that template as an unsaved draft
+  const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
-    if (remote && app === null) setApp(remote.draft);
-  }, [remote, app]);
+    if (!remote || app !== null) return;
+    const template = APP_TEMPLATES.find((t) => t.id === searchParams.get('template'));
+    if (template) {
+      setApp(structuredClone(template.app));
+      setDirty(true);
+      setSearchParams({}, { replace: true });
+      toast(`"${template.name}" loaded. Edit it, then Publish.`, 'info');
+    } else {
+      setApp(remote.draft);
+    }
+  }, [remote, app, searchParams, setSearchParams, toast]);
 
   const update = (fn: (prev: MiniApp) => MiniApp) => {
     setApp((prev) => (prev ? fn(prev) : prev));
@@ -228,7 +239,7 @@ export default function AppBuilderPage() {
 
       {showTemplates && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setShowTemplates(false)}>
-          <div className="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-2xl shadow-xl max-w-3xl w-full p-6 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <h2 className="font-serif text-2xl font-bold text-hob-indigo">Start from a template</h2>
             <p className="text-sm text-gray-500 mb-5">
               This replaces the blocks in the builder. Your live app doesn't change until you publish.
@@ -242,7 +253,8 @@ export default function AppBuilderPage() {
                 >
                   <span className="text-2xl">{t.emoji}</span>
                   <span className="block font-semibold text-hob-charcoal mt-1">{t.name}</span>
-                  <span className="block text-xs text-gray-500">{t.description}</span>
+                  <span className="block text-[11px] font-semibold uppercase tracking-wide text-hob-indigo/60">{t.category}</span>
+                  <span className="block text-xs text-gray-500 mt-0.5">{t.description}</span>
                 </button>
               ))}
             </div>

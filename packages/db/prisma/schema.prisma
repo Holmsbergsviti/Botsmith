@@ -221,3 +221,10 @@ enum Plan {
   RESIDENT
   NOBLE
 }
+
+// Emails left on the landing page to hear about new features and paid plans
+model WaitlistEntry {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}

@@ -3,7 +3,12 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Bot, Zap, Shield, Star, Check, ArrowRight, MessageSquare, Users, Globe } from 'lucide-react';
 import Button from '../components/ui/Button';
+import { waitlistApi } from '../lib/api';
 import Navbar from '../components/layout/Navbar';
+import { FLOW_TEMPLATES } from '../components/flow/templates';
+import { APP_TEMPLATES } from '../components/miniapp/appBlocks';
+
+const TEMPLATE_COUNT = FLOW_TEMPLATES.length + APP_TEMPLATES.length;
 import { useAuth } from '../context/AuthContext';
 
 const HOW_IT_WORKS = [
@@ -16,7 +21,7 @@ const HOW_IT_WORKS = [
   {
     step: '02',
     title: 'Build with our visual editor',
-    description: 'Add commands, responses, and inline keyboards. No code required.',
+    description: 'Start from a template, connect blocks, and try it in the built-in test chat. No code required.',
     icon: <Zap className="w-6 h-6" />,
   },
   {
@@ -27,6 +32,7 @@ const HOW_IT_WORKS = [
   },
 ];
 
+// Only list what the product really does today
 const TIERS = [
   {
     name: 'Guest',
@@ -37,44 +43,29 @@ const TIERS = [
     badge: '',
     features: [
       '1 bot',
-      'Up to 500 messages/month',
-      'All command types',
-      'Basic analytics',
-      'Community support',
+      'Visual flow builder and test chat',
+      'Mini App builder',
+      'Inbox, broadcasts and alerts',
+      'Payments in Telegram Stars',
     ],
   },
   {
     name: 'Resident',
     price: '$12',
     period: '/mo',
-    description: 'For serious bot builders',
+    description: 'For growing businesses',
     color: 'border-hob-indigo',
     badge: 'Popular',
-    features: [
-      '5 bots',
-      'Unlimited messages',
-      'Priority webhook delivery',
-      'Advanced analytics',
-      'Email support',
-      'Custom welcome flows',
-    ],
+    features: ['5 bots', 'Everything in Guest', 'Email support'],
   },
   {
     name: 'Noble',
     price: '$59',
     period: '/mo',
-    description: 'For agencies and teams',
+    description: 'For agencies with many clients',
     color: 'border-hob-gold',
     badge: 'Best value',
-    features: [
-      'Unlimited bots',
-      'Unlimited messages',
-      'Team access',
-      'API access',
-      'Priority support',
-      'Custom branding',
-      'SLA guarantee',
-    ],
+    features: ['Unlimited bots', 'Everything in Resident', 'Priority support'],
   },
 ];
 
@@ -83,14 +74,23 @@ export default function LandingPage() {
   const [email, setEmail] = useState('');
   const [joined, setJoined] = useState(false);
 
-  const handleWaitlist = (e: React.FormEvent) => {
+  const [joining, setJoining] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
+
+  // Saved on the server so the team can email people when paid plans launch
+  const handleWaitlist = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) return;
-    const existing = JSON.parse(localStorage.getItem('hob_waitlist') ?? '[]') as string[];
-    if (!existing.includes(email)) {
-      localStorage.setItem('hob_waitlist', JSON.stringify([...existing, email]));
+    setJoining(true);
+    setJoinError(null);
+    try {
+      await waitlistApi.join(email);
+      setJoined(true);
+    } catch {
+      setJoinError('Something went wrong. Please try again.');
+    } finally {
+      setJoining(false);
     }
-    setJoined(true);
   };
 
   return (
@@ -176,11 +176,12 @@ export default function LandingPage() {
               </h2>
               <ul className="space-y-4">
                 {[
-                  { icon: <Shield className="w-5 h-5" />, text: 'Tokens encrypted at rest with AES-256' },
-                  { icon: <Zap className="w-5 h-5" />, text: 'Sub-second webhook response times' },
-                  { icon: <Users className="w-5 h-5" />, text: 'User tracking and message analytics' },
-                  { icon: <MessageSquare className="w-5 h-5" />, text: 'Inline keyboards and callback handling' },
-                  { icon: <Bot className="w-5 h-5" />, text: '5 ready-made templates to get started fast' },
+                  { icon: <Zap className="w-5 h-5" />, text: 'Drag-and-drop flows with menus, questions and forms' },
+                  { icon: <Globe className="w-5 h-5" />, text: 'Mini Apps that open right inside Telegram' },
+                  { icon: <Star className="w-5 h-5" />, text: 'Sell with Telegram Stars, no payment setup' },
+                  { icon: <Users className="w-5 h-5" />, text: 'Inbox, broadcasts and tags for your audience' },
+                  { icon: <Shield className="w-5 h-5" />, text: 'Bot tokens encrypted at rest with AES-256' },
+                  { icon: <Bot className="w-5 h-5" />, text: `${TEMPLATE_COUNT} ready-made templates to start fast` },
                 ].map((feat, i) => (
                   <li key={i} className="flex items-center gap-3 text-hob-charcoal">
                     <span className="text-hob-indigo">{feat.icon}</span>
@@ -277,15 +278,15 @@ export default function LandingPage() {
       {/* Waitlist */}
       <section className="bg-hob-indigo text-white py-20">
         <div className="max-w-xl mx-auto px-6 text-center">
-          <h2 className="font-serif text-3xl font-bold mb-4">Join the waitlist for premium features</h2>
+          <h2 className="font-serif text-3xl font-bold mb-4">Get notified about new features</h2>
           <p className="text-white/70 mb-8">
-            Get early access to team collaboration, analytics exports, and the Noble tier.
+            Paid plans and new blocks are on the way. Leave your email and we'll tell you when they launch.
           </p>
           {joined ? (
             <div className="bg-white/10 rounded-xl p-6">
               <CheckCircleIcon className="w-12 h-12 text-hob-gold mx-auto mb-3" />
               <p className="text-lg font-semibold">You're on the list! 🎉</p>
-              <p className="text-white/60 text-sm mt-1">We'll be in touch soon.</p>
+              <p className="text-white/60 text-sm mt-1">We'll email you when there's news.</p>
             </div>
           ) : (
             <form onSubmit={handleWaitlist} className="flex gap-3">
@@ -297,11 +298,12 @@ export default function LandingPage() {
                 placeholder="your@email.com"
                 className="flex-1 px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 outline-none focus:border-hob-gold"
               />
-              <Button type="submit" variant="secondary">
-                Join waitlist
+              <Button type="submit" variant="secondary" loading={joining}>
+                Notify me
               </Button>
             </form>
           )}
+          {joinError && <p className="text-sm text-red-300 mt-3">{joinError}</p>}
         </div>
       </section>
 
