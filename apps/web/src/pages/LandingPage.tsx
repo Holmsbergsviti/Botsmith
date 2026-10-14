@@ -137,11 +137,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Social proof strip */}
-      <div className="bg-hob-charcoal text-white/60 text-sm py-3 text-center font-medium tracking-wide">
-        Trusted by 1,200+ bot builders · 50,000+ messages handled daily · 99.9% uptime
-      </div>
-
       {/* How it works */}
       <section className="max-w-5xl mx-auto px-6 py-24">
         <div className="text-center mb-16">
