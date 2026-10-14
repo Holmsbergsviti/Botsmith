@@ -17,13 +17,21 @@ export const buttonSchema = z.object({
   label: z.string().min(1).max(64),
   next: id.optional(),
   url: z.string().url().optional(),
+  // Open `url` as a Telegram Mini App inside Telegram instead of the browser
+  openAsApp: z.boolean().optional(),
 });
+
+// inline: buttons attached under the message. keyboard: buttons that replace the
+// phone keyboard under the input field and stay there until another keyboard is sent.
+export const buttonStyles = ['inline', 'keyboard'] as const;
 
 export const startNodeSchema = z.object({
   ...base,
   type: z.literal('start'),
   // Slash command that enters the flow, e.g. "/start" or "/menu"
   trigger: z.string().regex(/^\/[a-zA-Z0-9_]{1,32}$/),
+  // Shown next to the command in Telegram's "/" menu
+  description: z.string().max(256).optional(),
   next: id.optional(),
 });
 
@@ -31,8 +39,10 @@ export const messageNodeSchema = z.object({
   ...base,
   type: z.literal('message'),
   text: z.string().min(1).max(4096),
+  imageUrl: z.string().url().optional(),
   // With buttons the flow waits for a click; without, it continues to `next`.
   buttons: z.array(buttonSchema).max(12).optional(),
+  buttonStyle: z.enum(buttonStyles).optional(),
   next: id.optional(),
 });
 
@@ -131,7 +141,17 @@ export type FlowNode = z.infer<typeof nodeSchema>;
 export type NodeType = FlowNode['type'];
 export type Flow = z.infer<typeof flowSchema>;
 export type InputType = (typeof inputTypes)[number];
+export type ButtonStyle = (typeof buttonStyles)[number];
 export type ConditionOperator = (typeof conditionOperators)[number];
+
+/** Commands for Telegram's "/" menu (setMyCommands), in flow order. */
+export function commandMenu(flow: Flow): { command: string; description: string }[] {
+  return flow.nodes.flatMap((n) =>
+    n.type === 'start'
+      ? [{ command: n.trigger.slice(1).toLowerCase(), description: (n.description || n.trigger).slice(0, 256) }]
+      : [],
+  );
+}
 
 /** Every node id a node can lead to. */
 export function outgoing(node: FlowNode): string[] {

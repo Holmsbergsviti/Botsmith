@@ -69,7 +69,7 @@ export const flowsApi = {
   get: (botId: string) =>
     api.get<{ draft: Flow; publishedAt: string | null; hasUnpublishedChanges: boolean }>(`/bots/${botId}/flow`),
   save: (botId: string, flow: Flow) => api.put<{ draft: Flow }>(`/bots/${botId}/flow`, flow),
-  publish: (botId: string) => api.post<{ publishedAt: string }>(`/bots/${botId}/flow/publish`),
+  publish: (botId: string) => api.post<{ publishedAt: string; warning?: string }>(`/bots/${botId}/flow/publish`),
   submissions: (botId: string, form?: string) =>
     api.get<{ submissions: Submission[]; forms: { name: string; count: number }[] }>(`/bots/${botId}/submissions`, {
       params: form ? { form } : {},

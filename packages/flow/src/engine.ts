@@ -17,12 +17,22 @@ export type FlowEvent =
 
 export interface OutButton {
   label: string;
+  /** Callback data for inline buttons (keyboard buttons just send their label) */
   data?: string;
   url?: string;
+  /** Open `url` as a Telegram Mini App */
+  app?: boolean;
 }
 
 export type Action =
-  | { type: 'send'; text: string; buttons?: OutButton[] }
+  | {
+      type: 'send';
+      text: string;
+      imageUrl?: string;
+      buttons?: OutButton[];
+      /** How to show `buttons`: under the message, or as the phone keyboard */
+      keyboard?: 'inline' | 'reply';
+    }
   | { type: 'invoice'; title: string; description: string; amount: number; currency: string; payload: string }
   | { type: 'submit'; formName: string; data: Record<string, string> };
 
@@ -56,7 +66,8 @@ export function step(flow: Flow, session: Session, event: FlowEvent): StepResult
   if (event.kind === 'text') {
     const command = parseCommand(event.text);
     if (command) {
-      const start = flow.nodes.find((n) => n.type === 'start' && n.trigger === command.name);
+      const name = command.name.toLowerCase();
+      const start = flow.nodes.find((n) => n.type === 'start' && n.trigger.toLowerCase() === name);
       if (start && start.type === 'start') {
         if (command.arg) vars.start_param = command.arg;
         return run(start.next);
@@ -64,6 +75,15 @@ export function step(flow: Flow, session: Session, event: FlowEvent): StepResult
     }
 
     const current = session.nodeId ? nodes.get(session.nodeId) : undefined;
+
+    // Keyboard buttons arrive as plain text with the button's label. Prefer the
+    // keyboard the user was just shown, then any keyboard in the flow.
+    const pressed = findKeyboardButton(flow, current, event.text);
+    if (pressed) {
+      vars.last_choice = pressed.label;
+      return run(pressed.next);
+    }
+
     if (current?.type === 'question') {
       const value = normalizeInput(event.text, current.inputType);
       if (value === null) {
@@ -116,12 +136,19 @@ function advance(
 
       case 'message': {
         const buttons = node.buttons ?? [];
+        const reply = node.buttonStyle === 'keyboard';
         actions.push({
           type: 'send',
           text: interpolate(node.text, vars),
+          imageUrl: node.imageUrl,
           buttons: buttons.length
-            ? buttons.map((b) => (b.url ? { label: b.label, url: b.url } : { label: b.label, data: callbackData(node.id, b.id) }))
+            ? buttons.map((b) =>
+                b.url
+                  ? { label: b.label, url: b.url, app: b.openAsApp || undefined }
+                  : { label: b.label, data: reply ? undefined : callbackData(node.id, b.id) },
+              )
             : undefined,
+          keyboard: buttons.length ? (reply ? 'reply' : 'inline') : undefined,
         });
         if (buttons.some((b) => !b.url)) return node.id;
         id = node.next;
@@ -161,6 +188,19 @@ function advance(
     }
   }
   return null;
+}
+
+function findKeyboardButton(flow: Flow, current: FlowNode | undefined, text: string) {
+  const label = text.trim().toLowerCase();
+  const keyboards = flow.nodes.filter(
+    (n): n is Extract<FlowNode, { type: 'message' }> => n.type === 'message' && n.buttonStyle === 'keyboard',
+  );
+  const ordered = [...keyboards.filter((n) => n.id === current?.id), ...keyboards.filter((n) => n.id !== current?.id)];
+  for (const node of ordered) {
+    const button = node.buttons?.find((b) => !b.url && b.label.trim().toLowerCase() === label);
+    if (button) return button;
+  }
+  return undefined;
 }
 
 export function interpolate(text: string, vars: Record<string, string>): string {

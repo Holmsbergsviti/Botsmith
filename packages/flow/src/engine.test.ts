@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flowSchema, type Flow } from './schema';
+import { commandMenu, flowSchema, type Flow } from './schema';
 import { newSession, step, callbackData, paymentPayload, type Session } from './engine';
 
 const flow: Flow = flowSchema.parse({
@@ -92,6 +92,55 @@ describe('flow engine', () => {
       ],
     });
     expect(step(loop, newSession(), { kind: 'text', text: '/start' }).session.nodeId).toBeNull();
+  });
+
+  it('routes keyboard buttons by their label, even mid-question', () => {
+    const kb = flowSchema.parse({
+      version: 1,
+      nodes: [
+        { id: 's', type: 'start', trigger: '/Start', description: 'Main menu', next: 'home' },
+        {
+          id: 'home',
+          type: 'message',
+          text: 'Pick one',
+          imageUrl: 'https://example.com/cover.png',
+          buttonStyle: 'keyboard',
+          buttons: [
+            { id: 'a', label: '📦 Order', next: 'q' },
+            { id: 'b', label: 'Open shop', url: 'https://example.com/app', openAsApp: true },
+          ],
+        },
+        { id: 'q', type: 'question', text: 'Address?', variable: 'address', next: 'done' },
+        { id: 'done', type: 'message', text: 'Got {{address}}' },
+      ],
+    });
+    const r = step(kb, newSession(), { kind: 'text', text: '/start' });
+    expect(r.actions[0]).toEqual({
+      type: 'send',
+      text: 'Pick one',
+      imageUrl: 'https://example.com/cover.png',
+      keyboard: 'reply',
+      buttons: [{ label: '📦 Order' }, { label: 'Open shop', url: 'https://example.com/app', app: true }],
+    });
+    const asked = step(kb, r.session, { kind: 'text', text: '📦 order' });
+    expect(asked.session.nodeId).toBe('q');
+    // Pressing the keyboard again while a question is open restarts that branch
+    expect(step(kb, asked.session, { kind: 'text', text: '📦 Order' }).session.nodeId).toBe('q');
+    expect(texts(step(kb, asked.session, { kind: 'text', text: 'Main st 1' }))).toEqual(['Got Main st 1']);
+  });
+
+  it('builds the command menu', () => {
+    const menu = flowSchema.parse({
+      version: 1,
+      nodes: [
+        { id: 's', type: 'start', trigger: '/start', description: 'Main menu' },
+        { id: 'h', type: 'start', trigger: '/Help' },
+      ],
+    });
+    expect(commandMenu(menu)).toEqual([
+      { command: 'start', description: 'Main menu' },
+      { command: 'help', description: '/Help' },
+    ]);
   });
 
   it('rejects flows with dangling links', () => {

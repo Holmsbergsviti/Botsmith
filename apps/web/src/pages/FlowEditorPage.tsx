@@ -14,14 +14,16 @@ import {
   type NodeChange,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { ChevronLeft, Save, Rocket, AlertTriangle, ClipboardList } from 'lucide-react';
-import { flowSchema, type FlowNode, type NodeType } from '@hob/flow';
+import { ChevronLeft, Save, Rocket, AlertTriangle, ClipboardList, MessageCircle, Pencil, LayoutTemplate } from 'lucide-react';
+import { flowSchema, type Flow, type FlowNode, type NodeType } from '@hob/flow';
 import { botsApi, flowsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
 import Spinner from '../components/ui/Spinner';
 import BlockNode, { type BlockNodeType } from '../components/flow/BlockNode';
 import Inspector from '../components/flow/Inspector';
+import TestChat from '../components/flow/TestChat';
+import { FLOW_TEMPLATES, type FlowTemplate } from '../components/flow/templates';
 import { BLOCKS, PALETTE, connect, createBlock, layout, outHandles } from '../components/flow/blocks';
 
 const nodeTypes = { block: BlockNode };
@@ -41,7 +43,7 @@ function FlowEditor() {
   const { id: botId } = useParams<{ id: string }>();
   const { toast } = useToast();
   const qc = useQueryClient();
-  const { screenToFlowPosition } = useReactFlow();
+  const { screenToFlowPosition, fitView } = useReactFlow();
 
   const { data: bot } = useQuery({
     queryKey: ['bot', botId],
@@ -60,6 +62,11 @@ function FlowEditor() {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [panel, setPanel] = useState<'edit' | 'test'>('edit');
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [showTemplates, setShowTemplates] = useState(false);
+  // Bumped to restart the test chat when the whole flow is replaced
+  const [chatKey, setChatKey] = useState(0);
 
   useEffect(() => {
     if (remote && blocks === null) setBlocks(layout(remote.draft.nodes));
@@ -77,9 +84,9 @@ function FlowEditor() {
         type: 'block',
         position: block.position ?? { x: 0, y: 0 },
         selected: block.id === selectedId,
-        data: { block },
+        data: { block, active: panel === 'test' && block.id === activeId },
       })),
-    [blocks, selectedId],
+    [blocks, selectedId, panel, activeId],
   );
 
   const edges: Edge[] = useMemo(
@@ -141,7 +148,7 @@ function FlowEditor() {
 
   const addBlock = (type: NodeType) => {
     const center = screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
-    const block = createBlock(type, { x: center.x - 120 + Math.random() * 40, y: center.y - 60 + Math.random() * 40 });
+    const block = createBlock(type, { x: center.x - 120 + Math.random() * 40, y: center.y - 60 + Math.random() * 40 }, blocks ?? []);
     update((prev) => [...prev, block]);
     setSelectedId(block.id);
   };
@@ -151,6 +158,16 @@ function FlowEditor() {
     [blocks],
   );
   const problem = validation && !validation.success ? validation.error.issues[0] : null;
+  const validFlow: Flow | null = validation?.success ? validation.data : null;
+
+  const applyTemplate = (template: FlowTemplate) => {
+    update(() => layout(structuredClone(template.nodes)));
+    setSelectedId(null);
+    setShowTemplates(false);
+    setChatKey((k) => k + 1);
+    setPanel('test');
+    setTimeout(() => fitView({ maxZoom: 1, duration: 300 }), 50);
+  };
 
   const save = async (): Promise<boolean> => {
     if (!blocks) return false;
@@ -172,9 +189,10 @@ function FlowEditor() {
     setPublishing(true);
     try {
       if (dirty && !(await save())) return;
-      await flowsApi.publish(botId!);
+      const { data } = await flowsApi.publish(botId!);
       qc.invalidateQueries({ queryKey: ['flow', botId] });
-      toast(bot?.isActive ? 'Published! Your bot is running the new flow.' : 'Published. Activate the bot to go live.', 'success');
+      if (data.warning) toast(data.warning, 'info');
+      else toast(bot?.isActive ? 'Published! Your bot is running the new flow.' : 'Published. Activate the bot to go live.', 'success');
     } catch (err) {
       toast(errorMessage(err, 'Failed to publish'), 'error');
     } finally {
@@ -222,6 +240,9 @@ function FlowEditor() {
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {problem.message}
             </span>
           )}
+          <Button variant="ghost" size="sm" onClick={() => setShowTemplates(true)}>
+            <LayoutTemplate className="w-4 h-4" /> Templates
+          </Button>
           <Link to={`/bots/${botId}/submissions`}>
             <Button variant="ghost" size="sm">
               <ClipboardList className="w-4 h-4" /> Submissions
@@ -260,7 +281,8 @@ function FlowEditor() {
             );
           })}
           <p className="text-[11px] text-gray-400 px-1 pt-3 leading-snug">
-            Drag from a gold dot to another block to connect them. Select an arrow or block and press Backspace to delete it.
+            Connect blocks by dragging from a gold dot to another block, or pick "go to" in the panel on the right.
+            Select a block or arrow and press Backspace to delete it.
           </p>
         </aside>
 
@@ -281,33 +303,125 @@ function FlowEditor() {
           >
             <Background gap={20} color="#e5e1d8" />
             <Controls showInteractive={false} />
-            <MiniMap pannable zoomable className="!bg-white" />
+            <MiniMap pannable zoomable className="!bg-white !hidden xl:!block" />
           </ReactFlow>
         </div>
 
-        {/* Inspector */}
-        <aside className="w-80 shrink-0 bg-white border-l border-gray-200 p-4 overflow-y-auto">
-          {selected ? (
-            <Inspector
-              key={selected.id}
-              block={selected}
-              onChange={(next) => update((prev) => prev.map((b) => (b.id === next.id ? next : b)))}
-              onDelete={() => {
-                update((prev) => removeBlocks(prev, new Set([selected.id])));
-                setSelectedId(null);
-              }}
-            />
-          ) : (
-            <div className="text-sm text-gray-500 space-y-2">
-              <h2 className="font-serif text-lg font-bold text-hob-indigo">Edit a block</h2>
-              <p>Select a block on the canvas to edit its text, buttons or settings.</p>
-              <p>
-                Changes are saved as a draft. Your bot keeps running the last published version until you press{' '}
-                <strong>Publish</strong>.
-              </p>
-            </div>
-          )}
+        {/* Right panel: edit the selected block, or try the bot */}
+        <aside className="w-80 shrink-0 bg-white border-l border-gray-200 flex flex-col min-h-0">
+          <div className="grid grid-cols-2 gap-1 m-3 p-1 bg-gray-100 rounded-xl text-sm font-medium">
+            <button
+              onClick={() => setPanel('edit')}
+              className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg ${panel === 'edit' ? 'bg-white shadow-sm text-hob-indigo' : 'text-gray-500'}`}
+            >
+              <Pencil className="w-3.5 h-3.5" /> Edit
+            </button>
+            <button
+              onClick={() => setPanel('test')}
+              className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg ${panel === 'test' ? 'bg-white shadow-sm text-hob-indigo' : 'text-gray-500'}`}
+            >
+              <MessageCircle className="w-3.5 h-3.5" /> Test chat
+            </button>
+          </div>
+          <div className="flex-1 min-h-0 overflow-y-auto p-4 pt-1">
+            {panel === 'test' ? (
+              <TestChat key={chatKey} flow={validFlow} onActiveChange={setActiveId} />
+            ) : selected ? (
+              <Inspector
+                key={selected.id}
+                block={selected}
+                blocks={blocks}
+                onChange={(next) => update((prev) => prev.map((b) => (b.id === next.id ? next : b)))}
+                onDelete={() => {
+                  update((prev) => removeBlocks(prev, new Set([selected.id])));
+                  setSelectedId(null);
+                }}
+              />
+            ) : (
+              <HowItWorks onTemplates={() => setShowTemplates(true)} onTest={() => setPanel('test')} />
+            )}
+          </div>
         </aside>
+      </div>
+
+      {showTemplates && (
+        <TemplatePicker replaces={(blocks?.length ?? 0) > 2} onPick={applyTemplate} onClose={() => setShowTemplates(false)} />
+      )}
+    </div>
+  );
+}
+
+function HowItWorks({ onTemplates, onTest }: { onTemplates: () => void; onTest: () => void }) {
+  const steps = [
+    ['1', 'A Command block starts the conversation', 'e.g. when someone sends /start. Each command also appears in the bot\'s "/" menu.'],
+    ['2', 'Blocks run top to bottom along the arrows', 'Send a message, ask a question, check the answer, save it, or take a payment.'],
+    ['3', 'Buttons branch the conversation', 'Each button gets its own arrow. Put buttons under a message, or show them as a keyboard like an app menu.'],
+    ['4', 'Try it, then Publish', 'The Test chat runs your bot right here. Publish makes it live in Telegram.'],
+  ];
+  return (
+    <div className="text-sm text-gray-600 space-y-4">
+      <h2 className="font-serif text-lg font-bold text-hob-indigo">How your bot works</h2>
+      <ol className="space-y-3">
+        {steps.map(([n, title, body]) => (
+          <li key={n} className="flex gap-3">
+            <span className="shrink-0 w-6 h-6 rounded-full bg-hob-indigo text-white text-xs font-bold flex items-center justify-center">{n}</span>
+            <span>
+              <span className="block font-medium text-hob-charcoal">{title}</span>
+              <span className="block text-xs text-gray-500">{body}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div className="flex gap-2">
+        <Button size="sm" variant="secondary" onClick={onTemplates}>
+          <LayoutTemplate className="w-4 h-4" /> Start from a template
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onTest}>
+          <MessageCircle className="w-4 h-4" /> Try it
+        </Button>
+      </div>
+      <p className="text-xs text-gray-400">Click any block on the canvas to edit it.</p>
+    </div>
+  );
+}
+
+function TemplatePicker({
+  replaces,
+  onPick,
+  onClose,
+}: {
+  replaces: boolean;
+  onPick: (t: FlowTemplate) => void;
+  onClose: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
+      <div className="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6" onClick={(e) => e.stopPropagation()}>
+        <h2 className="font-serif text-2xl font-bold text-hob-indigo">Start from a template</h2>
+        <p className="text-sm text-gray-500 mb-5">
+          Pick one, then change the texts and buttons to fit your business.
+          {replaces && (
+            <span className="block text-amber-700 mt-1">
+              This replaces what's on the canvas. Your live bot doesn't change until you publish.
+            </span>
+          )}
+        </p>
+        <div className="grid sm:grid-cols-2 gap-3">
+          {FLOW_TEMPLATES.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => onPick(t)}
+              className="text-left p-4 rounded-xl border border-gray-200 hover:border-hob-indigo hover:bg-hob-cream transition-colors"
+            >
+              <span className="text-2xl">{t.emoji}</span>
+              <span className="block font-semibold text-hob-charcoal mt-1">{t.name}</span>
+              <span className="block text-xs text-gray-500">{t.description}</span>
+            </button>
+          ))}
+        </div>
+        <div className="mt-5 text-right">
+          <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+        </div>
       </div>
     </div>
   );
