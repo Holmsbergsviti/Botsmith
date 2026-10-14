@@ -193,16 +193,6 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
             return;
           }
 
-          // Log inbound message
-          await fastify.prisma.message.create({
-            data: {
-              botId: bot.id,
-              botUserId: botUser.id,
-              direction: 'IN',
-              text,
-            },
-          });
-
           // The owner links their own chat for alerts by sending /admin <code> from the dashboard
           const adminLink = /^\/admin(?:@\w+)?\s+(\S+)$/.exec(text.trim());
           if (adminLink) {
@@ -214,6 +204,16 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
             }
             return;
           }
+
+          // Log inbound message
+          await fastify.prisma.message.create({
+            data: {
+              botId: bot.id,
+              botUserId: botUser.id,
+              direction: 'IN',
+              text,
+            },
+          });
 
           if (await tryFlow(from, botUser, chatId, { kind: 'text', text })) return;
 

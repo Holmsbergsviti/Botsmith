@@ -1,4 +1,5 @@
-const BASE = 'https://api.telegram.org';
+// Overridable so local tests can point at a fake Telegram server
+const BASE = process.env.TELEGRAM_API_URL ?? 'https://api.telegram.org';
 
 interface TelegramResponse<T> {
   ok: boolean;

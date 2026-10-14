@@ -12,6 +12,8 @@ import NewBotPage from './pages/NewBotPage';
 import BotEditorPage from './pages/BotEditorPage';
 import CommandFormPage from './pages/CommandFormPage';
 import SubmissionsPage from './pages/SubmissionsPage';
+import InboxPage from './pages/InboxPage';
+import BroadcastsPage from './pages/BroadcastsPage';
 import TemplatesPage from './pages/TemplatesPage';
 import NotFoundPage from './pages/NotFoundPage';
 
@@ -79,6 +81,22 @@ export default function App() {
               <Suspense fallback={null}>
                 <MiniAppPage />
               </Suspense>
+            }
+          />
+          <Route
+            path="/bots/:id/inbox"
+            element={
+              <ProtectedRoute>
+                <InboxPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/bots/:id/broadcasts"
+            element={
+              <ProtectedRoute>
+                <BroadcastsPage />
+              </ProtectedRoute>
             }
           />
           <Route

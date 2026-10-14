@@ -180,5 +180,21 @@ function render(action: Action, setKeyboard: (k: OutButton[]) => void): Bubble[]
       ];
     case 'submit':
       return [{ from: 'system', text: `✅ Saved to "${action.formName}": ${Object.values(action.data).join(', ') || '(empty)'}` }];
+    case 'tag':
+      return [
+        {
+          from: 'system',
+          text: `🏷️ Tags ${[...action.add.map((t) => `+${t}`), ...action.remove.map((t) => `−${t}`)].join(' ')}`,
+        },
+      ];
+    case 'notify':
+      return [{ from: 'system', text: `🔔 You'd get an alert: "${action.text}"` }];
+    case 'webhook':
+      return [{ from: 'system', text: `🔗 Would send ${JSON.stringify(action.data)} to ${new URL(action.url).host}` }];
+    case 'handoff':
+      return [
+        ...(action.text ? [{ from: 'bot' as const, text: action.text, inline: true }] : []),
+        { from: 'system', text: '🧑‍💼 Handed to you. The bot stays quiet until you reply from the inbox or they send a command.' },
+      ];
   }
 }

@@ -1,4 +1,18 @@
-import { Flag, MessageSquare, HelpCircle, GitBranch, ClipboardList, Star, Square, type LucideIcon } from 'lucide-react';
+import {
+  Flag,
+  MessageSquare,
+  HelpCircle,
+  GitBranch,
+  ClipboardList,
+  Star,
+  Square,
+  Tag,
+  Bell,
+  Webhook,
+  Headset,
+  Shuffle,
+  type LucideIcon,
+} from 'lucide-react';
 import type { FlowNode, NodeType } from '@hob/flow';
 
 export interface BlockMeta {
@@ -17,10 +31,19 @@ export const BLOCKS: Record<NodeType, BlockMeta> = {
   condition: { label: 'Check an answer', hint: 'Go one way or another', icon: GitBranch, accent: 'bg-violet-100 text-violet-800' },
   form: { label: 'Save answers', hint: 'Adds a row to Submissions', icon: ClipboardList, accent: 'bg-emerald-100 text-emerald-800' },
   payment: { label: 'Take payment', hint: 'Charge in Telegram Stars', icon: Star, accent: 'bg-hob-gold/30 text-yellow-900' },
+  tag: { label: 'Tag person', hint: 'Label people to target broadcasts', icon: Tag, accent: 'bg-pink-100 text-pink-800' },
+  notify: { label: 'Notify me', hint: 'Get a Telegram alert from your bot', icon: Bell, accent: 'bg-orange-100 text-orange-800' },
+  webhook: { label: 'Send to webhook', hint: 'Pass answers to Sheets, a CRM, Zapier', icon: Webhook, accent: 'bg-slate-200 text-slate-800' },
+  human: { label: 'Talk to a human', hint: 'Pause the bot; you reply from the inbox', icon: Headset, accent: 'bg-teal-100 text-teal-800' },
+  random: { label: 'Random split', hint: 'A/B tests and giveaways', icon: Shuffle, accent: 'bg-indigo-100 text-indigo-800' },
   end: { label: 'End', hint: 'Stop the conversation here', icon: Square, accent: 'bg-gray-200 text-gray-700' },
 };
 
-export const PALETTE: NodeType[] = ['start', 'message', 'question', 'condition', 'form', 'payment', 'end'];
+export const PALETTE_GROUPS: { title: string; types: NodeType[] }[] = [
+  { title: 'Conversation', types: ['start', 'message', 'question', 'condition', 'random', 'end'] },
+  { title: 'Business', types: ['form', 'payment', 'tag', 'human'] },
+  { title: 'Integrations', types: ['notify', 'webhook'] },
+];
 
 export const newId = () => Math.random().toString(36).slice(2, 8);
 
@@ -42,6 +65,24 @@ export function createBlock(type: NodeType, position: { x: number; y: number }, 
       return { id, type, position, formName: 'Leads', fields: ['name'], successText: 'Thanks, we got it!' };
     case 'payment':
       return { id, type, position, title: 'Order', description: 'Describe what the customer pays for', amount: 50, currency: 'XTR' };
+    case 'tag':
+      return { id, type, position, add: ['lead'] };
+    case 'notify':
+      return { id, type, position, text: 'New lead: {{name}}' };
+    case 'webhook':
+      return { id, type, position, url: 'https://hooks.zapier.com/hooks/catch/…' };
+    case 'human':
+      return { id, type, position, text: 'Connecting you with our team. We usually reply within a few minutes.' };
+    case 'random':
+      return {
+        id,
+        type,
+        position,
+        branches: [
+          { id: newId(), label: 'A', weight: 50 },
+          { id: newId(), label: 'B', weight: 50 },
+        ],
+      };
     case 'end':
       return { id, type, position };
   }
@@ -58,7 +99,16 @@ export interface OutHandle {
 export function outHandles(node: FlowNode): OutHandle[] {
   switch (node.type) {
     case 'end':
+    case 'human':
       return [];
+    case 'random': {
+      const total = node.branches.reduce((sum, b) => sum + b.weight, 0) || 1;
+      return node.branches.map((b) => ({
+        id: `br:${b.id}`,
+        label: `${b.label} · ${Math.round((b.weight / total) * 100)}%`,
+        target: b.next,
+      }));
+    }
     case 'message': {
       const clickable = (node.buttons ?? []).filter((b) => !b.url);
       if (clickable.length) return clickable.map((b) => ({ id: `btn:${b.id}`, label: b.label, target: b.next }));
@@ -78,7 +128,12 @@ export function outHandles(node: FlowNode): OutHandle[] {
 
 /** Returns a copy of `node` with the given handle pointing at `target` (or cleared). */
 export function connect(node: FlowNode, handle: string, target: string | undefined): FlowNode {
-  if (node.type === 'end') return node;
+  if (node.type === 'end' || node.type === 'human') return node;
+  if (handle.startsWith('br:') && node.type === 'random') {
+    const branchId = handle.slice(3);
+    return { ...node, branches: node.branches.map((b) => (b.id === branchId ? { ...b, next: target } : b)) };
+  }
+  if (node.type === 'random') return node;
   if (handle.startsWith('btn:') && node.type === 'message') {
     const buttonId = handle.slice(4);
     return { ...node, buttons: (node.buttons ?? []).map((b) => (b.id === buttonId ? { ...b, next: target } : b)) };
@@ -97,8 +152,10 @@ export const OPERATOR_TEXT: Record<string, string> = {
 
 export function summary(node: FlowNode): string {
   switch (node.type) {
-    case 'start':
-      return node.description ? `${node.trigger} · ${node.description}` : node.trigger;
+    case 'start': {
+      const head = node.description ? `${node.trigger} · ${node.description}` : node.trigger;
+      return node.keywords?.length ? `${head}\nor words: ${node.keywords.join(', ')}` : head;
+    }
     case 'message':
       return `${node.imageUrl ? '🖼 ' : ''}${node.text}`;
     case 'question':
@@ -109,6 +166,21 @@ export function summary(node: FlowNode): string {
       return `${node.formName}: ${node.fields.join(', ')}`;
     case 'payment':
       return `${node.title} · ${node.amount} ⭐`;
+    case 'tag':
+      return [
+        node.add?.length ? `+ ${node.add.join(', ')}` : '',
+        node.remove?.length ? `− ${node.remove.join(', ')}` : '',
+      ]
+        .filter(Boolean)
+        .join('  ') || 'No tags yet';
+    case 'notify':
+      return `🔔 ${node.text}`;
+    case 'webhook':
+      return node.url.replace(/^https:\/\//, '');
+    case 'human':
+      return node.text || 'Hands the chat to you';
+    case 'random':
+      return node.branches.map((b) => b.label).join(' / ');
     case 'end':
       return 'End of conversation';
   }

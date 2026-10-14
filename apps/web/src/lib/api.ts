@@ -49,6 +49,7 @@ export const botsApi = {
   activate: (id: string) => api.post<{ bot: Pick<Bot, 'id' | 'isActive'> }>(`/bots/${id}/activate`),
   pause: (id: string) => api.post<{ bot: Pick<Bot, 'id' | 'isActive'> }>(`/bots/${id}/pause`),
   stats: (id: string) => api.get<BotStats>(`/bots/${id}/stats`),
+  unlinkAdmin: (id: string) => api.post(`/bots/${id}/admin/unlink`),
   applyTemplate: (id: string, templateId: string) =>
     api.post(`/bots/${id}/apply-template`, { templateId }),
 };
@@ -104,6 +105,28 @@ export const publicAppApi = {
     publicApi.post<{ link: string }>(`/${botId}/invoice`, { initData, productId }),
 };
 
+// Live chat inbox
+export const inboxApi = {
+  list: (botId: string) => api.get<{ conversations: Conversation[] }>(`/bots/${botId}/conversations`),
+  get: (botId: string, botUserId: string) =>
+    api.get<{ user: ConversationUser; messages: ChatMessage[] }>(`/bots/${botId}/conversations/${botUserId}`),
+  reply: (botId: string, botUserId: string, text: string) =>
+    api.post<{ message: ChatMessage }>(`/bots/${botId}/conversations/${botUserId}/reply`, { text }),
+  resume: (botId: string, botUserId: string) => api.post(`/bots/${botId}/conversations/${botUserId}/resume`),
+};
+
+// Broadcasts
+export const broadcastsApi = {
+  list: (botId: string) =>
+    api.get<{ broadcasts: Broadcast[]; audiences: { everyone: number; tags: { tag: string; count: number }[] } }>(
+      `/bots/${botId}/broadcasts`,
+    ),
+  create: (botId: string, data: { text: string; imageUrl?: string; buttons?: { label: string; url: string }[]; tag?: string }) =>
+    api.post<{ broadcast: Broadcast }>(`/bots/${botId}/broadcasts`, data),
+  sendBatch: (botId: string, broadcastId: string) =>
+    api.post<{ broadcast: Broadcast }>(`/bots/${botId}/broadcasts/${broadcastId}/send`),
+};
+
 // Templates
 export const templatesApi = {
   list: () => api.get<{ templates: Template[] }>('/templates'),
@@ -129,6 +152,10 @@ export interface Bot {
   updatedAt?: string;
   commandCount?: number;
   userCount?: number;
+  /** Owner alerts are linked to a Telegram chat */
+  adminLinked?: boolean;
+  /** Send "/admin <code>" to the bot to link alerts */
+  adminLinkCode?: string;
 }
 
 export interface BotStats {
@@ -191,4 +218,38 @@ export interface Payment {
   telegramChargeId: string;
   createdAt: string;
   botUser?: { firstName?: string; username?: string } | null;
+}
+
+export interface ConversationUser {
+  botUserId: string;
+  name: string;
+  username?: string | null;
+  tags: string[];
+  blocked: boolean;
+  needsHuman: boolean;
+  firstSeenAt?: string;
+}
+
+export interface Conversation extends ConversationUser {
+  lastMessage?: { text: string; direction: 'IN' | 'OUT'; createdAt: string } | null;
+}
+
+export interface ChatMessage {
+  id: string;
+  direction: 'IN' | 'OUT';
+  text: string;
+  byOperator: boolean;
+  createdAt: string;
+}
+
+export interface Broadcast {
+  id: string;
+  text: string;
+  imageUrl?: string | null;
+  tag?: string | null;
+  status: 'SENDING' | 'DONE';
+  total: number;
+  sent: number;
+  failed: number;
+  createdAt: string;
 }

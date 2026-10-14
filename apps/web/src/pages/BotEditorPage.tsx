@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Pencil, Trash2, Zap, ZapOff, Settings, ChevronLeft, Users, MessageSquare, Workflow, ClipboardList, Smartphone } from 'lucide-react';
+import { Plus, Pencil, Trash2, Zap, ZapOff, Settings, ChevronLeft, Users, MessageSquare, Workflow, ClipboardList, Smartphone, Inbox, Megaphone, Bell, Copy } from 'lucide-react';
 import { botsApi, commandsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
@@ -178,6 +178,24 @@ export default function BotEditorPage() {
           </div>
         )}
 
+        {/* Day-to-day tools */}
+        <div className="grid sm:grid-cols-3 gap-4 mb-8">
+          <QuickLink to={`/bots/${id}/inbox`} icon={<Inbox className="w-5 h-5" />} title="Inbox" text="Read chats and reply as a person" />
+          <QuickLink to={`/bots/${id}/broadcasts`} icon={<Megaphone className="w-5 h-5" />} title="Broadcasts" text="Message everyone, or one tag" />
+          <QuickLink to={`/bots/${id}/submissions`} icon={<ClipboardList className="w-5 h-5" />} title="Submissions" text="Leads, orders and payments" />
+        </div>
+
+        <NotificationsCard
+          linked={!!botData.adminLinked}
+          code={botData.adminLinkCode}
+          username={botData.username}
+          onUnlink={async () => {
+            await botsApi.unlinkAdmin(id!);
+            qc.invalidateQueries({ queryKey: ['bot', id] });
+            toast('Notifications turned off', 'info');
+          }}
+        />
+
         {/* Flow builder */}
         <div className="bg-hob-indigo text-white rounded-2xl p-6 mb-8 flex flex-col sm:flex-row sm:items-center gap-4">
           <div className="bg-white/10 p-3 rounded-xl self-start">
@@ -317,6 +335,67 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string
         <p className="text-2xl font-bold text-hob-charcoal">{value}</p>
         <p className="text-xs text-gray-500">{label}</p>
       </div>
+    </div>
+  );
+}
+
+function QuickLink({ to, icon, title, text }: { to: string; icon: React.ReactNode; title: string; text: string }) {
+  return (
+    <Link to={to} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-3 hover:border-hob-indigo transition-colors">
+      <div className="bg-hob-indigo/10 text-hob-indigo p-2.5 rounded-xl">{icon}</div>
+      <div>
+        <p className="font-semibold text-hob-charcoal">{title}</p>
+        <p className="text-xs text-gray-500">{text}</p>
+      </div>
+    </Link>
+  );
+}
+
+function NotificationsCard({
+  linked,
+  code,
+  username,
+  onUnlink,
+}: {
+  linked: boolean;
+  code?: string;
+  username?: string;
+  onUnlink: () => Promise<void>;
+}) {
+  const { toast } = useToast();
+  const command = `/admin ${code ?? ''}`;
+  return (
+    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-8 flex flex-col sm:flex-row sm:items-center gap-4">
+      <div className="bg-orange-100 text-orange-700 p-2.5 rounded-xl self-start">
+        <Bell className="w-5 h-5" />
+      </div>
+      <div className="flex-1 text-sm">
+        <p className="font-semibold text-hob-charcoal">Notifications in Telegram</p>
+        {linked ? (
+          <p className="text-gray-500">On. Your bot messages you about new leads, hand-offs and Mini App orders.</p>
+        ) : (
+          <p className="text-gray-500">
+            Get alerts from your own bot. Open {username ? <strong>@{username}</strong> : 'your bot'} in Telegram and send:{' '}
+            <code className="bg-gray-100 rounded px-1.5 py-0.5 text-hob-indigo">{command}</code>
+          </p>
+        )}
+      </div>
+      {linked ? (
+        <Button size="sm" variant="ghost" onClick={() => void onUnlink()}>
+          Turn off
+        </Button>
+      ) : (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            void navigator.clipboard.writeText(command);
+            toast('Copied. Paste it into your bot chat.', 'info');
+          }}
+        >
+          <Copy className="w-3.5 h-3.5" /> Copy
+        </Button>
+      )}
     </div>
   );
 }
