@@ -18,7 +18,19 @@ import statsRoutes from './routes/stats.js';
 import templateRoutes, { applyTemplateRoutes } from './routes/templates.js';
 import webhookRoutes from './routes/webhook.js';
 
+// Anyone who knows the signing secret can log in as any user, so never fall
+// back to a guessable one outside local development.
+function jwtSecret(): string {
+  const secret = process.env.JWT_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test') {
+    return 'dev_secret_change_me';
+  }
+  throw new Error('JWT_SECRET environment variable is not set');
+}
+
 export async function buildServer() {
+  const secret = jwtSecret();
   const fastify = Fastify({
     // On Netlify the function may see its own path (/.netlify/functions/api/...)
     rewriteUrl: (req) => (req.url ?? '/').replace(/^\/\.netlify\/functions\/api(?=\/|$)/, '') || '/',
@@ -31,10 +43,12 @@ export async function buildServer() {
   await fastify.register(cors, {
     origin: true,
     credentials: true,
+    // @fastify/cors 10+ only allows GET, HEAD and POST unless told otherwise
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
   });
 
   await fastify.register(jwt, {
-    secret: process.env.JWT_SECRET ?? 'dev_secret_change_me',
+    secret,
   });
 
   await fastify.register(multipart, {
