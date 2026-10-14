@@ -19,6 +19,7 @@ import { flowSchema, type Flow, type FlowNode, type NodeType } from '@hob/flow';
 import { botsApi, flowsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
+import HomeLogo from '../components/layout/HomeLogo';
 import Spinner from '../components/ui/Spinner';
 import BlockNode, { type BlockNodeType } from '../components/flow/BlockNode';
 import Inspector from '../components/flow/Inspector';
@@ -226,6 +227,7 @@ function FlowEditor() {
     <div className="h-screen flex flex-col bg-hob-cream">
       {/* Toolbar */}
       <header className="flex items-center gap-3 px-4 py-2.5 bg-white border-b border-gray-200">
+        <HomeLogo />
         <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-hob-indigo">
           <ChevronLeft className="w-4 h-4" /> {bot?.name ?? 'Bot'}
         </Link>

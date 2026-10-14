@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bot, LogOut, LayoutDashboard, BookTemplate, Plus } from 'lucide-react';
+import { Bot, LogOut, LayoutDashboard, BookTemplate, Plus, UserCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export default function Navbar() {
@@ -16,7 +16,7 @@ export default function Navbar() {
     <header className="bg-hob-indigo text-white shadow-lg">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          <Link to={user ? '/dashboard' : '/'} className="flex items-center gap-2 font-serif font-bold text-xl">
+          <Link to="/" className="flex items-center gap-2 font-serif font-bold text-xl" title="Home">
             <Bot className="w-7 h-7 text-hob-gold" />
             <span>Botsmith</span>
           </Link>
@@ -43,6 +43,14 @@ export default function Navbar() {
               >
                 <Plus className="w-4 h-4" />
                 New Bot
+              </Link>
+              <Link
+                to="/account"
+                className="flex items-center gap-1.5 text-sm hover:text-hob-gold transition-colors"
+                title={user.email}
+              >
+                <UserCircle className="w-4 h-4" />
+                Account
               </Link>
               <button
                 onClick={handleLogout}

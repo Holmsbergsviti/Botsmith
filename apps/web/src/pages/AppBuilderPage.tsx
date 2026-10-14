@@ -6,6 +6,7 @@ import { appSchema, type AppBlock, type AppStats, type MiniApp } from '@hob/flow
 import { appsApi, botsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
+import HomeLogo from '../components/layout/HomeLogo';
 import Input from '../components/ui/Input';
 import Spinner from '../components/ui/Spinner';
 import AppRenderer from '../components/miniapp/AppRenderer';
@@ -134,6 +135,7 @@ export default function AppBuilderPage() {
   return (
     <div className="h-screen flex flex-col bg-hob-cream">
       <header className="flex items-center gap-3 px-4 py-2.5 bg-white border-b border-gray-200">
+        <HomeLogo />
         <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-hob-indigo">
           <ChevronLeft className="w-4 h-4" /> {bot?.name ?? 'Bot'}
         </Link>
