@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { AppBlock, AppStats, MiniApp } from '@hob/flow';
+import SortableList from '../ui/SortableList';
 
 // Renders a Mini App page. Used both inside Telegram (the real app) and as the
 // live preview in the app builder, so what people design is what they get.
@@ -18,6 +19,8 @@ interface Props {
   /** Builder preview: clicking a block selects it instead of using it */
   selectedId?: string | null;
   onSelect?: (id: string) => void;
+  /** Builder preview: drag blocks by their grip to reorder */
+  onReorder?: (blocks: AppBlock[]) => void;
 }
 
 // Telegram passes its theme as CSS variables; fall back to a light theme elsewhere
@@ -28,31 +31,53 @@ const T = {
   card: 'var(--tg-theme-secondary-bg-color, #f3f4f6)',
 };
 
-export default function AppRenderer({ app, stats, handlers, selectedId, onSelect }: Props) {
+export default function AppRenderer({ app, stats, handlers, selectedId, onSelect, onReorder }: Props) {
   const preview = !!onSelect;
+
+  const wrap = (block: AppBlock, handle?: React.ReactNode) => (
+    <div
+      key={block.id}
+      onClickCapture={
+        preview
+          ? (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onSelect!(block.id);
+            }
+          : undefined
+      }
+      className={
+        preview
+          ? `group relative rounded-xl cursor-pointer outline-offset-4 ${selectedId === block.id ? 'outline outline-2 outline-sky-500' : 'hover:outline hover:outline-1 hover:outline-sky-300'}`
+          : undefined
+      }
+    >
+      {handle && (
+        <div
+          className={`absolute -top-3 -left-3 z-10 rounded-md bg-white shadow border border-gray-200 ${
+            selectedId === block.id ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+          }`}
+        >
+          {handle}
+        </div>
+      )}
+      <Block block={block} app={app} stats={stats} handlers={handlers} />
+    </div>
+  );
+
   return (
     <div style={{ background: T.bg, color: T.text, minHeight: '100%' }} className="px-4 py-4 space-y-4 text-[15px]">
-      {app.blocks.map((block) => (
-        <div
-          key={block.id}
-          onClickCapture={
-            preview
-              ? (e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onSelect!(block.id);
-                }
-              : undefined
-          }
-          className={
-            preview
-              ? `rounded-xl cursor-pointer outline-offset-4 ${selectedId === block.id ? 'outline outline-2 outline-sky-500' : 'hover:outline hover:outline-1 hover:outline-sky-300'}`
-              : undefined
-          }
-        >
-          <Block block={block} app={app} stats={stats} handlers={handlers} />
-        </div>
-      ))}
+      {onReorder ? (
+        <SortableList
+          className="space-y-4"
+          items={app.blocks}
+          getId={(b) => b.id}
+          onReorder={onReorder}
+          renderItem={(block, _i, handle) => wrap(block, handle)}
+        />
+      ) : (
+        app.blocks.map((block) => wrap(block))
+      )}
       {!app.blocks.length && <p style={{ color: T.hint }} className="text-center py-10">Add blocks to build your app.</p>}
     </div>
   );

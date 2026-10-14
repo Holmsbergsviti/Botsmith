@@ -61,11 +61,12 @@ export const botsApi = {
 export const commandsApi = {
   list: (botId: string) => api.get<{ commands: Command[] }>(`/bots/${botId}/commands`),
   get: (botId: string, cid: string) => api.get<{ command: Command }>(`/bots/${botId}/commands/${cid}`),
-  create: (botId: string, data: Omit<Command, 'id' | 'botId' | 'createdAt' | 'updatedAt'>) =>
+  create: (botId: string, data: Omit<Command, 'id' | 'botId' | 'createdAt' | 'updatedAt' | 'sortOrder'> & { sortOrder?: number }) =>
     api.post<{ command: Command }>(`/bots/${botId}/commands`, data),
   update: (botId: string, cid: string, data: Partial<Omit<Command, 'id' | 'botId' | 'createdAt' | 'updatedAt'>>) =>
     api.patch<{ command: Command }>(`/bots/${botId}/commands/${cid}`, data),
   delete: (botId: string, cid: string) => api.delete(`/bots/${botId}/commands/${cid}`),
+  reorder: (botId: string, ids: string[]) => api.put(`/bots/${botId}/commands/order`, { ids }),
 };
 
 // Flows

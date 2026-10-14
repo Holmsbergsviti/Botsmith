@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -8,13 +8,29 @@ import {
   Controls,
   MiniMap,
   useReactFlow,
+  NodeToolbar,
+  Position,
   type Connection,
   type Edge,
   type EdgeChange,
   type NodeChange,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { ChevronLeft, Save, Rocket, AlertTriangle, ClipboardList, MessageCircle, Pencil, LayoutTemplate } from 'lucide-react';
+import {
+  ChevronLeft,
+  Save,
+  Rocket,
+  AlertTriangle,
+  ClipboardList,
+  MessageCircle,
+  Pencil,
+  LayoutTemplate,
+  Undo2,
+  Redo2,
+  Copy,
+  Trash2,
+  Wand2,
+} from 'lucide-react';
 import { flowSchema, type Flow, type FlowNode, type NodeType } from '@hob/flow';
 import { botsApi, flowsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
@@ -25,7 +41,12 @@ import BlockNode, { type BlockNodeType } from '../components/flow/BlockNode';
 import Inspector from '../components/flow/Inspector';
 import TestChat from '../components/flow/TestChat';
 import { FLOW_TEMPLATES, type FlowTemplate } from '../components/flow/templates';
-import { BLOCKS, PALETTE_GROUPS, connect, createBlock, layout, outHandles } from '../components/flow/blocks';
+import { BLOCKS, PALETTE_GROUPS, connect, createBlock, layout, newId, outHandles } from '../components/flow/blocks';
+import { isTyping, useHistory, type UpdateOptions } from '../lib/useHistory';
+
+const DRAG_TYPE = 'application/x-botsmith-block';
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+const MOD = IS_MAC ? '⌘' : 'Ctrl';
 
 const nodeTypes = { block: BlockNode };
 
@@ -57,9 +78,12 @@ function FlowEditor() {
     enabled: !!botId,
   });
 
-  // The flow's blocks are the single source of truth; canvas nodes and edges are derived
-  const [blocks, setBlocks] = useState<FlowNode[] | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The flow's blocks are the single source of truth; canvas nodes and edges are derived.
+  // They live in an undo history so every change can be undone with Ctrl/Cmd+Z.
+  const history = useHistory<FlowNode[]>();
+  const blocks = history.present;
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [selectedEdges, setSelectedEdges] = useState<Set<string>>(new Set());
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -68,6 +92,10 @@ function FlowEditor() {
   const [showTemplates, setShowTemplates] = useState(false);
   // Bumped to restart the test chat when the whole flow is replaced
   const [chatKey, setChatKey] = useState(0);
+  // Copied blocks for Ctrl/Cmd+V
+  const clipboard = useRef<FlowNode[]>([]);
+  // Each drag of blocks on the canvas becomes one undo step
+  const dragSeq = useRef(0);
 
   // ?template=<id> (from the Templates page) loads that template as an unsaved draft
   const [searchParams, setSearchParams] = useSearchParams();
@@ -75,20 +103,29 @@ function FlowEditor() {
     if (!remote || blocks !== null) return;
     const template = FLOW_TEMPLATES.find((t) => t.id === searchParams.get('template'));
     if (template) {
-      setBlocks(layout(structuredClone(template.nodes)));
+      history.reset(layout(structuredClone(template.nodes)));
       setDirty(true);
       setPanel('test');
       setSearchParams({}, { replace: true });
       toast(`"${template.name}" loaded. Try it in the test chat, then Publish.`, 'info');
     } else {
-      setBlocks(layout(remote.draft.nodes));
+      history.reset(layout(remote.draft.nodes));
     }
-  }, [remote, blocks, searchParams, setSearchParams, toast]);
+  }, [remote, blocks, searchParams, setSearchParams, toast, history]);
 
-  const update = useCallback((fn: (prev: FlowNode[]) => FlowNode[]) => {
-    setBlocks((prev) => (prev ? fn(prev) : prev));
-    setDirty(true);
-  }, []);
+  const { update: updateHistory } = history;
+  const update = useCallback(
+    (fn: (prev: FlowNode[]) => FlowNode[], options?: UpdateOptions) => {
+      updateHistory(fn, options);
+      setDirty(true);
+    },
+    [updateHistory],
+  );
+
+  const selectOnly = (ids: string[]) => {
+    setSelectedIds(new Set(ids));
+    setSelectedEdges(new Set());
+  };
 
   const nodes: BlockNodeType[] = useMemo(
     () =>
@@ -96,10 +133,10 @@ function FlowEditor() {
         id: block.id,
         type: 'block',
         position: block.position ?? { x: 0, y: 0 },
-        selected: block.id === selectedId,
+        selected: selectedIds.has(block.id),
         data: { block, active: panel === 'test' && block.id === activeId },
       })),
-    [blocks, selectedId, panel, activeId],
+    [blocks, selectedIds, panel, activeId],
   );
 
   const edges: Edge[] = useMemo(
@@ -107,46 +144,72 @@ function FlowEditor() {
       (blocks ?? []).flatMap((block) =>
         outHandles(block)
           .filter((h) => h.target)
-          .map((h) => ({
-            id: `${block.id}|${h.id}`,
-            source: block.id,
-            sourceHandle: h.id,
-            target: h.target!,
-            animated: block.type === 'start',
-          })),
+          .map((h) => {
+            const id = `${block.id}|${h.id}`;
+            return {
+              id,
+              source: block.id,
+              sourceHandle: h.id,
+              target: h.target!,
+              animated: block.type === 'start',
+              selected: selectedEdges.has(id),
+              // Selected arrows turn red so it's clear what Delete will remove
+              style: selectedEdges.has(id) ? { stroke: '#dc2626', strokeWidth: 3 } : undefined,
+            };
+          }),
       ),
-    [blocks],
+    [blocks, selectedEdges],
   );
 
   const onNodesChange = useCallback(
     (changes: NodeChange<BlockNodeType>[]) => {
-      for (const change of changes) {
-        if (change.type === 'select' && change.selected) setSelectedId(change.id);
+      const selects = changes.filter((c) => c.type === 'select');
+      if (selects.length) {
+        setSelectedIds((prev) => {
+          const next = new Set(prev);
+          for (const c of selects) {
+            if (c.type !== 'select') continue;
+            if (c.selected) next.add(c.id);
+            else next.delete(c.id);
+          }
+          return next;
+        });
       }
       const moved = new Map(
         changes.flatMap((c) => (c.type === 'position' && c.position ? [[c.id, c.position] as const] : [])),
       );
       const removed = new Set(changes.flatMap((c) => (c.type === 'remove' ? [c.id] : [])));
-      if (!moved.size && !removed.size) return;
-      update((prev) => removeBlocks(prev.map((b) => (moved.has(b.id) ? { ...b, position: moved.get(b.id) } : b)), removed));
+      if (moved.size) {
+        update((prev) => prev.map((b) => (moved.has(b.id) ? { ...b, position: moved.get(b.id) } : b)), {
+          coalesce: `drag:${dragSeq.current}`,
+        });
+      }
+      if (removed.size) {
+        update((prev) => removeBlocks(prev, removed));
+        setSelectedIds((prev) => new Set([...prev].filter((id) => !removed.has(id))));
+      }
     },
     [update],
   );
 
   const onEdgesChange = useCallback(
     (changes: EdgeChange[]) => {
-      const removed = changes.flatMap((c) => (c.type === 'remove' ? [c.id] : []));
-      if (!removed.length) return;
-      update((prev) =>
-        prev.map((b) => {
-          let next = b;
-          for (const edgeId of removed) {
-            const [source, handle] = edgeId.split('|');
-            if (source === b.id && handle) next = connect(next, handle, undefined);
+      const selects = changes.filter((c) => c.type === 'select');
+      if (selects.length) {
+        setSelectedEdges((prev) => {
+          const next = new Set(prev);
+          for (const c of selects) {
+            if (c.type !== 'select') continue;
+            if (c.selected) next.add(c.id);
+            else next.delete(c.id);
           }
           return next;
-        }),
-      );
+        });
+      }
+      const removed = changes.flatMap((c) => (c.type === 'remove' ? [c.id] : []));
+      if (!removed.length) return;
+      update((prev) => disconnect(prev, removed));
+      setSelectedEdges(new Set());
     },
     [update],
   );
@@ -159,11 +222,66 @@ function FlowEditor() {
     [update],
   );
 
-  const addBlock = (type: NodeType) => {
-    const center = screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
-    const block = createBlock(type, { x: center.x - 120 + Math.random() * 40, y: center.y - 60 + Math.random() * 40 }, blocks ?? []);
+  const addBlock = (type: NodeType, at?: { x: number; y: number }) => {
+    const center = at ?? screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
+    const position = at ? { x: center.x - 120, y: center.y - 30 } : { x: center.x - 120 + Math.random() * 40, y: center.y - 60 + Math.random() * 40 };
+    const block = createBlock(type, position, blocks ?? []);
     update((prev) => [...prev, block]);
-    setSelectedId(block.id);
+    selectOnly([block.id]);
+    setPanel('edit');
+  };
+
+  // Drag a block from the palette and drop it where you want it
+  const onDrop = (e: React.DragEvent) => {
+    const type = e.dataTransfer.getData(DRAG_TYPE) as NodeType;
+    if (!type || !(type in BLOCKS)) return;
+    e.preventDefault();
+    addBlock(type, screenToFlowPosition({ x: e.clientX, y: e.clientY }));
+  };
+
+  const deleteSelection = useCallback(() => {
+    if (selectedIds.size) {
+      const ids = new Set(selectedIds);
+      update((prev) => removeBlocks(prev, ids));
+    } else if (selectedEdges.size) {
+      const ids = [...selectedEdges];
+      update((prev) => disconnect(prev, ids));
+    }
+    setSelectedIds(new Set());
+    setSelectedEdges(new Set());
+  }, [selectedIds, selectedEdges, update]);
+
+  /** Copies blocks with new ids; links between copied blocks are kept, links outside are dropped. */
+  const pasteBlocks = useCallback(
+    (source: FlowNode[]) => {
+      if (!source.length || !blocks) return;
+      const ids = new Map(source.map((b) => [b.id, newId()]));
+      const copies: FlowNode[] = [];
+      for (const b of source) {
+        let copy: FlowNode = structuredClone({
+          ...b,
+          id: ids.get(b.id)!,
+          position: { x: (b.position?.x ?? 0) + 40, y: (b.position?.y ?? 0) + 40 },
+        });
+        for (const h of outHandles(copy)) copy = connect(copy, h.id, h.target && ids.get(h.target));
+        // A copied /command would clash with the original, so pick a free one
+        if (copy.type === 'start') {
+          const fresh = createBlock('start', copy.position!, [...blocks, ...copies]);
+          if (fresh.type === 'start') copy = { ...copy, trigger: fresh.trigger };
+        }
+        copies.push(copy);
+      }
+      update((prev) => [...prev, ...copies]);
+      selectOnly(copies.map((c) => c.id));
+      // Paste again lands a little further along
+      clipboard.current = copies;
+    },
+    [blocks, update],
+  );
+
+  const tidyUp = () => {
+    update((prev) => layout(prev.map(({ position, ...b }) => b as FlowNode)));
+    setTimeout(() => fitView({ maxZoom: 1, duration: 300 }), 50);
   };
 
   const validation = useMemo(
@@ -175,7 +293,7 @@ function FlowEditor() {
 
   const applyTemplate = (template: FlowTemplate) => {
     update(() => layout(structuredClone(template.nodes)));
-    setSelectedId(null);
+    selectOnly([]);
     setShowTemplates(false);
     setChatKey((k) => k + 1);
     setPanel('test');
@@ -213,19 +331,47 @@ function FlowEditor() {
     }
   };
 
-  // Ctrl/Cmd+S saves
+  // Keyboard shortcuts: save, undo/redo, copy/paste/duplicate, delete, select all, deselect
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+      const mod = e.metaKey || e.ctrlKey;
+      const key = e.key.toLowerCase();
+      if (mod && key === 's') {
         e.preventDefault();
         if (dirty && !problem) void save();
+        return;
       }
+      if (isTyping(e)) return;
+      if (mod && key === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) history.redo();
+        else history.undo();
+        setDirty(true);
+      } else if (mod && key === 'y') {
+        e.preventDefault();
+        history.redo();
+        setDirty(true);
+      } else if (mod && key === 'c' && selectedIds.size) {
+        clipboard.current = (blocks ?? []).filter((b) => selectedIds.has(b.id));
+      } else if (mod && key === 'v' && clipboard.current.length) {
+        e.preventDefault();
+        pasteBlocks(clipboard.current);
+      } else if (mod && key === 'd' && selectedIds.size) {
+        e.preventDefault();
+        pasteBlocks((blocks ?? []).filter((b) => selectedIds.has(b.id)));
+      } else if (mod && key === 'a') {
+        e.preventDefault();
+        selectOnly((blocks ?? []).map((b) => b.id));
+      } else if (key === 'escape') {
+        selectOnly([]);
+      }
+      // Delete/Backspace are handled by the canvas (deleteKeyCode) so arrows work too
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const selected = blocks?.find((b) => b.id === selectedId) ?? null;
+  const selected = selectedIds.size === 1 ? (blocks?.find((b) => selectedIds.has(b.id)) ?? null) : null;
 
   if (isLoading || !blocks) {
     return (
@@ -254,6 +400,17 @@ function FlowEditor() {
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {problem.message}
             </span>
           )}
+          <div className="flex items-center">
+            <IconButton title={`Undo (${MOD}+Z)`} disabled={!history.canUndo} onClick={() => { history.undo(); setDirty(true); }}>
+              <Undo2 className="w-4 h-4" />
+            </IconButton>
+            <IconButton title={`Redo (${MOD}+Shift+Z)`} disabled={!history.canRedo} onClick={() => { history.redo(); setDirty(true); }}>
+              <Redo2 className="w-4 h-4" />
+            </IconButton>
+            <IconButton title="Tidy up: arrange all blocks neatly" onClick={tidyUp}>
+              <Wand2 className="w-4 h-4" />
+            </IconButton>
+          </div>
           <Button variant="ghost" size="sm" onClick={() => setShowTemplates(true)}>
             <LayoutTemplate className="w-4 h-4" /> Templates
           </Button>
@@ -284,7 +441,13 @@ function FlowEditor() {
                   <button
                     key={type}
                     onClick={() => addBlock(type)}
-                    className="w-full flex items-start gap-2.5 p-2 rounded-xl text-left hover:bg-hob-cream transition-colors"
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData(DRAG_TYPE, type);
+                      e.dataTransfer.effectAllowed = 'copy';
+                    }}
+                    title="Click to add, or drag onto the canvas"
+                    className="w-full flex items-start gap-2.5 p-2 rounded-xl text-left hover:bg-hob-cream transition-colors cursor-grab active:cursor-grabbing"
                   >
                     <span className={`p-1.5 rounded-lg ${meta.accent}`}>
                       <Icon className="w-3.5 h-3.5" />
@@ -298,14 +461,26 @@ function FlowEditor() {
               })}
             </div>
           ))}
-          <p className="text-[11px] text-gray-400 px-1 pt-3 leading-snug">
-            Connect blocks by dragging from a gold dot to another block, or pick "go to" in the panel on the right.
-            Select a block or arrow and press Backspace to delete it.
-          </p>
+          <div className="text-[11px] text-gray-400 px-1 pt-3 leading-snug space-y-1">
+            <p>Click or drag a block onto the canvas. Connect blocks by dragging from a gold dot, or with "go to" on the right.</p>
+            <p>
+              <Kbd>Delete</Kbd> removes what's selected · <Kbd>{MOD}+Z</Kbd> undo · <Kbd>{MOD}+D</Kbd> duplicate ·{' '}
+              <Kbd>{MOD}+C</Kbd>/<Kbd>{MOD}+V</Kbd> copy/paste · <Kbd>Shift</Kbd>+drag to select many
+            </p>
+          </div>
         </aside>
 
         {/* Canvas */}
-        <div className="flex-1 min-w-0">
+        <div
+          className="flex-1 min-w-0"
+          onDragOver={(e) => {
+            if (e.dataTransfer.types.includes(DRAG_TYPE)) {
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'copy';
+            }
+          }}
+          onDrop={onDrop}
+        >
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -313,7 +488,13 @@ function FlowEditor() {
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
-            onPaneClick={() => setSelectedId(null)}
+            onNodeDragStart={() => {
+              dragSeq.current += 1;
+            }}
+            onPaneClick={() => selectOnly([])}
+            deleteKeyCode={['Delete', 'Backspace']}
+            multiSelectionKeyCode={['Shift', 'Meta', 'Control']}
+            selectionKeyCode="Shift"
             fitView
             fitViewOptions={{ maxZoom: 1 }}
             defaultEdgeOptions={{ style: { strokeWidth: 2, stroke: '#1E1B4B' } }}
@@ -322,6 +503,19 @@ function FlowEditor() {
             <Background gap={20} color="#e5e1d8" />
             <Controls showInteractive={false} />
             <MiniMap pannable zoomable className="!bg-white !hidden xl:!block" />
+            {/* Quick actions next to the selected block */}
+            {selected && (
+              <NodeToolbar nodeId={selected.id} isVisible position={Position.Top} offset={8}>
+                <div className="flex gap-1 bg-white rounded-lg shadow-md border border-gray-200 p-1">
+                  <IconButton title={`Duplicate (${MOD}+D)`} onClick={() => pasteBlocks([selected])}>
+                    <Copy className="w-3.5 h-3.5" />
+                  </IconButton>
+                  <IconButton title="Delete (Delete key)" onClick={deleteSelection} danger>
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </IconButton>
+                </div>
+              </NodeToolbar>
+            )}
           </ReactFlow>
         </div>
 
@@ -349,12 +543,22 @@ function FlowEditor() {
                 key={selected.id}
                 block={selected}
                 blocks={blocks}
-                onChange={(next) => update((prev) => prev.map((b) => (b.id === next.id ? next : b)))}
-                onDelete={() => {
-                  update((prev) => removeBlocks(prev, new Set([selected.id])));
-                  setSelectedId(null);
-                }}
+                onChange={(next) => update((prev) => prev.map((b) => (b.id === next.id ? next : b)), { coalesce: `edit:${next.id}` })}
+                onDelete={deleteSelection}
               />
+            ) : selectedIds.size > 1 ? (
+              <div className="text-sm text-gray-600 space-y-3">
+                <h2 className="font-serif text-lg font-bold text-hob-indigo">{selectedIds.size} blocks selected</h2>
+                <p className="text-xs text-gray-500">Drag any of them to move them together.</p>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="ghost" onClick={() => pasteBlocks((blocks ?? []).filter((b) => selectedIds.has(b.id)))}>
+                    <Copy className="w-3.5 h-3.5" /> Duplicate
+                  </Button>
+                  <Button size="sm" variant="danger" onClick={deleteSelection}>
+                    <Trash2 className="w-3.5 h-3.5" /> Delete
+                  </Button>
+                </div>
+              </div>
             ) : (
               <HowItWorks onTemplates={() => setShowTemplates(true)} onTest={() => setPanel('test')} />
             )}
@@ -444,6 +648,49 @@ function TemplatePicker({
       </div>
     </div>
   );
+}
+
+function IconButton({
+  title,
+  onClick,
+  disabled,
+  danger,
+  children,
+}: {
+  title: string;
+  onClick: () => void;
+  disabled?: boolean;
+  danger?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-label={title}
+      onClick={onClick}
+      disabled={disabled}
+      className={`p-1.5 rounded-lg disabled:opacity-30 ${danger ? 'text-red-600 hover:bg-red-50' : 'text-gray-600 hover:bg-gray-100'}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Kbd({ children }: { children: React.ReactNode }) {
+  return <kbd className="px-1 py-px rounded border border-gray-200 bg-gray-50 font-sans text-[10px] text-gray-600">{children}</kbd>;
+}
+
+/** Removes arrows by their edge ids (`<block id>|<handle id>`). */
+function disconnect(blocks: FlowNode[], edgeIds: string[]): FlowNode[] {
+  return blocks.map((b) => {
+    let next = b;
+    for (const edgeId of edgeIds) {
+      const [source, handle] = edgeId.split('|');
+      if (source === b.id && handle) next = connect(next, handle, undefined);
+    }
+    return next;
+  });
 }
 
 /** Deletes blocks and clears every arrow that pointed at them. */

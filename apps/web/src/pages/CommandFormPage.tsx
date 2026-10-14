@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, Plus, Trash2, GripVertical } from 'lucide-react';
+import { ChevronLeft, Plus, Trash2 } from 'lucide-react';
 import { commandsApi, type InlineKeyboardButton } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
@@ -9,10 +9,15 @@ import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Textarea from '../components/ui/Textarea';
 import Spinner from '../components/ui/Spinner';
+import SortableList from '../components/ui/SortableList';
 
 interface KbRow {
+  /** Local id so rows can be dragged into a new order */
+  id: string;
   buttons: { text: string; callbackData: string; url: string }[];
 }
+
+const rowId = () => Math.random().toString(36).slice(2);
 
 export default function CommandFormPage() {
   const { id: botId, cid } = useParams<{ id: string; cid: string }>();
@@ -44,31 +49,31 @@ export default function CommandFormPage() {
               callbackData: btn.callback_data ?? '',
               url: btn.url ?? '',
             })),
-          ).map((buttons) => ({ buttons })),
+          ).map((buttons) => ({ id: rowId(), buttons })),
         );
       }
     }
   }, [existing]);
 
-  const addRow = () => setRows((r) => [...r, { buttons: [{ text: '', callbackData: '', url: '' }] }]);
+  const addRow = () => setRows((r) => [...r, { id: rowId(), buttons: [{ text: '', callbackData: '', url: '' }] }]);
   const removeRow = (ri: number) => setRows((r) => r.filter((_, i) => i !== ri));
   const addButton = (ri: number) =>
     setRows((r) =>
       r.map((row, i) =>
-        i === ri ? { buttons: [...row.buttons, { text: '', callbackData: '', url: '' }] } : row,
+        i === ri ? { ...row, buttons: [...row.buttons, { text: '', callbackData: '', url: '' }] } : row,
       ),
     );
   const removeButton = (ri: number, bi: number) =>
     setRows((r) =>
       r.map((row, i) =>
-        i === ri ? { buttons: row.buttons.filter((_, j) => j !== bi) } : row,
+        i === ri ? { ...row, buttons: row.buttons.filter((_, j) => j !== bi) } : row,
       ).filter((row) => row.buttons.length > 0),
     );
   const updateButton = (ri: number, bi: number, field: 'text' | 'callbackData' | 'url', value: string) =>
     setRows((r) =>
       r.map((row, i) =>
         i === ri
-          ? { buttons: row.buttons.map((btn, j) => (j === bi ? { ...btn, [field]: value } : btn)) }
+          ? { ...row, buttons: row.buttons.map((btn, j) => (j === bi ? { ...btn, [field]: value } : btn)) }
           : row,
       ),
     );
@@ -107,7 +112,6 @@ export default function CommandFormPage() {
         trigger,
         responseText,
         replyMarkup: buildReplyMarkup(),
-        sortOrder: 0,
       };
       if (isEdit) {
         await commandsApi.update(botId!, cid!, payload);
@@ -178,11 +182,15 @@ export default function CommandFormPage() {
               <p className="text-xs text-gray-400 italic">No inline keyboard. Click "Add row" to create buttons.</p>
             )}
 
-            <div className="space-y-3">
-              {rows.map((row, ri) => (
-                <div key={ri} className="bg-gray-50 rounded-xl p-3 space-y-2">
+            <SortableList
+              className="space-y-3"
+              items={rows}
+              getId={(row) => row.id}
+              onReorder={setRows}
+              renderItem={(row, ri, handle) => (
+                <div className="bg-gray-50 rounded-xl p-3 space-y-2">
                   <div className="flex items-center justify-between text-xs text-gray-500 font-medium">
-                    <div className="flex items-center gap-1"><GripVertical className="w-3 h-3" /> Row {ri + 1}</div>
+                    <div className="flex items-center gap-1">{handle} Row {ri + 1}</div>
                     <button type="button" onClick={() => removeRow(ri)} className="text-red-400 hover:text-red-600">
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -223,8 +231,8 @@ export default function CommandFormPage() {
                     <Plus className="w-3.5 h-3.5" /> Add button
                   </Button>
                 </div>
-              ))}
-            </div>
+              )}
+            />
           </div>
 
           <div className="flex gap-3 pt-2">

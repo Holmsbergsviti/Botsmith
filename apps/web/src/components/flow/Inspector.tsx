@@ -4,6 +4,7 @@ import { conditionOperators, inputTypes, type FlowNode } from '@hob/flow';
 import Input from '../ui/Input';
 import Textarea from '../ui/Textarea';
 import Button from '../ui/Button';
+import SortableList from '../ui/SortableList';
 import { BLOCKS, OPERATOR_TEXT, newId, summary } from './blocks';
 
 interface Props {
@@ -96,39 +97,46 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
                 the keyboard, so use "Open inside Telegram" for links.
               </p>
             )}
-            {(block.buttons ?? []).map((button, i) => {
-              const set = (patch: Partial<typeof button>) =>
-                onChange({ ...block, buttons: block.buttons!.map((b, j) => (j === i ? { ...b, ...patch } : b)) });
-              return (
-                <div key={button.id} className="rounded-xl border border-gray-200 p-2 space-y-1.5">
-                  <div className="flex gap-2 items-center">
-                    <Input aria-label="Button label" value={button.label} onChange={(e) => set({ label: e.target.value })} />
-                    <button
-                      className="p-2 text-gray-400 hover:text-red-600"
-                      title="Remove button"
-                      onClick={() => onChange({ ...block, buttons: block.buttons!.filter((_, j) => j !== i) })}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+            <SortableList
+              className="space-y-2"
+              items={block.buttons ?? []}
+              getId={(b) => b.id}
+              onReorder={(buttons) => onChange({ ...block, buttons })}
+              renderItem={(button, i, handle) => {
+                const set = (patch: Partial<typeof button>) =>
+                  onChange({ ...block, buttons: block.buttons!.map((b, j) => (j === i ? { ...b, ...patch } : b)) });
+                return (
+                  <div className="rounded-xl border border-gray-200 bg-white p-2 space-y-1.5">
+                    <div className="flex gap-1 items-center">
+                      {handle}
+                      <Input aria-label="Button label" value={button.label} onChange={(e) => set({ label: e.target.value })} />
+                      <button
+                        className="p-2 text-gray-400 hover:text-red-600"
+                        title="Remove button"
+                        onClick={() => onChange({ ...block, buttons: block.buttons!.filter((_, j) => j !== i) })}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                    {button.url !== undefined ? (
+                      <>
+                        <Input aria-label="Button link" placeholder="https://" value={button.url} onChange={(e) => set({ url: e.target.value })} />
+                        <label className="flex items-center gap-2 text-xs text-gray-600">
+                          <input
+                            type="checkbox"
+                            checked={!!button.openAsApp}
+                            onChange={(e) => set({ openAsApp: e.target.checked || undefined })}
+                          />
+                          Open inside Telegram (Mini App)
+                        </label>
+                      </>
+                    ) : (
+                      <GoTo label="When pressed, go to" value={button.next} blocks={blocks} self={block.id} onChange={(next) => set({ next })} />
+                    )}
                   </div>
-                  {button.url !== undefined ? (
-                    <>
-                      <Input aria-label="Button link" placeholder="https://" value={button.url} onChange={(e) => set({ url: e.target.value })} />
-                      <label className="flex items-center gap-2 text-xs text-gray-600">
-                        <input
-                          type="checkbox"
-                          checked={!!button.openAsApp}
-                          onChange={(e) => set({ openAsApp: e.target.checked || undefined })}
-                        />
-                        Open inside Telegram (Mini App)
-                      </label>
-                    </>
-                  ) : (
-                    <GoTo label="When pressed, go to" value={button.next} blocks={blocks} self={block.id} onChange={(next) => set({ next })} />
-                  )}
-                </div>
-              );
-            })}
+                );
+              }}
+            />
             <div className="flex gap-2">
               <Button
                 size="sm"
@@ -322,35 +330,42 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
         <div className="space-y-2">
           <p className="text-sm font-medium text-hob-charcoal">Branches</p>
           <p className="text-xs text-gray-500">Each person goes down one branch at random, weighted by the numbers.</p>
-          {block.branches.map((branch, i) => {
-            const set = (patch: Partial<typeof branch>) =>
-              onChange({ ...block, branches: block.branches.map((b, j) => (j === i ? { ...b, ...patch } : b)) });
-            return (
-              <div key={branch.id} className="rounded-xl border border-gray-200 p-2 space-y-1.5">
-                <div className="flex gap-2 items-center">
-                  <Input aria-label="Branch name" value={branch.label} onChange={(e) => set({ label: e.target.value })} />
-                  <Input
-                    aria-label="Weight"
-                    type="number"
-                    min={1}
-                    max={100}
-                    className="w-20"
-                    value={branch.weight}
-                    onChange={(e) => set({ weight: Math.min(100, Math.max(1, Math.floor(Number(e.target.value) || 1))) })}
-                  />
-                  <button
-                    className="p-2 text-gray-400 hover:text-red-600 disabled:opacity-30"
-                    title="Remove branch"
-                    disabled={block.branches.length <= 2}
-                    onClick={() => onChange({ ...block, branches: block.branches.filter((_, j) => j !== i) })}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+          <SortableList
+            className="space-y-2"
+            items={block.branches}
+            getId={(b) => b.id}
+            onReorder={(branches) => onChange({ ...block, branches })}
+            renderItem={(branch, i, handle) => {
+              const set = (patch: Partial<typeof branch>) =>
+                onChange({ ...block, branches: block.branches.map((b, j) => (j === i ? { ...b, ...patch } : b)) });
+              return (
+                <div className="rounded-xl border border-gray-200 bg-white p-2 space-y-1.5">
+                  <div className="flex gap-1 items-center">
+                    {handle}
+                    <Input aria-label="Branch name" value={branch.label} onChange={(e) => set({ label: e.target.value })} />
+                    <Input
+                      aria-label="Weight"
+                      type="number"
+                      min={1}
+                      max={100}
+                      className="w-20"
+                      value={branch.weight}
+                      onChange={(e) => set({ weight: Math.min(100, Math.max(1, Math.floor(Number(e.target.value) || 1))) })}
+                    />
+                    <button
+                      className="p-2 text-gray-400 hover:text-red-600 disabled:opacity-30"
+                      title="Remove branch"
+                      disabled={block.branches.length <= 2}
+                      onClick={() => onChange({ ...block, branches: block.branches.filter((_, j) => j !== i) })}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <GoTo label="Go to" value={branch.next} blocks={blocks} self={block.id} onChange={(next) => set({ next })} />
                 </div>
-                <GoTo label="Go to" value={branch.next} blocks={blocks} self={block.id} onChange={(next) => set({ next })} />
-              </div>
-            );
-          })}
+              );
+            }}
+          />
           {block.branches.length < 6 && (
             <Button
               size="sm"

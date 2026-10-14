@@ -65,7 +65,7 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
 
     const bot = await fastify.prisma.bot.findUnique({
       where: { id: botId },
-      include: { commands: true },
+      include: { commands: { orderBy: { sortOrder: 'asc' } } },
     });
 
     // Telegram echoes the secret we registered in setWebhook; anything else is forged

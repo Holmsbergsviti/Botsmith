@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Pencil, Trash2, Zap, ZapOff, Settings, ChevronLeft, Users, MessageSquare, Workflow, ClipboardList, Smartphone, Inbox, Megaphone, Bell, Copy } from 'lucide-react';
-import { botsApi, commandsApi } from '../lib/api';
+import { botsApi, commandsApi, type Command } from '../lib/api';
+import SortableList from '../components/ui/SortableList';
+import { isTyping } from '../lib/useHistory';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
 import Button from '../components/ui/Button';
@@ -293,33 +295,21 @@ export default function BotEditorPage() {
               </Link>
             </div>
           ) : (
-            <div className="divide-y divide-gray-50">
-              {commandsData.map((cmd) => (
-                <div key={cmd.id} className="flex items-center gap-4 px-6 py-4 hover:bg-gray-50 transition-colors">
-                  <code className="bg-hob-indigo/10 text-hob-indigo text-sm px-2.5 py-1 rounded-lg font-mono shrink-0">
-                    {cmd.trigger}
-                  </code>
-                  <p className="text-sm text-gray-600 flex-1 truncate">{cmd.responseText}</p>
-                  {cmd.replyMarkup && (
-                    <Badge variant="default">Has buttons</Badge>
-                  )}
-                  <div className="flex gap-2 shrink-0">
-                    <Link to={`/bots/${id}/commands/${cmd.id}/edit`}>
-                      <Button variant="ghost" size="sm">
-                        <Pencil className="w-3.5 h-3.5" />
-                      </Button>
-                    </Link>
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      onClick={() => deleteCommand.mutate(cmd.id)}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <CommandList
+              botId={id!}
+              commands={commandsData}
+              onDelete={(cid) => deleteCommand.mutate(cid)}
+              onReorder={async (ordered) => {
+                // Show the new order straight away, then save it
+                qc.setQueryData(['commands', id], ordered);
+                try {
+                  await commandsApi.reorder(id!, ordered.map((c) => c.id));
+                } catch {
+                  toast('Could not save the new order', 'error');
+                  qc.invalidateQueries({ queryKey: ['commands', id] });
+                }
+              }}
+            />
           )}
         </div>
       </main>
@@ -397,5 +387,91 @@ function NotificationsCard({
         </Button>
       )}
     </div>
+  );
+}
+
+/**
+ * Commands you can drag into order. Click a row to select it, then press
+ * Delete to remove it or Enter to edit it; double-click also opens it.
+ */
+function CommandList({
+  botId,
+  commands,
+  onDelete,
+  onReorder,
+}: {
+  botId: string;
+  commands: Command[];
+  onDelete: (id: string) => void;
+  onReorder: (commands: Command[]) => void;
+}) {
+  const navigate = useNavigate();
+  const [selected, setSelected] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!selected || isTyping(e)) return;
+      const cmd = commands.find((c) => c.id === selected);
+      if (!cmd) return;
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        if (confirm(`Delete ${cmd.trigger}?`)) {
+          onDelete(cmd.id);
+          setSelected(null);
+        }
+      } else if (e.key === 'Enter') {
+        navigate(`/bots/${botId}/commands/${cmd.id}/edit`);
+      } else if (e.key === 'Escape') {
+        setSelected(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selected, commands, botId, navigate, onDelete]);
+
+  return (
+    <>
+      <SortableList
+        className="divide-y divide-gray-50"
+        items={commands}
+        getId={(c) => c.id}
+        onReorder={onReorder}
+        renderItem={(cmd, _i, handle) => (
+          <div
+            onClick={() => setSelected(cmd.id)}
+            onDoubleClick={() => navigate(`/bots/${botId}/commands/${cmd.id}/edit`)}
+            className={`flex items-center gap-3 pl-3 pr-6 py-4 cursor-pointer transition-colors ${
+              selected === cmd.id ? 'bg-hob-indigo/5 ring-1 ring-inset ring-hob-indigo/30' : 'bg-white hover:bg-gray-50'
+            }`}
+          >
+            {handle}
+            <code className="bg-hob-indigo/10 text-hob-indigo text-sm px-2.5 py-1 rounded-lg font-mono shrink-0">{cmd.trigger}</code>
+            <p className="text-sm text-gray-600 flex-1 truncate">{cmd.responseText}</p>
+            {cmd.replyMarkup && <Badge variant="default">Has buttons</Badge>}
+            <div className="flex gap-2 shrink-0">
+              <Link to={`/bots/${botId}/commands/${cmd.id}/edit`} onClick={(e) => e.stopPropagation()}>
+                <Button variant="ghost" size="sm" title="Edit">
+                  <Pencil className="w-3.5 h-3.5" />
+                </Button>
+              </Link>
+              <Button
+                variant="danger"
+                size="sm"
+                title="Delete"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete(cmd.id);
+                }}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </Button>
+            </div>
+          </div>
+        )}
+      />
+      <p className="px-6 py-3 text-xs text-gray-400 border-t border-gray-50">
+        Drag the grip to change the order. Click a command, then press Delete to remove it or Enter to edit it.
+      </p>
+    </>
   );
 }

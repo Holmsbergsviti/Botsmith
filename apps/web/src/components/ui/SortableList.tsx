@@ -1,0 +1,87 @@
+import React from 'react';
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { GripVertical } from 'lucide-react';
+import { cn } from '../../lib/utils';
+
+interface Props<T> {
+  items: T[];
+  getId: (item: T) => string;
+  onReorder: (items: T[]) => void;
+  renderItem: (item: T, index: number, handle: React.ReactNode) => React.ReactNode;
+  className?: string;
+}
+
+/**
+ * A vertical list you can reorder by dragging the grip handle (or with the
+ * keyboard: focus the handle, Space, arrow keys, Space).
+ */
+export default function SortableList<T>({ items, getId, onReorder, renderItem, className }: Props<T>) {
+  const sensors = useSensors(
+    // A small distance keeps plain clicks on the handle from starting a drag
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const from = items.findIndex((i) => getId(i) === active.id);
+    const to = items.findIndex((i) => getId(i) === over.id);
+    if (from >= 0 && to >= 0) onReorder(arrayMove(items, from, to));
+  };
+
+  return (
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <SortableContext items={items.map(getId)} strategy={verticalListSortingStrategy}>
+        <div className={className}>
+          {items.map((item, index) => (
+            <SortableRow key={getId(item)} id={getId(item)}>
+              {(handle) => renderItem(item, index, handle)}
+            </SortableRow>
+          ))}
+        </div>
+      </SortableContext>
+    </DndContext>
+  );
+}
+
+function SortableRow({ id, children }: { id: string; children: (handle: React.ReactNode) => React.ReactNode }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const handle = (
+    <button
+      type="button"
+      ref={setActivatorNodeRef}
+      {...attributes}
+      {...listeners}
+      title="Drag to move"
+      aria-label="Drag to move"
+      className="p-1 text-gray-300 hover:text-gray-500 cursor-grab active:cursor-grabbing touch-none"
+    >
+      <GripVertical className="w-4 h-4" />
+    </button>
+  );
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={cn('relative', isDragging && 'z-10 opacity-80 shadow-lg rounded-xl')}
+    >
+      {children(handle)}
+    </div>
+  );
+}
