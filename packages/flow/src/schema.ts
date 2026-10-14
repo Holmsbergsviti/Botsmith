@@ -32,6 +32,8 @@ export const startNodeSchema = z.object({
   trigger: z.string().regex(/^\/[a-zA-Z0-9_]{1,32}$/),
   // Shown next to the command in Telegram's "/" menu
   description: z.string().max(256).optional(),
+  // Also start when a message contains one of these words, e.g. "price", "hours"
+  keywords: z.array(z.string().min(1).max(60)).max(30).optional(),
   next: id.optional(),
 });
 
@@ -91,6 +93,51 @@ export const paymentNodeSchema = z.object({
   next: id.optional(),
 });
 
+const tagName = z.string().regex(/^[\p{L}\p{N}_-]{1,32}$/u, 'Tags can use letters, numbers, - and _');
+
+// Labels people (e.g. customer, vip) so broadcasts can target them
+export const tagNodeSchema = z.object({
+  ...base,
+  type: z.literal('tag'),
+  add: z.array(tagName).max(10).optional(),
+  remove: z.array(tagName).max(10).optional(),
+  next: id.optional(),
+});
+
+// Sends the bot owner a Telegram message (needs the owner to link their chat)
+export const notifyNodeSchema = z.object({
+  ...base,
+  type: z.literal('notify'),
+  text: z.string().min(1).max(2000),
+  next: id.optional(),
+});
+
+// POSTs collected answers to another service (Zapier, Make, a CRM, ...)
+export const webhookNodeSchema = z.object({
+  ...base,
+  type: z.literal('webhook'),
+  url: z.string().url().startsWith('https://', 'Use an https:// address'),
+  // Variables to send; empty means all of them
+  fields: z.array(z.string()).max(30).optional(),
+  next: id.optional(),
+});
+
+// Pauses the bot for this person so a human can reply from the inbox
+export const humanNodeSchema = z.object({
+  ...base,
+  type: z.literal('human'),
+  text: z.string().max(1000).optional(),
+});
+
+export const randomNodeSchema = z.object({
+  ...base,
+  type: z.literal('random'),
+  branches: z
+    .array(z.object({ id, label: z.string().min(1).max(30), weight: z.number().int().min(1).max(100), next: id.optional() }))
+    .min(2)
+    .max(6),
+});
+
 export const endNodeSchema = z.object({
   ...base,
   type: z.literal('end'),
@@ -103,6 +150,11 @@ export const nodeSchema = z.discriminatedUnion('type', [
   conditionNodeSchema,
   formNodeSchema,
   paymentNodeSchema,
+  tagNodeSchema,
+  notifyNodeSchema,
+  webhookNodeSchema,
+  humanNodeSchema,
+  randomNodeSchema,
   endNodeSchema,
 ]);
 
@@ -158,6 +210,10 @@ export function outgoing(node: FlowNode): string[] {
   const out: (string | undefined)[] = [];
   switch (node.type) {
     case 'end':
+    case 'human':
+      break;
+    case 'random':
+      out.push(...node.branches.map((b) => b.next));
       break;
     case 'message':
       out.push(node.next, ...(node.buttons ?? []).map((b) => b.next));
