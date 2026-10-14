@@ -9,25 +9,29 @@ export interface BlockMeta {
   accent: string;
 }
 
+// Labels are written as what the bot does, so the canvas reads like a script
 export const BLOCKS: Record<NodeType, BlockMeta> = {
-  start: { label: 'Start', hint: 'Entry point: a /command', icon: Flag, accent: 'bg-hob-indigo text-white' },
-  message: { label: 'Message', hint: 'Text, optionally with menu buttons', icon: MessageSquare, accent: 'bg-sky-100 text-sky-800' },
-  question: { label: 'Question', hint: 'Ask and save the answer', icon: HelpCircle, accent: 'bg-amber-100 text-amber-800' },
-  condition: { label: 'Condition', hint: 'Branch on a saved answer', icon: GitBranch, accent: 'bg-violet-100 text-violet-800' },
-  form: { label: 'Save form', hint: 'Store answers as a submission', icon: ClipboardList, accent: 'bg-emerald-100 text-emerald-800' },
-  payment: { label: 'Payment', hint: 'Charge in Telegram Stars', icon: Star, accent: 'bg-hob-gold/30 text-yellow-900' },
-  end: { label: 'End', hint: 'Finish the conversation', icon: Square, accent: 'bg-gray-200 text-gray-700' },
+  start: { label: 'Command', hint: 'Starts when someone sends a /command', icon: Flag, accent: 'bg-hob-indigo text-white' },
+  message: { label: 'Send message', hint: 'Text or picture, with optional buttons', icon: MessageSquare, accent: 'bg-sky-100 text-sky-800' },
+  question: { label: 'Ask a question', hint: 'Waits for a reply and remembers it', icon: HelpCircle, accent: 'bg-amber-100 text-amber-800' },
+  condition: { label: 'Check an answer', hint: 'Go one way or another', icon: GitBranch, accent: 'bg-violet-100 text-violet-800' },
+  form: { label: 'Save answers', hint: 'Adds a row to Submissions', icon: ClipboardList, accent: 'bg-emerald-100 text-emerald-800' },
+  payment: { label: 'Take payment', hint: 'Charge in Telegram Stars', icon: Star, accent: 'bg-hob-gold/30 text-yellow-900' },
+  end: { label: 'End', hint: 'Stop the conversation here', icon: Square, accent: 'bg-gray-200 text-gray-700' },
 };
 
 export const PALETTE: NodeType[] = ['start', 'message', 'question', 'condition', 'form', 'payment', 'end'];
 
 export const newId = () => Math.random().toString(36).slice(2, 8);
 
-export function createBlock(type: NodeType, position: { x: number; y: number }): FlowNode {
+export function createBlock(type: NodeType, position: { x: number; y: number }, existing: FlowNode[] = []): FlowNode {
   const id = newId();
   switch (type) {
-    case 'start':
-      return { id, type, position, trigger: '/start' };
+    case 'start': {
+      const taken = new Set(existing.flatMap((n) => (n.type === 'start' ? [n.trigger.toLowerCase()] : [])));
+      const trigger = ['/start', '/menu', '/help'].find((t) => !taken.has(t)) ?? `/command${taken.size + 1}`;
+      return { id, type, position, trigger, description: '' };
+    }
     case 'message':
       return { id, type, position, text: 'New message' };
     case 'question':
@@ -83,15 +87,24 @@ export function connect(node: FlowNode, handle: string, target: string | undefin
   return { ...node, next: target };
 }
 
+export const OPERATOR_TEXT: Record<string, string> = {
+  equals: 'is',
+  contains: 'contains',
+  exists: 'was answered',
+  gt: 'is more than',
+  lt: 'is less than',
+};
+
 export function summary(node: FlowNode): string {
   switch (node.type) {
     case 'start':
-      return node.trigger;
+      return node.description ? `${node.trigger} · ${node.description}` : node.trigger;
     case 'message':
+      return `${node.imageUrl ? '🖼 ' : ''}${node.text}`;
     case 'question':
       return node.text;
     case 'condition':
-      return `${node.variable} ${node.operator}${node.operator === 'exists' ? '' : ` "${node.value ?? ''}"`}`;
+      return `If ${node.variable} ${OPERATOR_TEXT[node.operator]}${node.operator === 'exists' ? '' : ` "${node.value ?? ''}"`}`;
     case 'form':
       return `${node.formName}: ${node.fields.join(', ')}`;
     case 'payment':

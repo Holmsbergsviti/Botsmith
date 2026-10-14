@@ -70,7 +70,7 @@ const flowRoutes: FastifyPluginAsync = async (fastify) => {
       await setMyCommands(decryptToken(bot.token), commandMenu(result.data));
     } catch (err) {
       fastify.log.warn({ err }, 'setMyCommands failed');
-      warning = 'Published, but Telegram did not accept the command menu. Check your command names.';
+      warning = "Published! The bot's / command menu couldn't be updated in Telegram, but your flow is live.";
     }
     return reply.send({ publishedAt: updated.publishedAt, warning });
   });
