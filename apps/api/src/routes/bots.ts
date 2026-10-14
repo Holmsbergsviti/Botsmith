@@ -2,6 +2,7 @@ import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { getMe, setWebhook, deleteWebhook } from '../lib/telegram.js';
 import crypto from 'crypto';
+import { PLANS } from '../lib/plans.js';
 import { encryptToken, decryptToken, adminLinkCode } from '../lib/crypto.js';
 
 const createBotSchema = z.object({
@@ -57,12 +58,14 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
     const { token, name } = result.data;
 
     // MVP: 1 bot per user
+    const owner = await fastify.prisma.user.findUnique({ where: { id: request.user.userId }, select: { plan: true } });
+    const plan = owner?.plan ?? 'GUEST';
     const existingCount = await fastify.prisma.bot.count({
       where: { userId: request.user.userId },
     });
-    if (existingCount >= 1) {
+    if (existingCount >= PLANS[plan].bots) {
       return reply.status(400).send({
-        error: 'Guest tier allows only 1 bot. Upgrade to Resident to create more bots.',
+        error: `Your ${PLANS[plan].name} plan allows ${PLANS[plan].bots} bot${PLANS[plan].bots === 1 ? '' : 's'}. Upgrade on your Account page to add more.`,
       });
     }
 

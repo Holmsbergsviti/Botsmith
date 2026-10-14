@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Bot, Zap, Shield, Star, Check, ArrowRight, MessageSquare, Users, Globe } from 'lucide-react';
 import Button from '../components/ui/Button';
+import Navbar from '../components/layout/Navbar';
+import { useAuth } from '../context/AuthContext';
 
 const HOW_IT_WORKS = [
   {
@@ -77,6 +79,7 @@ const TIERS = [
 ];
 
 export default function LandingPage() {
+  const { user } = useAuth();
   const [email, setEmail] = useState('');
   const [joined, setJoined] = useState(false);
 
@@ -92,6 +95,7 @@ export default function LandingPage() {
 
   return (
     <div className="bg-hob-cream min-h-screen">
+      <Navbar />
       {/* Hero */}
       <section className="relative overflow-hidden bg-hob-indigo text-white">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(245,185,71,0.15),_transparent_60%)]" />
@@ -114,9 +118,9 @@ export default function LandingPage() {
               From simple FAQ bots to complex menus — launch in minutes.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link to="/register">
+              <Link to={user ? '/dashboard' : '/register'}>
                 <Button size="lg" variant="secondary" className="w-full sm:w-auto">
-                  Start building — it's free <ArrowRight className="w-5 h-5" />
+                  {user ? 'Go to your bots' : "Start building — it's free"} <ArrowRight className="w-5 h-5" />
                 </Button>
               </Link>
               <Link to="/templates">
@@ -132,11 +136,6 @@ export default function LandingPage() {
           </motion.div>
         </div>
       </section>
-
-      {/* Social proof strip */}
-      <div className="bg-hob-charcoal text-white/60 text-sm py-3 text-center font-medium tracking-wide">
-        Trusted by 1,200+ bot builders · 50,000+ messages handled daily · 99.9% uptime
-      </div>
 
       {/* How it works */}
       <section className="max-w-5xl mx-auto px-6 py-24">
@@ -261,12 +260,13 @@ export default function LandingPage() {
                   </li>
                 ))}
               </ul>
-              <Link to="/register">
+              {/* Signed-in people manage their plan from the account page */}
+              <Link to={user ? '/account#plan' : '/register'}>
                 <Button
                   variant={i === 1 ? 'primary' : 'ghost'}
                   className="w-full"
                 >
-                  Get started
+                  {user ? (i === 0 ? 'Your plan' : `Choose ${tier.name}`) : 'Get started'}
                 </Button>
               </Link>
             </motion.div>

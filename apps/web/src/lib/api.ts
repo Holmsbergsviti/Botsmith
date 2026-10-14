@@ -35,6 +35,9 @@ export const authApi = {
   login: (email: string, password: string) =>
     api.post<{ token: string; user: User }>('/auth/login', { email, password }),
   me: () => api.get<{ user: User }>('/auth/me'),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    api.post('/auth/password', { currentPassword, newPassword }),
+  deleteAccount: (password: string) => api.delete('/auth/account', { data: { password } }),
 };
 
 // Bots
@@ -133,11 +136,18 @@ export const templatesApi = {
 };
 
 // Types
+export type Plan = 'GUEST' | 'RESIDENT' | 'NOBLE';
+
 export interface User {
   id: string;
   email: string;
   createdAt: string;
   updatedAt?: string;
+  plan?: Plan;
+  planName?: string;
+  botCount?: number;
+  /** null means unlimited */
+  botLimit?: number | null;
 }
 
 export interface Bot {

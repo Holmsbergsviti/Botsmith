@@ -13,6 +13,7 @@ import BotEditorPage from './pages/BotEditorPage';
 import CommandFormPage from './pages/CommandFormPage';
 import SubmissionsPage from './pages/SubmissionsPage';
 import InboxPage from './pages/InboxPage';
+import AccountPage from './pages/AccountPage';
 import BroadcastsPage from './pages/BroadcastsPage';
 import TemplatesPage from './pages/TemplatesPage';
 import NotFoundPage from './pages/NotFoundPage';
@@ -81,6 +82,14 @@ export default function App() {
               <Suspense fallback={null}>
                 <MiniAppPage />
               </Suspense>
+            }
+          />
+          <Route
+            path="/account"
+            element={
+              <ProtectedRoute>
+                <AccountPage />
+              </ProtectedRoute>
             }
           />
           <Route
