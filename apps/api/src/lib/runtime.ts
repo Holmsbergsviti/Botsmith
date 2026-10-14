@@ -5,12 +5,28 @@ import { sendFlowMessage, sendInvoice } from './telegram.js';
 
 interface RunContext {
   botId: string;
+  botName: string;
   token: string;
   chatId: number;
   botUserId: string;
+  /** Owner's linked Telegram chat for "Notify me" alerts */
+  adminChatId: string | null;
+  /** Labels on this person, kept up to date by Tag blocks */
+  tags: string[];
   /** Profile fields exposed to messages as {{first_name}} etc. */
   profile: Record<string, string>;
 }
+
+/** Sends the bot owner an alert in Telegram, if they linked their chat. */
+export async function notifyOwner(token: string, adminChatId: string | null, text: string): Promise<void> {
+  if (!adminChatId) return;
+  await sendFlowMessage(token, adminChatId, { text: `🔔 ${text}` });
+}
+
+export const inboxUrl = (botId: string) => {
+  const base = process.env.WEB_URL ?? process.env.API_URL;
+  return base ? `${base.replace(/\/$/, '')}/bots/${botId}/inbox` : '';
+};
 
 const flowCache = new Map<string, { publishedAt: number; flow: Flow }>();
 
@@ -52,6 +68,11 @@ export async function runFlow(
   const result = step(flow, session, event);
   if (!result.handled) return false;
 
+  const who = () => {
+    const name = [ctx.profile.first_name, ctx.profile.last_name].filter(Boolean).join(' ') || 'Someone';
+    return ctx.profile.username ? `${name} (@${ctx.profile.username})` : name;
+  };
+
   for (const action of result.actions) {
     switch (action.type) {
       case 'send':
@@ -68,6 +89,46 @@ export async function runFlow(
           data: { botId: ctx.botId, botUserId: ctx.botUserId, formName: action.formName, data: action.data },
         });
         break;
+      case 'tag': {
+        const tags = new Set(ctx.tags);
+        action.add.forEach((t) => tags.add(t));
+        action.remove.forEach((t) => tags.delete(t));
+        ctx.tags = [...tags];
+        await fastify.prisma.botUser.update({ where: { id: ctx.botUserId }, data: { tags: ctx.tags } });
+        result.session.vars.tags = ctx.tags.join(',');
+        break;
+      }
+      case 'notify':
+        await notifyOwner(ctx.token, ctx.adminChatId, `${action.text}\n\nFrom: ${who()}`);
+        break;
+      case 'webhook':
+        await postWebhook(fastify, action.url, {
+          event: 'flow',
+          bot: { id: ctx.botId, name: ctx.botName },
+          user: {
+            telegram_id: ctx.chatId,
+            first_name: ctx.profile.first_name,
+            last_name: ctx.profile.last_name,
+            username: ctx.profile.username,
+            tags: ctx.tags,
+          },
+          data: action.data,
+          sent_at: new Date().toISOString(),
+        });
+        break;
+      case 'handoff':
+        if (action.text) {
+          await sendFlowMessage(ctx.token, ctx.chatId, { text: action.text });
+          await fastify.prisma.message.create({
+            data: { botId: ctx.botId, botUserId: ctx.botUserId, direction: 'OUT', text: action.text },
+          });
+        }
+        await notifyOwner(
+          ctx.token,
+          ctx.adminChatId,
+          `${who()} wants to talk to a person.\nReply from your inbox: ${inboxUrl(ctx.botId)}`,
+        );
+        break;
     }
   }
 
@@ -77,5 +138,42 @@ export async function runFlow(
     create: { botId: ctx.botId, botUserId: ctx.botUserId, nodeId: result.session.nodeId, vars },
     update: { nodeId: result.session.nodeId, vars },
   });
+  return true;
+}
+
+/** POSTs JSON to an owner-configured URL. Failures are logged and never break the conversation. */
+async function postWebhook(fastify: FastifyInstance, url: string, body: unknown): Promise<void> {
+  if (!isPublicHttpsUrl(url)) {
+    fastify.log.warn({ url }, 'Webhook block URL refused: must be a public https address');
+    return;
+  }
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'User-Agent': 'Botsmith-Webhook/1' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(5000),
+      redirect: 'error',
+    });
+    if (!res.ok) fastify.log.warn({ url, status: res.status }, 'Webhook block got an error response');
+  } catch (err) {
+    fastify.log.warn({ err, url }, 'Webhook block request failed');
+  }
+}
+
+/** Rejects non-https URLs and obvious private/loopback hosts so a flow can't probe internal services. */
+export function isPublicHttpsUrl(raw: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'https:') return false;
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.internal') || host.endsWith('.local')) return false;
+  if (/^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) return false;
+  // IPv6 literals: loopback, unique-local and link-local
+  if (host.includes(':') && (host === '::1' || /^(fc|fd|fe80)/.test(host))) return false;
   return true;
 }

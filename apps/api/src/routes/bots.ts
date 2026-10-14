@@ -2,7 +2,7 @@ import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { getMe, setWebhook, deleteWebhook } from '../lib/telegram.js';
 import crypto from 'crypto';
-import { encryptToken, decryptToken } from '../lib/crypto.js';
+import { encryptToken, decryptToken, adminLinkCode } from '../lib/crypto.js';
 
 const createBotSchema = z.object({
   token: z.string().min(1, 'Bot token is required'),
@@ -133,8 +133,20 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
         updatedAt: bot.updatedAt,
         commandCount: bot._count.commands,
         userCount: bot._count.botUsers,
+        // Owner alerts: send "/admin <code>" to the bot from your own Telegram
+        adminLinked: !!bot.adminChatId,
+        adminLinkCode: adminLinkCode(bot.id),
       },
     });
+  });
+
+  // Stop sending owner alerts to the linked chat
+  fastify.post('/:id/admin/unlink', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const bot = await fastify.prisma.bot.findFirst({ where: { id, userId: request.user.userId } });
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    await fastify.prisma.bot.update({ where: { id }, data: { adminChatId: null } });
+    return reply.send({ ok: true });
   });
 
   // Update a bot

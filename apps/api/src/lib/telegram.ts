@@ -87,16 +87,28 @@ export async function deleteWebhook(token: string): Promise<void> {
   }
 }
 
-async function call(token: string, method: string, body: Record<string, unknown>): Promise<void> {
+export interface SendResult {
+  ok: boolean;
+  /** Telegram's error code, e.g. 403 when the person blocked the bot, 429 when rate limited */
+  errorCode?: number;
+  retryAfter?: number;
+}
+
+async function call(token: string, method: string, body: Record<string, unknown>): Promise<SendResult> {
   const res = await fetch(`${BASE}/bot${token}/${method}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-  const data = (await res.json()) as TelegramResponse<unknown>;
+  const data = (await res.json()) as TelegramResponse<unknown> & {
+    error_code?: number;
+    parameters?: { retry_after?: number };
+  };
   if (!data.ok) {
     console.error(`${method} failed:`, data.description);
+    return { ok: false, errorCode: data.error_code, retryAfter: data.parameters?.retry_after };
   }
+  return { ok: true };
 }
 
 export interface OutgoingButton {
@@ -143,16 +155,20 @@ function replyMarkup(msg: OutgoingMessage): unknown {
  * Sends a flow message: plain text (no parse mode, so user-supplied answers can't
  * break formatting), optionally with a picture and inline or keyboard buttons.
  */
-export async function sendFlowMessage(token: string, chatId: number | string, msg: OutgoingMessage): Promise<void> {
+export async function sendFlowMessage(
+  token: string,
+  chatId: number | string,
+  msg: OutgoingMessage,
+): Promise<SendResult> {
   const markup = replyMarkup(msg);
   if (msg.imageUrl) {
     if (msg.text.length <= CAPTION_LIMIT) {
-      await call(token, 'sendPhoto', { chat_id: chatId, photo: msg.imageUrl, caption: msg.text, reply_markup: markup });
-      return;
+      return call(token, 'sendPhoto', { chat_id: chatId, photo: msg.imageUrl, caption: msg.text, reply_markup: markup });
     }
-    await call(token, 'sendPhoto', { chat_id: chatId, photo: msg.imageUrl });
+    const photo = await call(token, 'sendPhoto', { chat_id: chatId, photo: msg.imageUrl });
+    if (!photo.ok) return photo;
   }
-  await call(token, 'sendMessage', { chat_id: chatId, text: msg.text, reply_markup: markup });
+  return call(token, 'sendMessage', { chat_id: chatId, text: msg.text, reply_markup: markup });
 }
 
 /** Fills the "/" command menu users see in the chat. */

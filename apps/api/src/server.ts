@@ -11,6 +11,8 @@ import botRoutes from './routes/bots.js';
 import commandRoutes from './routes/commands.js';
 import flowRoutes from './routes/flows.js';
 import { appRoutes, publicAppRoutes } from './routes/apps.js';
+import inboxRoutes from './routes/inbox.js';
+import broadcastRoutes from './routes/broadcasts.js';
 import statsRoutes from './routes/stats.js';
 import templateRoutes, { applyTemplateRoutes } from './routes/templates.js';
 import webhookRoutes from './routes/webhook.js';
@@ -50,6 +52,8 @@ export async function buildServer() {
       await api.register(statsRoutes, { prefix: '/bots' });
       await api.register(flowRoutes, { prefix: '/bots/:id' });
       await api.register(appRoutes, { prefix: '/bots/:id' });
+      await api.register(inboxRoutes, { prefix: '/bots/:id' });
+      await api.register(broadcastRoutes, { prefix: '/bots/:id' });
       await api.register(publicAppRoutes, { prefix: '/public/apps/:botId' });
       await api.register(templateRoutes, { prefix: '/templates' });
       await api.register(applyTemplateRoutes, { prefix: '/bots' });
