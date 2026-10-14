@@ -158,7 +158,7 @@ export const emptyFlow: Flow = {
     {
       id: 'welcome',
       type: 'message',
-      text: 'Welcome, {{first_name}}! Built with House of Bots.',
+      text: 'Welcome, {{first_name}}! Built with Botsmith.',
       position: { x: 0, y: 160 },
     },
   ],

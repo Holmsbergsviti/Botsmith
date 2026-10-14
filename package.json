@@ -1,5 +1,5 @@
 {
-  "name": "house-of-bots",
+  "name": "botsmith",
   "private": true,
   "scripts": {
     "dev": "turbo run dev",

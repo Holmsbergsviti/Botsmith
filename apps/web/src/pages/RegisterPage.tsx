@@ -31,7 +31,7 @@ export default function RegisterPage() {
     try {
       const res = await authApi.register(email, password);
       login(res.data.token, res.data.user);
-      toast('Account created! Welcome to House of Bots 🎉', 'success');
+      toast('Account created! Welcome to Botsmith 🎉', 'success');
       navigate('/bots/new', { replace: true });
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Registration failed';
@@ -48,7 +48,7 @@ export default function RegisterPage() {
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2 font-serif font-bold text-2xl text-hob-indigo">
             <Bot className="w-8 h-8 text-hob-gold" />
-            House of Bots
+            Botsmith
           </Link>
           <h1 className="font-serif text-3xl font-bold text-hob-indigo mt-4">Create your account</h1>
           <p className="text-gray-500 mt-2">Start building for free — no credit card required</p>

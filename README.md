@@ -1,6 +1,6 @@
-# House of Bots
+# Botsmith
 
-**House of Bots** is a no-code platform for building, hosting, and managing Telegram bots — all from a beautiful web dashboard. Connect your bot token, design the conversation in the visual flow builder, go live in minutes.
+**Botsmith** is a no-code platform for building, hosting, and managing Telegram bots — all from a beautiful web dashboard. Connect your bot token, design the conversation in the visual flow builder, go live in minutes.
 
 ## Flow builder
 

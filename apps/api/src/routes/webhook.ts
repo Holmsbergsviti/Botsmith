@@ -47,7 +47,7 @@ interface TelegramUpdate {
   pre_checkout_query?: TelegramPreCheckoutQuery;
 }
 
-const POWERED_BY = '\n\n_Powered by [House of Bots](https://houseofbots.com)_';
+const POWERED_BY = '\n\n_Powered by Botsmith_';
 
 function secretMatches(expected: string | null, received: unknown): boolean {
   if (!expected || typeof received !== 'string') return false;

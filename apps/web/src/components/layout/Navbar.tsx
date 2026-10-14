@@ -18,7 +18,7 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16">
           <Link to={user ? '/dashboard' : '/'} className="flex items-center gap-2 font-serif font-bold text-xl">
             <Bot className="w-7 h-7 text-hob-gold" />
-            <span>House of Bots</span>
+            <span>Botsmith</span>
           </Link>
 
           {user ? (

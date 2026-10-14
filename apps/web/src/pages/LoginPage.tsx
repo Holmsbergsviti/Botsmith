@@ -48,7 +48,7 @@ export default function LoginPage() {
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2 font-serif font-bold text-2xl text-hob-indigo">
             <Bot className="w-8 h-8 text-hob-gold" />
-            House of Bots
+            Botsmith
           </Link>
           <h1 className="font-serif text-3xl font-bold text-hob-indigo mt-4">Welcome back</h1>
           <p className="text-gray-500 mt-2">Log in to your account</p>
