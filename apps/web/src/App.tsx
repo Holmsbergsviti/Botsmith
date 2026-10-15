@@ -14,6 +14,7 @@ import CommandFormPage from './pages/CommandFormPage';
 import SubmissionsPage from './pages/SubmissionsPage';
 import InboxPage from './pages/InboxPage';
 import AccountPage from './pages/AccountPage';
+import WhatsNewPage from './pages/WhatsNewPage';
 import BroadcastsPage from './pages/BroadcastsPage';
 import TemplatesPage from './pages/TemplatesPage';
 import NotFoundPage from './pages/NotFoundPage';
@@ -136,6 +137,7 @@ export default function App() {
             path="/templates"
             element={<TemplatesPage />}
           />
+          <Route path="/whats-new" element={<WhatsNewPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </ToastProvider>

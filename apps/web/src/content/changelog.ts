@@ -1,0 +1,100 @@
+// Product updates shown on /whats-new, newest first.
+// Add an entry here whenever a change ships (one entry per release/PR).
+
+export interface ChangelogEntry {
+  date: string; // YYYY-MM-DD
+  title: string;
+  tag: 'New' | 'Improved' | 'Fixed';
+  items: string[];
+}
+
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    date: '2026-10-15',
+    title: 'Edit like you expect: Delete, undo and drag to reorder',
+    tag: 'Improved',
+    items: [
+      'Flow builder: select blocks or arrows and press Delete; Shift-drag to select many',
+      'Undo and redo everywhere (Ctrl/⌘+Z), plus copy, paste and duplicate (Ctrl/⌘+D)',
+      'Drag blocks from the left panel onto the canvas, and "Tidy up" to line everything up',
+      'Mini App builder: drag blocks and form fields into order, Delete removes the selected block',
+      'Commands: drag into order (saved), click one and press Delete or Enter',
+    ],
+  },
+  {
+    date: '2026-10-14',
+    title: 'Security update',
+    tag: 'Fixed',
+    items: ['Upgraded the server framework and patched dependencies flagged by a security scan'],
+  },
+  {
+    date: '2026-10-14',
+    title: '21 templates and honest pricing',
+    tag: 'New',
+    items: [
+      '13 chat bot templates and 8 Mini App templates, with category filters',
+      '"Use in your bot" opens a template in the builder, ready to test',
+      'Pricing cards now list only what Botsmith does today',
+      'The "Get notified" form on the home page now really saves your email',
+    ],
+  },
+  {
+    date: '2026-10-14',
+    title: 'Account page and easier navigation',
+    tag: 'New',
+    items: [
+      'New Account page: your details, plan and bot usage, change password, delete account',
+      'The Botsmith logo takes you home from every page',
+      'Site icon (favicon) added',
+      'Bot limits follow your plan',
+    ],
+  },
+  {
+    date: '2026-10-14',
+    title: 'Inbox, broadcasts and alerts',
+    tag: 'New',
+    items: [
+      'Inbox: read every conversation and reply as yourself',
+      '"Talk to a human" block pauses the bot so you can take over',
+      'Broadcasts to everyone or to people with a tag',
+      'Alerts in your own Telegram for new leads, hand-offs and Mini App orders',
+      'New blocks: Tag person, Notify me, Send to webhook, Random split; keyword replies',
+    ],
+  },
+  {
+    date: '2026-10-14',
+    title: 'Mini App builder',
+    tag: 'New',
+    items: [
+      'Build pages that open inside Telegram: products, forms, goal bars, leaderboards',
+      'Sell digital products for Telegram Stars right from the app',
+      'Publishing adds an "Open app" button next to your bot\'s message box',
+    ],
+  },
+  {
+    date: '2026-10-14',
+    title: 'Friendlier flow builder',
+    tag: 'Improved',
+    items: [
+      'Test chat: try your bot right in the builder',
+      'Starter templates, plain block names and "go to" pickers',
+      'Keyboard buttons, pictures in messages, and the "/" command menu filled on publish',
+    ],
+  },
+  {
+    date: '2026-10-14',
+    title: 'Live on Netlify and Supabase',
+    tag: 'New',
+    items: ['Botsmith is hosted online, so your bots run without your computer'],
+  },
+  {
+    date: '2026-10-13',
+    title: 'Visual flow builder',
+    tag: 'New',
+    items: [
+      'Drag-and-drop canvas with messages, menus, questions, conditions, forms and Stars payments',
+      'Submissions page with CSV export',
+      'Webhooks now check Telegram\'s secret, so forged updates are rejected',
+    ],
+  },
+];
