@@ -319,6 +319,7 @@ export default function LandingPage() {
             <Link to="/login" className="hover:text-white transition-colors">Login</Link>
             <Link to="/register" className="hover:text-white transition-colors">Sign up</Link>
             <Link to="/templates" className="hover:text-white transition-colors">Templates</Link>
+            <Link to="/whats-new" className="hover:text-white transition-colors">What's new</Link>
           </div>
         </div>
       </footer>

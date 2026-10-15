@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bot, LogOut, LayoutDashboard, BookTemplate, Plus, UserCircle } from 'lucide-react';
+import { Bot, LogOut, LayoutDashboard, BookTemplate, Plus, UserCircle, Sparkles } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export default function Navbar() {
@@ -38,6 +38,13 @@ export default function Navbar() {
                 Templates
               </Link>
               <Link
+                to="/whats-new"
+                className="flex items-center gap-1.5 text-sm hover:text-hob-gold transition-colors"
+              >
+                <Sparkles className="w-4 h-4" />
+                What's new
+              </Link>
+              <Link
                 to="/bots/new"
                 className="flex items-center gap-1.5 bg-hob-gold text-hob-charcoal text-sm font-semibold px-3 py-1.5 rounded-lg hover:bg-yellow-400 transition-colors"
               >
@@ -62,6 +69,9 @@ export default function Navbar() {
             </nav>
           ) : (
             <nav className="flex items-center gap-3">
+              <Link to="/whats-new" className="text-sm hover:text-hob-gold transition-colors">
+                What's new
+              </Link>
               <Link to="/login" className="text-sm hover:text-hob-gold transition-colors">
                 Log in
               </Link>
