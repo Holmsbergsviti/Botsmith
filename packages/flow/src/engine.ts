@@ -15,7 +15,9 @@ export type FlowEvent =
   | { kind: 'callback'; data: string }
   | { kind: 'payment'; payload: string }
   /** Time is up for a Wait block the person is parked on */
-  | { kind: 'resume'; nodeId: string };
+  | { kind: 'resume'; nodeId: string }
+  /** The caller checked whether the person is in a Must-join block's channel */
+  | { kind: 'joined'; nodeId: string; member: boolean };
 
 export interface OutButton {
   label: string;
@@ -43,7 +45,9 @@ export type Action =
   /** The conversation is handed to a person; the bot stays quiet until a command or "resume" */
   | { type: 'handoff'; text?: string }
   /** Continue from the Wait block `nodeId` after `delayMs` (the caller schedules a resume event) */
-  | { type: 'wait'; nodeId: string; delayMs: number };
+  | { type: 'wait'; nodeId: string; delayMs: number }
+  /** Check whether the person is in `channel`, then feed back a `joined` event */
+  | { type: 'checkJoin'; nodeId: string; channel: string };
 
 export interface StepOptions {
   /** Random number in [0, 1) for Random split blocks; injectable for tests */
@@ -61,6 +65,7 @@ const MAX_STEPS = 50;
 
 export const callbackData = (nodeId: string, buttonId: string) => `b:${nodeId}:${buttonId}`;
 export const paymentPayload = (nodeId: string) => `p:${nodeId}`;
+export const joinedData = (nodeId: string) => `j:${nodeId}`;
 
 export function newSession(vars: Record<string, string> = {}): Session {
   return { nodeId: null, vars };
@@ -121,6 +126,13 @@ export function step(flow: Flow, session: Session, event: FlowEvent, options: St
     // Buttons encode their own location, so menus keep working after the user
     // has moved on to another part of the flow.
     const [tag, nodeId, buttonId] = event.data.split(':');
+    // "I've joined" under a Must-join block: check again
+    if (tag === 'j' && nodeId) {
+      const node = nodes.get(nodeId);
+      if (node?.type !== 'subscribe') return unhandled;
+      actions.push({ type: 'checkJoin', nodeId: node.id, channel: node.channel });
+      return { handled: true, actions, session: { nodeId: node.id, vars } };
+    }
     if (tag !== 'b' || !nodeId || !buttonId) return unhandled;
     const node = nodes.get(nodeId);
     if (node?.type !== 'message') return unhandled;
@@ -135,6 +147,22 @@ export function step(flow: Flow, session: Session, event: FlowEvent, options: St
     const node = nodes.get(event.nodeId);
     if (node?.type !== 'wait' || session.nodeId !== node.id) return unhandled;
     return run(node.next);
+  }
+
+  if (event.kind === 'joined') {
+    const node = nodes.get(event.nodeId);
+    if (node?.type !== 'subscribe' || session.nodeId !== node.id) return unhandled;
+    if (event.member) return run(node.next);
+    actions.push({
+      type: 'send',
+      text: interpolate(node.text, vars),
+      buttons: [
+        { label: 'Join', url: `https://t.me/${node.channel.slice(1)}` },
+        { label: "✅ I've joined", data: joinedData(node.id) },
+      ],
+      keyboard: 'inline',
+    });
+    return { handled: true, actions, session: { nodeId: node.id, vars } };
   }
 
   // Successful payment
@@ -246,6 +274,10 @@ function advance(
 
       case 'wait':
         actions.push({ type: 'wait', nodeId: node.id, delayMs: waitMs(node.amount, node.unit) });
+        return node.id;
+
+      case 'subscribe':
+        actions.push({ type: 'checkJoin', nodeId: node.id, channel: node.channel });
         return node.id;
 
       case 'end':

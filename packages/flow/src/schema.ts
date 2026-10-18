@@ -149,6 +149,15 @@ export const waitNodeSchema = z.object({
   next: id.optional(),
 });
 
+// Lets the person continue only once they've joined a channel or group (the bot must be an admin there)
+export const subscribeNodeSchema = z.object({
+  ...base,
+  type: z.literal('subscribe'),
+  channel: z.string().regex(/^@[A-Za-z0-9_]{4,32}$/, 'Enter the channel as @username'),
+  text: z.string().min(1).max(4096),
+  next: id.optional(),
+});
+
 export const endNodeSchema = z.object({
   ...base,
   type: z.literal('end'),
@@ -167,6 +176,7 @@ export const nodeSchema = z.discriminatedUnion('type', [
   humanNodeSchema,
   randomNodeSchema,
   waitNodeSchema,
+  subscribeNodeSchema,
   endNodeSchema,
 ]);
 

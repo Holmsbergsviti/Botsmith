@@ -16,7 +16,7 @@ interface Props {
   onActiveChange: (nodeId: string | null) => void;
 }
 
-const PROFILE = { first_name: 'Alex', username: 'alex', last_name: '' };
+const PROFILE = { first_name: 'Alex', username: 'alex', last_name: '', ref_link: 'https://t.me/your_bot?start=r12345', referrals: '0' };
 
 export default function TestChat({ flow, onActiveChange }: Props) {
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
@@ -60,6 +60,11 @@ export default function TestChat({ flow, onActiveChange }: Props) {
   const press = (b: OutButton) => {
     if (b.url) {
       window.open(b.url, '_blank', 'noopener');
+      return;
+    }
+    if (b.data?.startsWith('joined:') || b.data?.startsWith('notjoined:')) {
+      const member = b.data.startsWith('joined:');
+      dispatch({ kind: 'joined', nodeId: b.data.split(':')[1]!, member }, member ? '✅ Joined (test)' : '🚫 Not joined (test)');
       return;
     }
     if (b.data?.startsWith('resume:')) {
@@ -201,6 +206,18 @@ function render(action: Action, setKeyboard: (k: OutButton[]) => void): Bubble[]
           from: 'bot',
           text: `⏳ The bot waits ${formatDelay(action.delayMs)} here.`,
           buttons: [{ label: 'Skip the wait (test only)', data: `resume:${action.nodeId}` }],
+          inline: true,
+        },
+      ];
+    case 'checkJoin':
+      return [
+        {
+          from: 'bot',
+          text: `👥 The bot checks whether they're in ${action.channel}. Pick what happens (test only):`,
+          buttons: [
+            { label: 'They joined', data: `joined:${action.nodeId}` },
+            { label: "They didn't", data: `notjoined:${action.nodeId}` },
+          ],
           inline: true,
         },
       ];
