@@ -6,6 +6,7 @@ import { decryptToken } from '../lib/crypto.js';
 import { loadPublishedFlow, notifyOwner, runFlow } from '../lib/runtime.js';
 import { adminLinkCode } from '../lib/crypto.js';
 import { loadPublishedApp } from '../lib/app.js';
+import { recordVote } from '../lib/channels.js';
 
 interface TelegramFrom {
   id: number;
@@ -17,7 +18,7 @@ interface TelegramFrom {
 interface TelegramMessage {
   message_id: number;
   from?: TelegramFrom;
-  chat: { id: number };
+  chat: { id: number; type?: string };
   text?: string;
   successful_payment?: {
     currency: string;
@@ -42,11 +43,17 @@ interface TelegramPreCheckoutQuery {
   invoice_payload: string;
 }
 
+interface TelegramChatMemberUpdated {
+  chat: { id: number; type: string; title?: string; username?: string };
+  new_chat_member: { status: string };
+}
+
 interface TelegramUpdate {
   update_id: number;
   message?: TelegramMessage;
   callback_query?: TelegramCallbackQuery;
   pre_checkout_query?: TelegramPreCheckoutQuery;
+  my_chat_member?: TelegramChatMemberUpdated;
 }
 
 const POWERED_BY = '\n\n_Powered by Botsmith_';
@@ -137,6 +144,20 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
             event,
           );
 
+        // The bot was added to, promoted in, or removed from a channel or group
+        if (update.my_chat_member) {
+          const { chat, new_chat_member } = update.my_chat_member;
+          if (chat.type !== 'private') {
+            const isAdmin = new_chat_member.status === 'administrator';
+            await fastify.prisma.telegramChat.upsert({
+              where: { botId_chatId: { botId: bot.id, chatId: String(chat.id) } },
+              update: { title: chat.title ?? String(chat.id), username: chat.username, type: chat.type, isAdmin },
+              create: { botId: bot.id, chatId: String(chat.id), title: chat.title ?? String(chat.id), username: chat.username, type: chat.type, isAdmin },
+            });
+          }
+          return;
+        }
+
         // Payments: Telegram asks us to confirm the order before charging
         if (update.pre_checkout_query) {
           const q = update.pre_checkout_query;
@@ -163,6 +184,8 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
           const from = msg.from;
 
           if (!from) return;
+          // Flows talk one-to-one; group messages are left to group tools
+          if (msg.chat.type && msg.chat.type !== 'private') return;
 
           const botUser = await upsertBotUser(from);
 
@@ -251,6 +274,13 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
           const data = cb.data ?? '';
           const chatId = cb.message?.chat.id;
           const from = cb.from;
+
+          // Vote buttons on channel posts
+          if (data.startsWith('v:')) {
+            const notice = await recordVote(fastify, rawToken, data, String(from.id));
+            await answerCallbackQuery(rawToken, cb.id, notice ?? undefined);
+            return;
+          }
 
           // Always answer callback query to remove loading state
           await answerCallbackQuery(rawToken, cb.id);

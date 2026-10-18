@@ -57,6 +57,14 @@ scheduled or repeat daily/weekly. A scheduler runs every minute: on Netlify it's
 `scheduler` scheduled function (see `netlify.toml`); self-hosted, the API runs it on a timer
 (`SCHEDULER_INTERVAL_MS`, default 60000). It also finishes broadcasts whose dashboard tab was closed.
 
+## Channel posting
+
+`/bots/:id/channels`: connect channels (the bot must be an admin; the bot also tracks being
+added/removed through `my_chat_member` updates), then post now, schedule, or repeat. Posts can
+carry emoji vote buttons (one vote per person, counts update live) and link buttons whose
+clicks are counted through `/r/:postId/:index`. Telegram doesn't give bots channel view counts,
+so views aren't shown.
+
 ## Mini App builder
 
 Each bot can also have a **Mini App** (`/bots/:id/app`): a page that opens inside Telegram,

@@ -49,6 +49,8 @@ model Bot {
   app            MiniAppPage?
   broadcasts     Broadcast[]
   jobs           ScheduledJob[]
+  chats          TelegramChat[]
+  channelPosts   ChannelPost[]
   sessions       Session[]
   submissions    Submission[]
   payments       Payment[]
@@ -276,4 +278,70 @@ model WaitlistEntry {
   id        String   @id @default(cuid())
   email     String   @unique
   createdAt DateTime @default(now())
+}
+
+// Channels and groups the bot was added to (as admin), tracked from my_chat_member updates
+model TelegramChat {
+  id        String        @id @default(cuid())
+  botId     String
+  bot       Bot           @relation(fields: [botId], references: [id], onDelete: Cascade)
+  chatId    String
+  type      String // channel | group | supergroup
+  title     String
+  username  String?
+  // The bot can post (channel) or moderate (group); false once removed or demoted
+  isAdmin   Boolean       @default(true)
+  addedAt   DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  posts     ChannelPost[]
+
+  @@unique([botId, chatId])
+}
+
+model ChannelPost {
+  id         String            @id @default(cuid())
+  botId      String
+  bot        Bot               @relation(fields: [botId], references: [id], onDelete: Cascade)
+  chatId     String
+  chat       TelegramChat      @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  text       String
+  imageUrl   String?
+  // [{ label, url }] link buttons; clicks are counted through a redirect
+  buttons    Json?
+  // Emoji vote buttons, e.g. ["👍", "🔥"]
+  reactions  String[]          @default([])
+  // Vote counts per reaction index and click counts per link button index
+  votes      Int[]             @default([])
+  clicks     Int[]             @default([])
+  status     ChannelPostStatus @default(SCHEDULED)
+  sendAt     DateTime?
+  repeat     RepeatEvery?
+  repeatOfId String?
+  messageId  Int?
+  sentAt     DateTime?
+  error      String?
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+  pollVotes  PostVote[]
+
+  @@index([status, sendAt])
+  @@index([botId, createdAt])
+}
+
+enum ChannelPostStatus {
+  SCHEDULED
+  SENT
+  FAILED
+  CANCELED
+}
+
+// One vote per person per post; changing your vote moves it
+model PostVote {
+  id             String      @id @default(cuid())
+  postId         String
+  post           ChannelPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  telegramUserId String
+  option         Int
+
+  @@unique([postId, telegramUserId])
 }

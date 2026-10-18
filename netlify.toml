@@ -37,6 +37,12 @@
   force = true
 
 [[redirects]]
+  from = "/r/*"
+  to = "/.netlify/functions/api/r/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/health"
   to = "/.netlify/functions/api/health"
   status = 200
