@@ -18,7 +18,7 @@ interface Props {
 const selectClass =
   'w-full px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white text-hob-charcoal outline-none focus:border-hob-indigo focus:ring-2 focus:ring-hob-indigo/20';
 
-const VARS_HINT = 'Use {{first_name}} or any saved answer, e.g. {{name}}';
+const VARS_HINT = 'Use {{first_name}}, any saved answer like {{name}}, or {{ref_link}} and {{referrals}} for invites';
 
 export default function Inspector({ block, blocks, onChange, onDelete }: Props) {
   const meta = BLOCKS[block.type];
@@ -193,7 +193,7 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
           <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
             Check the answer to
             <select className={selectClass} value={block.variable} onChange={(e) => onChange({ ...block, variable: e.target.value })}>
-              {withCurrent([...variables, "last_choice", "first_name", "username", "start_param"], block.variable).map((v) => (
+              {withCurrent([...variables, "last_choice", "first_name", "username", "start_param", "referrals"], block.variable).map((v) => (
                 <option key={v} value={v}>{v}</option>
               ))}
             </select>
@@ -405,6 +405,18 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
             sends a command before then, the follow-up is skipped.
           </p>
           <GoTo label="Then go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+        </>
+      )}
+
+      {block.type === 'subscribe' && (
+        <>
+          <Input label="Channel or group" placeholder="@your_channel" value={block.channel} onChange={(e) => onChange({ ...block, channel: e.target.value.trim() })} />
+          <Textarea label="Message for people who haven't joined" rows={3} value={block.text} onChange={(e) => onChange({ ...block, text: e.target.value })} />
+          <p className="text-xs text-gray-500">
+            Your bot must be an admin of the channel to see who's in it. People who haven't joined get a Join button and an
+            "I've joined" button that checks again.
+          </p>
+          <GoTo label="Once they've joined, go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
         </>
       )}
 

@@ -46,6 +46,7 @@ export default function GroupsPage() {
           </div>
           <p className="text-sm text-gray-600">
             Your bot can look after a Telegram group: greet newcomers, check they're real people, delete spam, and warn, mute or remove people who break the rules.
+            For groups and channels with "Request admin approval" invite links, it can also approve join requests and message the people asking.
           </p>
           <div className="rounded-xl bg-gray-50 p-4 text-sm">
             <p className="font-medium text-hob-charcoal mb-1">Add the bot to a group</p>
@@ -53,6 +54,7 @@ export default function GroupsPage() {
               <li>In Telegram, open your group → Add members → {handle}</li>
               <li>Make it an admin, with "Delete messages" and "Ban users" turned on</li>
               <li>The group shows up here by itself. Make sure the bot is switched on.</li>
+              <li>Channels you've connected on the Channels page show up here too, for join requests.</li>
             </ol>
           </div>
           {isLoading ? (
@@ -68,6 +70,7 @@ export default function GroupsPage() {
                     g.id === selected ? 'border-hob-indigo bg-hob-indigo text-white' : 'border-gray-200 hover:border-hob-indigo',
                   )}
                 >
+                  {g.type === 'channel' ? '📢 ' : ''}
                   {g.title}
                   {!g.isAdmin && <span className="ml-1 opacity-70">(not admin)</span>}
                 </button>
@@ -90,6 +93,7 @@ function GroupSettingsForm({ botId, group }: { botId: string; group: Group }) {
   const [s, setS] = useState<GroupSettings>(group.settings);
   const [words, setWords] = useState(group.settings.filters.blockedWords.join(', '));
   const [saving, setSaving] = useState(false);
+  const isChannel = group.type === 'channel';
   const set = <K extends keyof GroupSettings>(key: K, value: Partial<GroupSettings[K]>) =>
     setS((prev) => ({ ...prev, [key]: typeof value === 'object' ? { ...(prev[key] as object), ...value } : value }));
 
@@ -114,77 +118,100 @@ function GroupSettingsForm({ botId, group }: { botId: string; group: Group }) {
         <p className="rounded-xl bg-amber-50 text-amber-800 text-sm px-4 py-3">The bot isn't an admin here yet, so these settings won't do anything until you make it one.</p>
       )}
 
-      <Card title="Welcome message" on={s.welcome.enabled} onToggle={(enabled) => set('welcome', { enabled })}>
-        <Textarea id="welcome-text" rows={3} value={s.welcome.text} onChange={(e) => set('welcome', { text: e.target.value })} />
-        <p className="text-xs text-gray-500">{'{{first_name}}'} becomes the newcomer's name and {'{{group}}'} the group's name.</p>
-      </Card>
+      {!isChannel && (
+        <>
+          <Card title="Welcome message" on={s.welcome.enabled} onToggle={(enabled) => set('welcome', { enabled })}>
+            <Textarea id="welcome-text" rows={3} value={s.welcome.text} onChange={(e) => set('welcome', { text: e.target.value })} />
+            <p className="text-xs text-gray-500">{'{{first_name}}'} becomes the newcomer's name and {'{{group}}'} the group's name.</p>
+          </Card>
 
-      <Card title="Check newcomers are people" on={s.captcha.enabled} onToggle={(enabled) => set('captcha', { enabled })}>
-        <p className="text-sm text-gray-600">New members can't write until they press a button. Anyone who doesn't press it in time is removed (they can join again later).</p>
-        <Input
-          id="captcha-timeout"
-          label="Minutes to press it"
-          type="number"
-          min={1}
-          max={60}
-          value={s.captcha.timeoutMinutes}
-          onChange={(e) => set('captcha', { timeoutMinutes: Math.min(60, Math.max(1, Number(e.target.value) || 1)) })}
-        />
-      </Card>
+          <Card title="Check newcomers are people" on={s.captcha.enabled} onToggle={(enabled) => set('captcha', { enabled })}>
+            <p className="text-sm text-gray-600">New members can't write until they press a button. Anyone who doesn't press it in time is removed (they can join again later).</p>
+            <Input
+              id="captcha-timeout"
+              label="Minutes to press it"
+              type="number"
+              min={1}
+              max={60}
+              value={s.captcha.timeoutMinutes}
+              onChange={(e) => set('captcha', { timeoutMinutes: Math.min(60, Math.max(1, Number(e.target.value) || 1)) })}
+            />
+          </Card>
 
-      <div className="rounded-xl border border-gray-100 p-4 space-y-3">
-        <p className="font-medium text-hob-charcoal">Delete spam</p>
-        <Check label="Delete messages with links" checked={s.filters.deleteLinks} onChange={(deleteLinks) => set('filters', { deleteLinks })} />
-        <Check label="Delete forwarded messages" checked={s.filters.deleteForwards} onChange={(deleteForwards) => set('filters', { deleteForwards })} />
-        <Input id="blocked-words" label="Blocked words (comma separated)" placeholder="casino, crypto giveaway" value={words} onChange={(e) => setWords(e.target.value)} />
-        <p className="text-xs text-gray-500">Admins' messages are never deleted.</p>
-      </div>
-
-      <div className="rounded-xl border border-gray-100 p-4 space-y-3">
-        <p className="font-medium text-hob-charcoal">Warnings</p>
-        <Check label="Warn people whose message was deleted" checked={s.warnings.warnOnFilter} onChange={(warnOnFilter) => set('warnings', { warnOnFilter })} />
-        <div className="flex flex-wrap gap-3 items-end">
-          <Input
-            id="warn-limit"
-            label="After this many warnings"
-            type="number"
-            min={1}
-            max={10}
-            value={s.warnings.limit}
-            onChange={(e) => set('warnings', { limit: Math.min(10, Math.max(1, Number(e.target.value) || 1)) })}
-          />
-          <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
-            Then
-            <select
-              id="warn-action"
-              value={s.warnings.action}
-              onChange={(e) => set('warnings', { action: e.target.value as 'mute' | 'ban' })}
-              className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white"
-            >
-              <option value="mute">Mute for 24 hours</option>
-              <option value="ban">Remove from the group</option>
-            </select>
-          </label>
-        </div>
-        <p className="text-xs text-gray-500">
-          Admins can reply to someone's message with /warn, /unwarn, /mute, /unmute or /ban.
-        </p>
-        {group.warnings.length > 0 && (
-          <div className="text-sm">
-            <p className="text-gray-500 mb-1">Warned now</p>
-            <ul className="space-y-0.5">
-              {group.warnings.map((w) => (
-                <li key={w.id}>{w.name}: {w.count} of {s.warnings.limit}</li>
-              ))}
-            </ul>
+          <div className="rounded-xl border border-gray-100 p-4 space-y-3">
+            <p className="font-medium text-hob-charcoal">Delete spam</p>
+            <Check label="Delete messages with links" checked={s.filters.deleteLinks} onChange={(deleteLinks) => set('filters', { deleteLinks })} />
+            <Check label="Delete forwarded messages" checked={s.filters.deleteForwards} onChange={(deleteForwards) => set('filters', { deleteForwards })} />
+            <Input id="blocked-words" label="Blocked words (comma separated)" placeholder="casino, crypto giveaway" value={words} onChange={(e) => setWords(e.target.value)} />
+            <p className="text-xs text-gray-500">Admins' messages are never deleted.</p>
           </div>
-        )}
-      </div>
 
-      <div className="rounded-xl border border-gray-100 p-4 space-y-2">
-        <p className="font-medium text-hob-charcoal">Rules</p>
-        <Textarea id="group-rules" rows={4} value={s.rules} onChange={(e) => set('rules', e.target.value as never)} />
-        <p className="text-xs text-gray-500">Anyone can send /rules in the group to see these.</p>
+          <div className="rounded-xl border border-gray-100 p-4 space-y-3">
+            <p className="font-medium text-hob-charcoal">Warnings</p>
+            <Check label="Warn people whose message was deleted" checked={s.warnings.warnOnFilter} onChange={(warnOnFilter) => set('warnings', { warnOnFilter })} />
+            <div className="flex flex-wrap gap-3 items-end">
+              <Input
+                id="warn-limit"
+                label="After this many warnings"
+                type="number"
+                min={1}
+                max={10}
+                value={s.warnings.limit}
+                onChange={(e) => set('warnings', { limit: Math.min(10, Math.max(1, Number(e.target.value) || 1)) })}
+              />
+              <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
+                Then
+                <select
+                  id="warn-action"
+                  value={s.warnings.action}
+                  onChange={(e) => set('warnings', { action: e.target.value as 'mute' | 'ban' })}
+                  className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white"
+                >
+                  <option value="mute">Mute for 24 hours</option>
+                  <option value="ban">Remove from the group</option>
+                </select>
+              </label>
+            </div>
+            <p className="text-xs text-gray-500">
+              Admins can reply to someone's message with /warn, /unwarn, /mute, /unmute or /ban.
+            </p>
+            {group.warnings.length > 0 && (
+              <div className="text-sm">
+                <p className="text-gray-500 mb-1">Warned now</p>
+                <ul className="space-y-0.5">
+                  {group.warnings.map((w) => (
+                    <li key={w.id}>{w.name}: {w.count} of {s.warnings.limit}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-gray-100 p-4 space-y-2">
+            <p className="font-medium text-hob-charcoal">Rules</p>
+            <Textarea id="group-rules" rows={4} value={s.rules} onChange={(e) => set('rules', e.target.value as never)} />
+            <p className="text-xs text-gray-500">Anyone can send /rules in the group to see these.</p>
+          </div>
+        </>
+      )}
+
+      <div className="rounded-xl border border-gray-100 p-4 space-y-3">
+        <p className="font-medium text-hob-charcoal">Join requests</p>
+        <p className="text-sm text-gray-600">For invite links with "Request admin approval" turned on.</p>
+        <Check
+          label="Approve everyone who asks to join"
+          checked={s.joinRequests.autoApprove}
+          onChange={(autoApprove) => set('joinRequests', { autoApprove })}
+        />
+        <Textarea
+          id="join-message"
+          label="Private message to people who ask (optional)"
+          rows={3}
+          placeholder="Hi {{first_name}}! Thanks for asking to join {{group}}."
+          value={s.joinRequests.message}
+          onChange={(e) => set('joinRequests', { message: e.target.value })}
+        />
+        <p className="text-xs text-gray-500">Telegram lets bots message people who ask to join, even if they never started your bot.</p>
       </div>
 
       <Button onClick={save} loading={saving}>

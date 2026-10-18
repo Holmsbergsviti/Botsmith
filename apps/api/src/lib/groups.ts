@@ -228,3 +228,24 @@ export async function captchaTimeout(fastify: FastifyInstance, botId: string, to
   }).catch((err) => fastify.log.warn({ err, botId }, 'Captcha removal failed'));
   await botApi(token, 'deleteMessage', { chat_id: payload.chatId, message_id: payload.messageId }).catch(() => undefined);
 }
+
+/** Someone asked to join through an approval link: approve them and/or message them, per the chat's settings. */
+export async function handleJoinRequest(
+  fastify: FastifyInstance,
+  botId: string,
+  token: string,
+  request: { chat: { id: number; title?: string }; from: TgUser; user_chat_id: number },
+) {
+  const chat = await fastify.prisma.telegramChat.findUnique({ where: { botId_chatId: { botId, chatId: String(request.chat.id) } } });
+  if (!chat) return;
+  const { autoApprove, message } = readGroupSettings(chat.settings).joinRequests;
+  if (autoApprove) {
+    await botApi(token, 'approveChatJoinRequest', { chat_id: request.chat.id, user_id: request.from.id }).catch((err) =>
+      fastify.log.warn({ err, botId }, 'Join request approval failed'),
+    );
+  }
+  if (message.trim()) {
+    const text = interpolate(message, { first_name: request.from.first_name ?? nameOf(request.from), group: chat.title });
+    await botApi(token, 'sendMessage', { chat_id: request.user_chat_id, text }).catch(() => undefined);
+  }
+}

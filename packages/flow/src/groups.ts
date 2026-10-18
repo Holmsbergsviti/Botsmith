@@ -26,6 +26,12 @@ export const groupSettingsSchema = z.object({
     action: z.enum(['mute', 'ban']),
   }),
   rules: z.string().max(4000),
+  // For groups and channels that use "Request admin approval" invite links
+  joinRequests: z.object({
+    autoApprove: z.boolean(),
+    // Sent privately to the person who asked to join; empty sends nothing
+    message: z.string().max(2000),
+  }),
 });
 
 export type GroupSettings = z.infer<typeof groupSettingsSchema>;
@@ -36,6 +42,7 @@ export const defaultGroupSettings: GroupSettings = {
   filters: { deleteLinks: false, deleteForwards: false, blockedWords: [] },
   warnings: { warnOnFilter: true, limit: 3, action: 'mute' },
   rules: '1. Be kind.\n2. No spam or ads.\n3. Stay on topic.',
+  joinRequests: { autoApprove: false, message: '' },
 };
 
 /** Reads stored settings, filling anything missing from the defaults. */
@@ -47,6 +54,7 @@ export function readGroupSettings(raw: unknown): GroupSettings {
     filters: { ...defaultGroupSettings.filters, ...value.filters },
     warnings: { ...defaultGroupSettings.warnings, ...value.warnings },
     rules: value.rules ?? defaultGroupSettings.rules,
+    joinRequests: { ...defaultGroupSettings.joinRequests, ...value.joinRequests },
   };
   const parsed = groupSettingsSchema.safeParse(merged);
   return parsed.success ? parsed.data : defaultGroupSettings;

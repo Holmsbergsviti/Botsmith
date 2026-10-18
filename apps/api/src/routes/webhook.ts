@@ -3,11 +3,12 @@ import { FastifyPluginAsync } from 'fastify';
 import type { FlowEvent } from '@hob/flow';
 import { sendMessage, answerCallbackQuery, answerPreCheckoutQuery } from '../lib/telegram.js';
 import { decryptToken } from '../lib/crypto.js';
-import { loadPublishedFlow, notifyOwner, runFlow } from '../lib/runtime.js';
+import { loadPublishedFlow, notifyOwner, referralVars, runFlow } from '../lib/runtime.js';
 import { adminLinkCode } from '../lib/crypto.js';
 import { loadPublishedApp } from '../lib/app.js';
 import { recordVote } from '../lib/channels.js';
-import { handleGroupMessage, passCaptcha, type GroupMessage } from '../lib/groups.js';
+import { joinGiveaway } from '../lib/giveaways.js';
+import { handleGroupMessage, handleJoinRequest, passCaptcha, type GroupMessage } from '../lib/groups.js';
 
 interface TelegramFrom {
   id: number;
@@ -55,6 +56,7 @@ interface TelegramUpdate {
   callback_query?: TelegramCallbackQuery;
   pre_checkout_query?: TelegramPreCheckoutQuery;
   my_chat_member?: TelegramChatMemberUpdated;
+  chat_join_request?: { chat: { id: number; title?: string }; from: TelegramFrom; user_chat_id: number };
 }
 
 const POWERED_BY = '\n\n_Powered by Botsmith_';
@@ -119,11 +121,12 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
 
         type BotUserRow = Awaited<ReturnType<typeof upsertBotUser>>;
 
-        const profile = (from: TelegramFrom, botUser: BotUserRow) => ({
+        const profile = async (from: TelegramFrom, botUser: BotUserRow) => ({
           first_name: from.first_name ?? '',
           last_name: from.last_name ?? '',
           username: from.username ?? '',
           tags: botUser.tags.join(','),
+          ...(await referralVars(fastify, bot.username, botUser)),
         });
 
         const tryFlow = async (from: TelegramFrom, botUser: BotUserRow, chatId: number, event: FlowEvent) =>
@@ -140,7 +143,7 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
               adminChatId: bot.adminChatId,
               ownerTelegramId: bot.user.telegramId,
               tags: botUser.tags,
-              profile: profile(from, botUser),
+              profile: await profile(from, botUser),
             },
             event,
           );
@@ -156,6 +159,12 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
               create: { botId: bot.id, chatId: String(chat.id), title: chat.title ?? String(chat.id), username: chat.username, type: chat.type, isAdmin },
             });
           }
+          return;
+        }
+
+        // Someone asked to join a group or channel through an approval link
+        if (update.chat_join_request) {
+          await handleJoinRequest(fastify, bot.id, rawToken, update.chat_join_request);
           return;
         }
 
@@ -192,7 +201,22 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
           if (!from) return;
           if (msg.chat.type && msg.chat.type !== 'private') return;
 
+          // Someone new arriving through a referral link: /start r<inviter's Telegram id>
+          const referral = /^\/start r(\d+)$/.exec(text.trim());
+          const isNew =
+            !!referral &&
+            !(await fastify.prisma.botUser.findUnique({
+              where: { botId_telegramUserId: { botId: bot.id, telegramUserId: String(from.id) } },
+              select: { id: true },
+            }));
           const botUser = await upsertBotUser(from);
+          if (isNew && referral![1] !== String(from.id)) {
+            const inviter = await fastify.prisma.botUser.findUnique({
+              where: { botId_telegramUserId: { botId: bot.id, telegramUserId: referral![1]! } },
+              select: { id: true },
+            });
+            if (inviter) await fastify.prisma.botUser.update({ where: { id: botUser.id }, data: { referredById: inviter.id } });
+          }
 
           if (msg.successful_payment) {
             const p = msg.successful_payment;
@@ -279,6 +303,12 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
           const data = cb.data ?? '';
           const chatId = cb.message?.chat.id;
           const from = cb.from;
+
+          // Giveaway Join button
+          if (data.startsWith('g:')) {
+            await answerCallbackQuery(rawToken, cb.id, await joinGiveaway(fastify, rawToken, data, from));
+            return;
+          }
 
           // Join captcha in groups
           if (data.startsWith('cap:') && cb.message) {

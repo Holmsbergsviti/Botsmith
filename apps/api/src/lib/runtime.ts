@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@hob/db';
 import { flowSchema, newSession, step, type Flow, type FlowEvent, type Session } from '@hob/flow';
-import { sendFlowMessage, sendInvoice } from './telegram.js';
+import { botApi, sendFlowMessage, sendInvoice } from './telegram.js';
 
 interface RunContext {
   botId: string;
@@ -43,6 +43,19 @@ export async function notifyOwner(owner: OwnerContact, text: string): Promise<vo
   }
   if (!owner.adminChatId) return;
   await sendFlowMessage(owner.token, owner.adminChatId, { text: `🔔 ${text}` });
+}
+
+/** {{ref_link}} (the person's own invite link) and {{referrals}} (how many people joined with it). */
+export async function referralVars(
+  fastify: FastifyInstance,
+  botUsername: string | null,
+  botUser: { id: string; telegramUserId: string },
+): Promise<Record<string, string>> {
+  const referrals = await fastify.prisma.botUser.count({ where: { referredById: botUser.id } });
+  return {
+    ref_link: botUsername ? `https://t.me/${botUsername}?start=r${botUser.telegramUserId}` : '',
+    referrals: String(referrals),
+  };
 }
 
 export const inboxUrl = (botId: string) => {
@@ -87,7 +100,7 @@ export async function runFlow(
     ? { nodeId: row.nodeId, vars: { ...(row.vars as Record<string, string>), ...ctx.profile } }
     : newSession(ctx.profile);
 
-  const result = step(flow, session, event);
+  let result = step(flow, session, event);
   if (!result.handled) return false;
 
   const owner: OwnerContact = {
@@ -102,78 +115,90 @@ export async function runFlow(
     return ctx.profile.username ? `${name} (@${ctx.profile.username})` : name;
   };
 
-  for (const action of result.actions) {
-    switch (action.type) {
-      case 'send':
-        await sendFlowMessage(ctx.token, ctx.chatId, action);
-        await fastify.prisma.message.create({
-          data: { botId: ctx.botId, botUserId: ctx.botUserId, direction: 'OUT', text: action.text },
-        });
-        break;
-      case 'invoice':
-        await sendInvoice(ctx.token, ctx.chatId, action);
-        break;
-      case 'submit':
-        await fastify.prisma.submission.create({
-          data: { botId: ctx.botId, botUserId: ctx.botUserId, formName: action.formName, data: action.data },
-        });
-        break;
-      case 'tag': {
-        const tags = new Set(ctx.tags);
-        action.add.forEach((t) => tags.add(t));
-        action.remove.forEach((t) => tags.delete(t));
-        ctx.tags = [...tags];
-        await fastify.prisma.botUser.update({ where: { id: ctx.botUserId }, data: { tags: ctx.tags } });
-        result.session.vars.tags = ctx.tags.join(',');
-        break;
-      }
-      case 'notify':
-        await notifyOwner(owner, `${action.text}\n\nFrom: ${who()}`);
-        break;
-      case 'webhook':
-        await postWebhook(fastify, action.url, {
-          event: 'flow',
-          bot: { id: ctx.botId, name: ctx.botName },
-          user: {
-            telegram_id: ctx.chatId,
-            first_name: ctx.profile.first_name,
-            last_name: ctx.profile.last_name,
-            username: ctx.profile.username,
-            tags: ctx.tags,
-          },
-          data: action.data,
-          sent_at: new Date().toISOString(),
-        });
-        break;
-      case 'wait':
-        // One pending follow-up per person: a newer Wait replaces an older one
-        await fastify.prisma.scheduledJob.updateMany({
-          where: { botUserId: ctx.botUserId, kind: 'FLOW_RESUME', status: 'PENDING' },
-          data: { status: 'CANCELED' },
-        });
-        await fastify.prisma.scheduledJob.create({
-          data: {
-            botId: ctx.botId,
-            kind: 'FLOW_RESUME',
-            botUserId: ctx.botUserId,
-            nodeId: action.nodeId,
-            runAt: new Date(Date.now() + action.delayMs),
-          },
-        });
-        break;
-      case 'handoff':
-        if (action.text) {
-          await sendFlowMessage(ctx.token, ctx.chatId, { text: action.text });
+  // A Must-join check feeds its answer back into the flow, which may then continue
+  for (let round = 0; round < 5; round++) {
+    let check: { nodeId: string; channel: string } | null = null;
+    for (const action of result.actions) {
+      switch (action.type) {
+        case 'checkJoin':
+          check = action;
+          break;
+        case 'send':
+          await sendFlowMessage(ctx.token, ctx.chatId, action);
           await fastify.prisma.message.create({
             data: { botId: ctx.botId, botUserId: ctx.botUserId, direction: 'OUT', text: action.text },
           });
+          break;
+        case 'invoice':
+          await sendInvoice(ctx.token, ctx.chatId, action);
+          break;
+        case 'submit':
+          await fastify.prisma.submission.create({
+            data: { botId: ctx.botId, botUserId: ctx.botUserId, formName: action.formName, data: action.data },
+          });
+          break;
+        case 'tag': {
+          const tags = new Set(ctx.tags);
+          action.add.forEach((t) => tags.add(t));
+          action.remove.forEach((t) => tags.delete(t));
+          ctx.tags = [...tags];
+          await fastify.prisma.botUser.update({ where: { id: ctx.botUserId }, data: { tags: ctx.tags } });
+          result.session.vars.tags = ctx.tags.join(',');
+          break;
         }
-        await notifyOwner(
-          owner,
-          `${who()} wants to talk to a person.\nReply from your inbox: ${inboxUrl(ctx.botId)}`,
-        );
-        break;
+        case 'notify':
+          await notifyOwner(owner, `${action.text}\n\nFrom: ${who()}`);
+          break;
+        case 'webhook':
+          await postWebhook(fastify, action.url, {
+            event: 'flow',
+            bot: { id: ctx.botId, name: ctx.botName },
+            user: {
+              telegram_id: ctx.chatId,
+              first_name: ctx.profile.first_name,
+              last_name: ctx.profile.last_name,
+              username: ctx.profile.username,
+              tags: ctx.tags,
+            },
+            data: action.data,
+            sent_at: new Date().toISOString(),
+          });
+          break;
+        case 'wait':
+          // One pending follow-up per person: a newer Wait replaces an older one
+          await fastify.prisma.scheduledJob.updateMany({
+            where: { botUserId: ctx.botUserId, kind: 'FLOW_RESUME', status: 'PENDING' },
+            data: { status: 'CANCELED' },
+          });
+          await fastify.prisma.scheduledJob.create({
+            data: {
+              botId: ctx.botId,
+              kind: 'FLOW_RESUME',
+              botUserId: ctx.botUserId,
+              nodeId: action.nodeId,
+              runAt: new Date(Date.now() + action.delayMs),
+            },
+          });
+          break;
+        case 'handoff':
+          if (action.text) {
+            await sendFlowMessage(ctx.token, ctx.chatId, { text: action.text });
+            await fastify.prisma.message.create({
+              data: { botId: ctx.botId, botUserId: ctx.botUserId, direction: 'OUT', text: action.text },
+            });
+          }
+          await notifyOwner(
+            owner,
+            `${who()} wants to talk to a person.\nReply from your inbox: ${inboxUrl(ctx.botId)}`,
+          );
+          break;
+      }
     }
+    if (!check) break;
+    const member = await isChatMember(ctx.token, check.channel, ctx.chatId);
+    const next = step(flow, result.session, { kind: 'joined', nodeId: check.nodeId, member });
+    if (!next.handled) break;
+    result = next;
   }
 
   const vars = result.session.vars as Prisma.InputJsonObject;
@@ -183,6 +208,16 @@ export async function runFlow(
     update: { nodeId: result.session.nodeId, vars },
   });
   return true;
+}
+
+/** Whether a person is in a channel or group. The bot must be an admin there to see its members. */
+export async function isChatMember(token: string, chat: string, userId: number | string): Promise<boolean> {
+  try {
+    const member = await botApi<{ status: string; is_member?: boolean }>(token, 'getChatMember', { chat_id: chat, user_id: userId });
+    return ['creator', 'administrator', 'member'].includes(member.status) || (member.status === 'restricted' && !!member.is_member);
+  } catch {
+    return false;
+  }
 }
 
 /** POSTs JSON to an owner-configured URL. Failures are logged and never break the conversation. */

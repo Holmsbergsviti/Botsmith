@@ -174,6 +174,19 @@ export const groupsApi = {
     api.put<{ settings: GroupSettings }>(`/bots/${botId}/groups/${chatId}/settings`, settings),
 };
 
+// Giveaways and referrals
+export const growthApi = {
+  giveaways: (botId: string) => api.get<{ giveaways: Giveaway[] }>(`/bots/${botId}/giveaways`),
+  createGiveaway: (
+    botId: string,
+    data: { chatId: string; prize: string; description?: string; winnersCount: number; endsAt: string },
+  ) => api.post<{ giveaway: Giveaway }>(`/bots/${botId}/giveaways`, data),
+  endGiveaway: (botId: string, giveawayId: string) => api.post(`/bots/${botId}/giveaways/${giveawayId}/end`),
+  cancelGiveaway: (botId: string, giveawayId: string) => api.post(`/bots/${botId}/giveaways/${giveawayId}/cancel`),
+  referrals: (botId: string) =>
+    api.get<{ total: number; leaders: { id: string; name: string; username: string | null; invited: number }[] }>(`/bots/${botId}/referrals`),
+};
+
 // Templates
 export const templatesApi = {
   list: () => api.get<{ templates: Template[] }>('/templates'),
@@ -326,6 +339,18 @@ export interface TelegramChat {
 export interface Group extends TelegramChat {
   settings: GroupSettings;
   warnings: { id: string; telegramUserId: string; name: string; count: number }[];
+}
+
+export interface Giveaway {
+  id: string;
+  prize: string;
+  description: string | null;
+  winnersCount: number;
+  endsAt: string;
+  status: 'RUNNING' | 'ENDED' | 'CANCELED';
+  winners: { telegramUserId: string; name: string }[] | null;
+  chat: { title: string };
+  _count: { entries: number };
 }
 
 export interface ChannelPost {

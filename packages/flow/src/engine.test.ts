@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { commandMenu, flowSchema, type Flow } from './schema';
-import { newSession, step, callbackData, paymentPayload, type Session } from './engine';
+import { newSession, step, callbackData, paymentPayload, type Action, type Session } from './engine';
 
 const flow: Flow = flowSchema.parse({
   version: 1,
@@ -222,5 +222,38 @@ describe('flow engine', () => {
   it('rejects flows with dangling links', () => {
     const result = flowSchema.safeParse({ version: 1, nodes: [{ id: 's', type: 'start', trigger: '/start', next: 'nope' }] });
     expect(result.success).toBe(false);
+  });
+});
+
+describe('must-join block', () => {
+  const flow: Flow = {
+    version: 1,
+    nodes: [
+      { id: 's', type: 'start', trigger: '/start', next: 'sub' },
+      { id: 'sub', type: 'subscribe', channel: '@news', text: 'Join @news first', next: 'ok' },
+      { id: 'ok', type: 'message', text: 'Welcome in' },
+    ],
+  };
+
+  it('asks the caller to check, then lets members through', () => {
+    const first = step(flow, newSession(), { kind: 'text', text: '/start' });
+    expect(first.actions).toEqual([{ type: 'checkJoin', nodeId: 'sub', channel: '@news' }]);
+    expect(first.session.nodeId).toBe('sub');
+    const member = step(flow, first.session, { kind: 'joined', nodeId: 'sub', member: true });
+    expect(member.actions).toEqual([{ type: 'send', text: 'Welcome in', imageUrl: undefined, buttons: undefined, keyboard: undefined }]);
+  });
+
+  it('shows a join button to non-members and checks again on "I have joined"', () => {
+    const first = step(flow, newSession(), { kind: 'text', text: '/start' });
+    const not = step(flow, first.session, { kind: 'joined', nodeId: 'sub', member: false });
+    expect(not.session.nodeId).toBe('sub');
+    const send = not.actions[0] as Extract<Action, { type: 'send' }>;
+    expect(send.buttons?.map((b) => b.url ?? b.data)).toEqual(['https://t.me/news', 'j:sub']);
+    const again = step(flow, not.session, { kind: 'callback', data: 'j:sub' });
+    expect(again.actions).toEqual([{ type: 'checkJoin', nodeId: 'sub', channel: '@news' }]);
+  });
+
+  it('ignores a stale check after the person moved on', () => {
+    expect(step(flow, newSession(), { kind: 'joined', nodeId: 'sub', member: true }).handled).toBe(false);
   });
 });

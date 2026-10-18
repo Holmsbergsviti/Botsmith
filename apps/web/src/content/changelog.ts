@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-18',
+    title: 'Giveaways, referrals and "must join" checks',
+    tag: 'New',
+    items: [
+      'Run giveaways in your channel or group: members press Join, and winners are drawn and announced for you',
+      'Every person gets an invite link ({{ref_link}}) and a count of friends they brought ({{referrals}}), with a leaderboard',
+      'New "Must join channel" block lets people continue only after joining your channel',
+      'Approve join requests automatically and send people a private welcome when they ask to join',
+    ],
+  },
+  {
+    date: '2026-10-18',
     title: 'Look after your Telegram groups',
     tag: 'New',
     items: [
