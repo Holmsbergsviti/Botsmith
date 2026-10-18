@@ -1,9 +1,8 @@
 import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { getMe, setWebhook, deleteWebhook } from '../lib/telegram.js';
-import crypto from 'crypto';
-import { PLANS } from '../lib/plans.js';
-import { encryptToken, decryptToken, adminLinkCode } from '../lib/crypto.js';
+import { deleteWebhook } from '../lib/telegram.js';
+import { decryptToken, adminLinkCode } from '../lib/crypto.js';
+import { BotError, activateBot, createBotForUser, pauseBot } from '../lib/botService.js';
 
 const createBotSchema = z.object({
   token: z.string().min(1, 'Bot token is required'),
@@ -57,41 +56,13 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
     }
     const { token, name } = result.data;
 
-    // MVP: 1 bot per user
-    const owner = await fastify.prisma.user.findUnique({ where: { id: request.user.userId }, select: { plan: true } });
-    const plan = owner?.plan ?? 'GUEST';
-    const existingCount = await fastify.prisma.bot.count({
-      where: { userId: request.user.userId },
-    });
-    if (existingCount >= PLANS[plan].bots) {
-      return reply.status(400).send({
-        error: `Your ${PLANS[plan].name} plan allows ${PLANS[plan].bots} bot${PLANS[plan].bots === 1 ? '' : 's'}. Upgrade on your Account page to add more.`,
-      });
-    }
-
-    // Validate token via Telegram
-    let botInfo;
+    let bot;
     try {
-      botInfo = await getMe(token);
+      bot = await createBotForUser(fastify, request.user.userId, token, { name });
     } catch (err) {
-      return reply.status(400).send({ error: 'Invalid bot token. Please check and try again.' });
+      if (err instanceof BotError) return reply.status(err.status).send({ error: err.message });
+      throw err;
     }
-
-    if (!botInfo.is_bot) {
-      return reply.status(400).send({ error: 'Provided token does not belong to a bot.' });
-    }
-
-    const encryptedToken = encryptToken(token);
-
-    const bot = await fastify.prisma.bot.create({
-      data: {
-        userId: request.user.userId,
-        token: encryptedToken,
-        name: name ?? botInfo.first_name,
-        username: botInfo.username,
-        isActive: false,
-      },
-    });
 
     return reply.status(201).send({
       bot: {
@@ -227,26 +198,13 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.status(404).send({ error: 'Bot not found' });
     }
 
-    const apiUrl = process.env.API_URL;
-    if (!apiUrl) {
-      return reply.status(500).send({ error: 'API_URL is not configured' });
-    }
-
-    // Fresh secret on every activation; the webhook rejects calls without it
-    const webhookSecret = crypto.randomBytes(32).toString('hex');
+    let updated;
     try {
-      const rawToken = decryptToken(bot.token);
-      const webhookUrl = `${apiUrl}/webhook/${bot.id}`;
-      await setWebhook(rawToken, webhookUrl, webhookSecret);
+      updated = await activateBot(fastify, bot);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to set webhook';
-      return reply.status(400).send({ error: message });
+      if (err instanceof BotError) return reply.status(err.status).send({ error: err.message });
+      throw err;
     }
-
-    const updated = await fastify.prisma.bot.update({
-      where: { id },
-      data: { isActive: true, webhookSecret },
-    });
 
     return reply.send({ bot: { id: updated.id, isActive: updated.isActive } });
   });
@@ -264,17 +222,7 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.status(404).send({ error: 'Bot not found' });
     }
 
-    try {
-      const rawToken = decryptToken(bot.token);
-      await deleteWebhook(rawToken);
-    } catch (err) {
-      fastify.log.warn({ err }, 'deleteWebhook error (non-fatal)');
-    }
-
-    const updated = await fastify.prisma.bot.update({
-      where: { id },
-      data: { isActive: false },
-    });
+    const updated = await pauseBot(fastify, bot);
 
     return reply.send({ bot: { id: updated.id, isActive: updated.isActive } });
   });

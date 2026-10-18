@@ -15,6 +15,7 @@ import SubmissionsPage from './pages/SubmissionsPage';
 import InboxPage from './pages/InboxPage';
 import AccountPage from './pages/AccountPage';
 import WhatsNewPage from './pages/WhatsNewPage';
+import TelegramEntryPage from './pages/TelegramEntryPage';
 import BroadcastsPage from './pages/BroadcastsPage';
 import TemplatesPage from './pages/TemplatesPage';
 import NotFoundPage from './pages/NotFoundPage';
@@ -138,6 +139,7 @@ export default function App() {
             element={<TemplatesPage />}
           />
           <Route path="/whats-new" element={<WhatsNewPage />} />
+          <Route path="/tg" element={<TelegramEntryPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </ToastProvider>

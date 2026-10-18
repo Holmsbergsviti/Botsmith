@@ -35,9 +35,10 @@ export const authApi = {
   login: (email: string, password: string) =>
     api.post<{ token: string; user: User }>('/auth/login', { email, password }),
   me: () => api.get<{ user: User }>('/auth/me'),
-  changePassword: (currentPassword: string, newPassword: string) =>
-    api.post('/auth/password', { currentPassword, newPassword }),
-  deleteAccount: (password: string) => api.delete('/auth/account', { data: { password } }),
+  telegram: (initData: string) => api.post<{ token: string; user: User }>('/auth/telegram', { initData }),
+  changePassword: (currentPassword: string, newPassword: string, email?: string) =>
+    api.post('/auth/password', { currentPassword: currentPassword || undefined, newPassword, email }),
+  deleteAccount: (confirmation: { password?: string; confirm?: string }) => api.delete('/auth/account', { data: confirmation }),
 };
 
 // Bots
@@ -146,7 +147,11 @@ export type Plan = 'GUEST' | 'RESIDENT' | 'NOBLE';
 
 export interface User {
   id: string;
-  email: string;
+  /** null for accounts made through the Botsmith Telegram bot */
+  email: string | null;
+  telegramName?: string | null;
+  hasPassword?: boolean;
+  viaTelegram?: boolean;
   createdAt: string;
   updatedAt?: string;
   plan?: Plan;

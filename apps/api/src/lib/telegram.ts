@@ -244,3 +244,15 @@ export async function setMenuButtonWebApp(token: string, text: string, url: stri
   const data = (await res.json()) as TelegramResponse<boolean>;
   if (!data.ok) throw new Error(data.description ?? 'Failed to set menu button');
 }
+
+/** Calls any Bot API method; returns Telegram's `result` or throws with its description. */
+export async function botApi<T = unknown>(token: string, method: string, body: Record<string, unknown> = {}): Promise<T> {
+  const res = await fetch(`${BASE}/bot${token}/${method}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = (await res.json()) as TelegramResponse<T>;
+  if (!data.ok) throw new Error(data.description ?? `${method} failed`);
+  return data.result as T;
+}

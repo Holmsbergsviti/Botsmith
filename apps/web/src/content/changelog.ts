@@ -10,6 +10,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-10-18',
+    title: 'Botsmith in Telegram',
+    tag: 'New',
+    items: [
+      'Make bots by chatting with the Botsmith bot: send it a token from @BotFather and your bot goes live',
+      '/mybots: switch bots on or off, see weekly stats, open the builder or inbox',
+      'The builders open inside Telegram as a Mini App, and Telegram signs you in, no password needed',
+      'Alerts about leads, payments and hand-offs arrive in your Botsmith chat',
+      'Flow and Mini App builders now work on phones, with Add, Edit and Test at the bottom',
+    ],
+  },
+  {
     date: '2026-10-15',
     title: 'Edit like you expect: Delete, undo and drag to reorder',
     tag: 'Improved',

@@ -25,6 +25,20 @@ pictures in messages, buttons shown **as a keyboard** (an app-like menu under th
 link buttons that open **inside Telegram** as a Mini App, and command descriptions that fill
 Telegram's "/" menu when you publish.
 
+## Botsmith bot (make bots from Telegram)
+
+Set `BUILDER_BOT_TOKEN` to the token of your own Botsmith bot (create it with @BotFather).
+On start the API points that bot's webhook at `/webhook/builder` and sets its commands and
+menu button. People then:
+
+- send it a bot token to create and switch on a bot,
+- use `/mybots` to switch bots on/off, see stats, and open the builder or inbox,
+- open the dashboard as a Mini App (`/tg`), signed in by Telegram (`POST /api/auth/telegram`
+  verifies the Mini App `initData`); accounts made this way have no email until the person
+  adds one with a password on the Account page.
+
+Owner alerts go through the Botsmith bot for these accounts.
+
 ## Growth and support tools
 
 - **Broadcasts** (`/bots/:id/broadcasts`): message everyone, or only people with a tag. Sent in
@@ -196,6 +210,7 @@ One Netlify site serves both the dashboard and the API (as a Netlify Function, c
    ENCRYPTION_KEY  = <random string, 32+ chars>   # never change it later: it decrypts stored bot tokens
    API_URL         = https://<your-site>.netlify.app
    NODE_ENV        = production
+   BUILDER_BOT_TOKEN = <token of your Botsmith bot from @BotFather>   # optional, turns on the Botsmith bot
    ```
    (Optional: `WEB_URL` if the dashboard is on a different address than the API; Mini App links use it.)
    Generate random values with `openssl rand -hex 32`.

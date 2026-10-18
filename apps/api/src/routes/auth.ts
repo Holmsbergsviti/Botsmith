@@ -2,6 +2,8 @@ import { FastifyPluginAsync } from 'fastify';
 import bcrypt from 'bcrypt';
 import { decryptToken } from '../lib/crypto.js';
 import { deleteWebhook } from '../lib/telegram.js';
+import { verifyInitData } from '../lib/webapp.js';
+import { upsertTelegramUser } from '../lib/telegramAccounts.js';
 import { z } from 'zod';
 import { PLANS, botLimit } from '../lib/plans.js';
 
@@ -16,11 +18,17 @@ const loginSchema = z.object({
 });
 
 const passwordSchema = z.object({
-  currentPassword: z.string().min(1),
+  // Accounts made in Telegram have no password yet, so there's nothing to confirm
+  currentPassword: z.string().optional(),
   newPassword: z.string().min(8, 'New password must be at least 8 characters'),
+  // Telegram accounts add an email together with their first password, to sign in on the website
+  email: z.string().email().optional(),
 });
 
-const deleteSchema = z.object({ password: z.string().min(1) });
+// Password-protected accounts confirm with their password; Telegram-only ones type DELETE
+const deleteSchema = z.object({ password: z.string().optional(), confirm: z.string().optional() });
+
+const telegramSchema = z.object({ initData: z.string().min(1) });
 
 const authRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post('/register', async (request, reply) => {
@@ -52,7 +60,7 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
     const { email, password } = result.data;
 
     const user = await fastify.prisma.user.findUnique({ where: { email } });
-    if (!user) {
+    if (!user?.passwordHash) {
       return reply.status(401).send({ error: 'Invalid email or password' });
     }
 
@@ -70,15 +78,45 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
   }, async (request, reply) => {
     const user = await fastify.prisma.user.findUnique({
       where: { id: request.user.userId },
-      select: { id: true, email: true, plan: true, createdAt: true, updatedAt: true, _count: { select: { bots: true } } },
+      select: {
+        id: true,
+        email: true,
+        plan: true,
+        telegramName: true,
+        telegramId: true,
+        passwordHash: true,
+        createdAt: true,
+        updatedAt: true,
+        _count: { select: { bots: true } },
+      },
     });
     if (!user) {
       return reply.status(404).send({ error: 'User not found' });
     }
-    const { _count, ...rest } = user;
+    const { _count, passwordHash, telegramId, ...rest } = user;
     return reply.send({
-      user: { ...rest, planName: PLANS[user.plan].name, botCount: _count.bots, botLimit: botLimit(user.plan) },
+      user: {
+        ...rest,
+        hasPassword: !!passwordHash,
+        viaTelegram: !!telegramId,
+        planName: PLANS[user.plan].name,
+        botCount: _count.bots,
+        botLimit: botLimit(user.plan),
+      },
     });
+  });
+
+  // Sign in from the Botsmith Mini App: Telegram signs the user's details, no password needed
+  fastify.post('/telegram', async (request, reply) => {
+    const body = telegramSchema.safeParse(request.body);
+    const builderToken = process.env.BUILDER_BOT_TOKEN;
+    if (!body.success || !builderToken) return reply.status(400).send({ error: 'Open Botsmith from Telegram to sign in' });
+    const tgUser = verifyInitData(body.data.initData, builderToken);
+    if (!tgUser) return reply.status(401).send({ error: 'Telegram sign-in expired. Close and reopen the app.' });
+
+    const user = await upsertTelegramUser(fastify, tgUser);
+    const token = fastify.jwt.sign({ userId: user.id, email: user.email });
+    return reply.send({ token, user: { id: user.id, email: user.email, createdAt: user.createdAt } });
   });
 
   fastify.post('/password', { preHandler: [fastify.authenticate] }, async (request, reply) => {
@@ -87,12 +125,23 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.status(400).send({ error: result.error.errors[0]?.message ?? 'Validation error' });
     }
     const user = await fastify.prisma.user.findUnique({ where: { id: request.user.userId } });
-    if (!user || !(await bcrypt.compare(result.data.currentPassword, user.passwordHash))) {
+    if (!user) return reply.status(404).send({ error: 'User not found' });
+    if (user.passwordHash && !(await bcrypt.compare(result.data.currentPassword ?? '', user.passwordHash))) {
       return reply.status(400).send({ error: 'Your current password is not right' });
+    }
+    const email = result.data.email?.toLowerCase();
+    if (!user.email && !email) {
+      return reply.status(400).send({ error: 'Add an email so you can sign in on the website' });
+    }
+    if (email && !user.email && (await fastify.prisma.user.findUnique({ where: { email } }))) {
+      return reply.status(409).send({ error: 'That email already has a Botsmith account' });
     }
     await fastify.prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash: await bcrypt.hash(result.data.newPassword, 12) },
+      data: {
+        passwordHash: await bcrypt.hash(result.data.newPassword, 12),
+        ...(email && !user.email ? { email } : {}),
+      },
     });
     return reply.send({ ok: true });
   });
@@ -102,8 +151,13 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
     const result = deleteSchema.safeParse(request.body);
     if (!result.success) return reply.status(400).send({ error: 'Enter your password to confirm' });
     const user = await fastify.prisma.user.findUnique({ where: { id: request.user.userId }, include: { bots: true } });
-    if (!user || !(await bcrypt.compare(result.data.password, user.passwordHash))) {
-      return reply.status(400).send({ error: 'Your password is not right' });
+    if (!user) return reply.status(404).send({ error: 'User not found' });
+    if (user.passwordHash) {
+      if (!(await bcrypt.compare(result.data.password ?? '', user.passwordHash))) {
+        return reply.status(400).send({ error: 'Your password is not right' });
+      }
+    } else if (result.data.confirm !== 'DELETE') {
+      return reply.status(400).send({ error: 'Type DELETE to confirm' });
     }
     for (const bot of user.bots.filter((b) => b.isActive)) {
       try {

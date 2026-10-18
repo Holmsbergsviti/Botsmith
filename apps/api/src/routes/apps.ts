@@ -83,7 +83,7 @@ const invoiceBody = z.object({ initData: z.string().min(1), productId: z.string(
 export const publicAppRoutes: FastifyPluginAsync = async (fastify) => {
   const load = async (request: FastifyRequest) => {
     const { botId } = request.params as { botId: string };
-    const bot = await fastify.prisma.bot.findUnique({ where: { id: botId } });
+    const bot = await fastify.prisma.bot.findUnique({ where: { id: botId }, include: { user: { select: { telegramId: true } } } });
     if (!bot) return null;
     const app = await loadPublishedApp(fastify, bot.id);
     return app ? { bot, app } : null;
@@ -135,7 +135,14 @@ export const publicAppRoutes: FastifyPluginAsync = async (fastify) => {
     });
     const who = [user.first_name, user.username ? `(@${user.username})` : ''].filter(Boolean).join(' ');
     const summary = block.fields.map((f) => `${f.label}: ${data[f.name] || '-'}`).join('\n');
-    await notifyOwner(decryptToken(found.bot.token), found.bot.adminChatId, `New "${block.formName}" from ${who}\n${summary}`);
+    await notifyOwner(
+      {
+        token: decryptToken(found.bot.token),
+        adminChatId: found.bot.adminChatId,
+        ownerTelegramId: found.bot.user.telegramId,
+        botName: found.bot.name,
+      },
+      `New "${block.formName}" from ${who}\n${summary}`);
     return reply.send({ ok: true });
   });
 

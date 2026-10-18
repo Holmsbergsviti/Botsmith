@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, CreditCard, KeyRound, LogOut, Trash2, UserCircle } from 'lucide-react';
 import { authApi, type Plan } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
@@ -51,7 +51,8 @@ export default function AccountPage() {
 
         <Card icon={<UserCircle className="w-5 h-5" />} title="Details">
           <dl className="grid sm:grid-cols-3 gap-4 text-sm">
-            <Detail label="Email" value={user.email} />
+            <Detail label="Email" value={user.email ?? 'Not set yet'} />
+            {user.telegramName && <Detail label="Telegram" value={user.telegramName} />}
             <Detail label="Member since" value={new Date(user.createdAt).toLocaleDateString()} />
             <Detail
               label="Bots"
@@ -110,8 +111,9 @@ export default function AccountPage() {
           </Card>
         </div>
 
-        <ChangePassword />
+        <ChangePassword hasPassword={!!user.hasPassword} hasEmail={!!user.email} />
         <DeleteAccount
+          hasPassword={!!user.hasPassword}
           onDeleted={() => {
             logout();
             navigate('/');
@@ -143,21 +145,31 @@ function Detail({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ChangePassword() {
+/** Change the password, or (for accounts made in Telegram) add an email and password for the website. */
+function ChangePassword({ hasPassword, hasEmail }: { hasPassword: boolean; hasEmail: boolean }) {
   const { toast } = useToast();
+  const qc = useQueryClient();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
+  const [email, setEmail] = useState('');
   const [saving, setSaving] = useState(false);
+  const needsEmail = !hasEmail;
   return (
-    <Card icon={<KeyRound className="w-5 h-5" />} title="Password">
+    <Card icon={<KeyRound className="w-5 h-5" />} title={hasPassword ? 'Password' : 'Sign in on the website'}>
+      {!hasPassword && (
+        <p className="text-sm text-gray-500 mb-4">
+          You signed up through Telegram. Add an email and password to also sign in on the Botsmith website.
+        </p>
+      )}
       <form
         className="grid sm:grid-cols-[1fr_1fr_auto] gap-3 items-end"
         onSubmit={async (e) => {
           e.preventDefault();
           setSaving(true);
           try {
-            await authApi.changePassword(current, next);
-            toast('Password changed', 'success');
+            await authApi.changePassword(current, next, needsEmail ? email : undefined);
+            toast(hasPassword ? 'Password changed' : 'Saved. You can now sign in on the website too.', 'success');
+            qc.invalidateQueries({ queryKey: ['me'] });
             setCurrent('');
             setNext('');
           } catch (err) {
@@ -167,17 +179,21 @@ function ChangePassword() {
           }
         }}
       >
-        <Input label="Current password" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
-        <Input label="New password" type="password" autoComplete="new-password" placeholder="At least 8 characters" value={next} onChange={(e) => setNext(e.target.value)} />
-        <Button type="submit" loading={saving} disabled={!current || next.length < 8}>
-          Change
+        {hasPassword ? (
+          <Input id="current-password" label="Current password" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+        ) : needsEmail ? (
+          <Input id="account-email" label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        ) : null}
+        <Input id="new-password" label="New password" type="password" autoComplete="new-password" placeholder="At least 8 characters" value={next} onChange={(e) => setNext(e.target.value)} />
+        <Button type="submit" loading={saving} disabled={(hasPassword ? !current : needsEmail && !email) || next.length < 8}>
+          {hasPassword ? 'Change' : 'Save'}
         </Button>
       </form>
     </Card>
   );
 }
 
-function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
+function DeleteAccount({ onDeleted, hasPassword }: { onDeleted: () => void; hasPassword: boolean }) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState('');
@@ -195,7 +211,7 @@ function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
             e.preventDefault();
             setDeleting(true);
             try {
-              await authApi.deleteAccount(password);
+              await authApi.deleteAccount(hasPassword ? { password } : { confirm: password });
               toast('Your account was deleted', 'info');
               onDeleted();
             } catch (err) {
@@ -205,9 +221,13 @@ function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
           }}
         >
           <div className="flex-1">
-            <Input label="Enter your password to confirm" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            {hasPassword ? (
+              <Input label="Enter your password to confirm" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            ) : (
+              <Input label="Type DELETE to confirm" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} />
+            )}
           </div>
-          <Button type="submit" variant="danger" loading={deleting} disabled={!password} className="sm:mb-0.5">
+          <Button type="submit" variant="danger" loading={deleting} disabled={hasPassword ? !password : password !== 'DELETE'} className="sm:mb-0.5">
             Delete everything
           </Button>
         </form>

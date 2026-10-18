@@ -3,7 +3,8 @@ import fp from 'fastify-plugin';
 
 export interface JwtPayload {
   userId: string;
-  email: string;
+  /** Missing for accounts created through the Botsmith Telegram bot */
+  email?: string | null;
 }
 
 declare module '@fastify/jwt' {
