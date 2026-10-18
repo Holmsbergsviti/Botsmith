@@ -1,7 +1,8 @@
 import { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { groupSettingsSchema, readGroupSettings } from '@hob/flow';
+import { activateBot } from '../lib/botService.js';
 
-// Groups the bot moderates and their settings. Mounted under /api/bots/:id
+// Groups the bot moderates (and channels, for join requests) and their settings. Mounted under /api/bots/:id
 
 const groupRoutes: FastifyPluginAsync = async (fastify) => {
   const ownedBot = (request: FastifyRequest) => {
@@ -13,7 +14,7 @@ const groupRoutes: FastifyPluginAsync = async (fastify) => {
     const bot = await ownedBot(request);
     if (!bot) return reply.status(404).send({ error: 'Bot not found' });
     const chats = await fastify.prisma.telegramChat.findMany({
-      where: { botId: bot.id, type: { in: ['group', 'supergroup'] } },
+      where: { botId: bot.id, type: { in: ['group', 'supergroup', 'channel'] } },
       orderBy: { addedAt: 'asc' },
       include: { warnings: { where: { count: { gt: 0 } }, orderBy: { count: 'desc' }, take: 20 } },
     });
@@ -33,6 +34,10 @@ const groupRoutes: FastifyPluginAsync = async (fastify) => {
       data: { settings: body.data },
     });
     if (!result.count) return reply.status(404).send({ error: 'Group not found' });
+    // Older bots were registered without join-request updates; register again to receive them
+    if (body.data.joinRequests.autoApprove || body.data.joinRequests.message) {
+      if (bot.isActive) await activateBot(fastify, bot).catch(() => undefined);
+    }
     return reply.send({ settings: body.data });
   });
 };
