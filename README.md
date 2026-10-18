@@ -82,6 +82,14 @@ Add the bot to a group as an admin (with "Delete messages" and "Ban users") and 
 - **Must join channel** flow block: checks membership with `getChatMember` (the bot must be an admin of the channel) and shows Join / "I've joined" buttons until the person is in.
 - **Join requests**: per group or channel, auto-approve `chat_join_request` updates and/or send the person a private message.
 
+## AI answers
+
+`/bots/:id/ai`: the owner writes about their business and turns AI answers on. Text messages that the flow, commands and keywords don't handle get an answer from Anthropic's Messages API, using only that text and the last few messages of the conversation. Chats handed to a person are never answered by AI.
+
+- `ANTHROPIC_API_KEY` (optional): platform key, limited to `AI_DAILY_LIMIT` answers per bot per day (default 100)
+- Owners can add their own key on the page (stored encrypted, never returned) for unlimited answers
+- `AI_MODEL` (default `claude-haiku-5-5`), `ANTHROPIC_BASE_URL` (for tests)
+
 ## Mini App builder
 
 Each bot can also have a **Mini App** (`/bots/:id/app`): a page that opens inside Telegram,
@@ -231,6 +239,7 @@ One Netlify site serves both the dashboard and the API (as a Netlify Function, c
    API_URL         = https://<your-site>.netlify.app
    NODE_ENV        = production
    BUILDER_BOT_TOKEN = <token of your Botsmith bot from @BotFather>   # optional, turns on the Botsmith bot
+   ANTHROPIC_API_KEY = <your Anthropic API key>   # optional, free daily AI answers for every bot
    ```
    (Optional: `WEB_URL` if the dashboard is on a different address than the API; Mini App links use it.)
    Generate random values with `openssl rand -hex 32`.
