@@ -1,17 +1,10 @@
 import { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Prisma } from '@hob/db';
-import { decryptToken } from '../lib/crypto.js';
-import { sendFlowMessage } from '../lib/telegram.js';
+import { audience, sendBroadcastBatch } from '../lib/broadcasting.js';
 
-// Broadcasts to everyone (or one tag). Mounted under /api/bots/:id
-//
-// Serverless functions stop after a few seconds, so sending happens in small
-// batches: the dashboard calls /send until the broadcast reports DONE. Each batch
-// stays under Telegram's ~30 messages per second limit.
-
-const BATCH = 25;
-const PAUSE_MS = 40;
+// Broadcasts to everyone (or one tag), now or later, once or repeating.
+// Mounted under /api/bots/:id. Sending happens in batches (see lib/broadcasting).
 
 const createBody = z.object({
   text: z.string().trim().min(1).max(4096),
@@ -21,21 +14,16 @@ const createBody = z.object({
     .max(6)
     .optional(),
   tag: z.string().max(32).optional(),
+  // Send later (ISO time); omitted means now
+  sendAt: z.string().datetime().optional(),
+  repeat: z.enum(['DAILY', 'WEEKLY']).optional(),
 });
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const broadcastRoutes: FastifyPluginAsync = async (fastify) => {
   const ownedBot = (request: FastifyRequest) => {
     const { id } = request.params as { id: string };
     return fastify.prisma.bot.findFirst({ where: { id, userId: request.user.userId } });
   };
-
-  const audience = (botId: string, tag?: string | null): Prisma.BotUserWhereInput => ({
-    botId,
-    blocked: false,
-    ...(tag ? { tags: { has: tag } } : {}),
-  });
 
   fastify.get('/broadcasts', { preHandler: [fastify.authenticate] }, async (request, reply) => {
     const bot = await ownedBot(request);
@@ -59,8 +47,14 @@ const broadcastRoutes: FastifyPluginAsync = async (fastify) => {
     const body = createBody.safeParse(request.body);
     if (!body.success) return reply.status(400).send({ error: body.error.issues[0]?.message ?? 'Invalid broadcast' });
 
+    const sendAt = body.data.sendAt ? new Date(body.data.sendAt) : null;
+    const later = !!sendAt && sendAt.getTime() > Date.now() + 30_000;
+    if (body.data.repeat && !later) {
+      return reply.status(400).send({ error: 'Pick when the first message should go out.' });
+    }
+
     const total = await fastify.prisma.botUser.count({ where: audience(bot.id, body.data.tag) });
-    if (!total) return reply.status(400).send({ error: 'Nobody to send to yet.' });
+    if (!total && !later) return reply.status(400).send({ error: 'Nobody to send to yet.' });
 
     const broadcast = await fastify.prisma.broadcast.create({
       data: {
@@ -70,6 +64,7 @@ const broadcastRoutes: FastifyPluginAsync = async (fastify) => {
         buttons: body.data.buttons ?? Prisma.JsonNull,
         tag: body.data.tag || null,
         total,
+        ...(later ? { status: 'SCHEDULED', sendAt, repeat: body.data.repeat ?? null } : {}),
       },
     });
     return reply.status(201).send({ broadcast });
@@ -82,56 +77,23 @@ const broadcastRoutes: FastifyPluginAsync = async (fastify) => {
     const { bid } = request.params as { bid: string };
     const broadcast = await fastify.prisma.broadcast.findFirst({ where: { id: bid, botId: bot.id } });
     if (!broadcast) return reply.status(404).send({ error: 'Broadcast not found' });
-    if (broadcast.status === 'DONE') return reply.send({ broadcast });
-
-    const recipients = await fastify.prisma.botUser.findMany({
-      where: { ...audience(bot.id, broadcast.tag), ...(broadcast.cursor ? { id: { gt: broadcast.cursor } } : {}) },
-      orderBy: { id: 'asc' },
-      take: BATCH,
-      select: { id: true, telegramUserId: true },
-    });
-
-    const token = decryptToken(bot.token);
-    const buttons = (broadcast.buttons as { label: string; url: string }[] | null) ?? [];
-    let sent = 0;
-    let failed = 0;
-    let cursor = broadcast.cursor;
-    const message = {
-      text: broadcast.text,
-      imageUrl: broadcast.imageUrl ?? undefined,
-      buttons: buttons.map((b) => ({ label: b.label, url: b.url })),
-      keyboard: buttons.length ? ('inline' as const) : undefined,
-    };
-    for (const r of recipients) {
-      let result = await sendFlowMessage(token, r.telegramUserId, message);
-      if (!result.ok && result.errorCode === 429 && result.retryAfter && result.retryAfter <= 5) {
-        // Rate limited: wait as told and retry once
-        await sleep(result.retryAfter * 1000);
-        result = await sendFlowMessage(token, r.telegramUserId, message);
-      }
-      if (result.ok) sent++;
-      else {
-        failed++;
-        if (result.errorCode === 403) {
-          await fastify.prisma.botUser.update({ where: { id: r.id }, data: { blocked: true } });
-        }
-      }
-      cursor = r.id;
-      await sleep(PAUSE_MS);
-    }
-
-    const done = recipients.length < BATCH;
-    const updated = await fastify.prisma.broadcast.update({
-      where: { id: broadcast.id },
-      data: {
-        sent: { increment: sent },
-        failed: { increment: failed },
-        cursor,
-        ...(done ? { status: 'DONE' } : {}),
-      },
-    });
+    const updated = await sendBroadcastBatch(fastify, broadcast);
     return reply.send({ broadcast: updated });
+  });
+
+  // Cancel a scheduled or repeating broadcast (or stop one that is sending)
+  fastify.post('/broadcasts/:bid/cancel', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const bot = await ownedBot(request);
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    const { bid } = request.params as { bid: string };
+    const result = await fastify.prisma.broadcast.updateMany({
+      where: { id: bid, botId: bot.id, status: { in: ['SCHEDULED', 'SENDING'] } },
+      data: { status: 'CANCELED' },
+    });
+    if (!result.count) return reply.status(400).send({ error: 'This broadcast already finished.' });
+    return reply.send({ ok: true });
   });
 };
 
 export default broadcastRoutes;
+

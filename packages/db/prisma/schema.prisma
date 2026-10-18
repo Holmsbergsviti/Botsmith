@@ -26,28 +26,29 @@ model User {
 }
 
 model Bot {
-  id             String       @id @default(cuid())
+  id             String         @id @default(cuid())
   userId         String
-  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  token          String       @unique
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token          String         @unique
   name           String
   username       String?
   avatarUrl      String?
-  welcomeMessage String       @default("Welcome! I'm ready to help.")
-  isActive       Boolean      @default(false)
+  welcomeMessage String         @default("Welcome! I'm ready to help.")
+  isActive       Boolean        @default(false)
   // Sent by Telegram in X-Telegram-Bot-Api-Secret-Token on every webhook call
   webhookSecret  String?
   // Owner's own Telegram chat, linked with /admin <code>, for "Notify me" alerts
   adminChatId    String?
   templateId     String?
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
   commands       Command[]
   botUsers       BotUser[]
   messages       Message[]
   flow           Flow?
   app            MiniAppPage?
   broadcasts     Broadcast[]
+  jobs           ScheduledJob[]
   sessions       Session[]
   submissions    Submission[]
   payments       Payment[]
@@ -193,29 +194,74 @@ model MiniAppPage {
 }
 
 model Broadcast {
-  id        String          @id @default(cuid())
-  botId     String
-  bot       Bot             @relation(fields: [botId], references: [id], onDelete: Cascade)
-  text      String
-  imageUrl  String?
+  id         String          @id @default(cuid())
+  botId      String
+  bot        Bot             @relation(fields: [botId], references: [id], onDelete: Cascade)
+  text       String
+  imageUrl   String?
   // [{ label, url }] link buttons under the message
-  buttons   Json?
+  buttons    Json?
   // Only people with this tag; null means everyone
-  tag       String?
-  status    BroadcastStatus @default(SENDING)
-  total     Int             @default(0)
-  sent      Int             @default(0)
-  failed    Int             @default(0)
+  tag        String?
+  status     BroadcastStatus @default(SENDING)
+  total      Int             @default(0)
+  sent       Int             @default(0)
+  failed     Int             @default(0)
   // Recipients are sent in id order; this is the last BotUser id handled
-  cursor    String?
-  createdAt DateTime        @default(now())
+  cursor     String?
+  // Scheduled broadcasts wait until sendAt; repeating ones send a copy each time
+  sendAt     DateTime?
+  repeat     RepeatEvery?
+  // Copies sent by a repeating broadcast point back to it
+  repeatOfId String?
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @default(now()) @updatedAt
 
   @@index([botId, createdAt])
+  @@index([status, sendAt])
 }
 
 enum BroadcastStatus {
+  SCHEDULED
   SENDING
   DONE
+  CANCELED
+}
+
+enum RepeatEvery {
+  DAILY
+  WEEKLY
+}
+
+// Work the scheduler runs later, e.g. continuing a conversation after a Wait block
+model ScheduledJob {
+  id        String    @id @default(cuid())
+  botId     String
+  bot       Bot       @relation(fields: [botId], references: [id], onDelete: Cascade)
+  kind      JobKind
+  runAt     DateTime
+  status    JobStatus @default(PENDING)
+  // FLOW_RESUME: whose conversation, and the Wait block to continue from
+  botUserId String?
+  nodeId    String?
+  attempts  Int       @default(0)
+  lastError String?
+  createdAt DateTime  @default(now())
+
+  @@index([status, runAt])
+  @@index([botUserId, kind, status])
+}
+
+enum JobKind {
+  FLOW_RESUME
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  DONE
+  CANCELED
+  FAILED
 }
 
 // Subscription tier; limits live in apps/api/src/lib/plans.ts

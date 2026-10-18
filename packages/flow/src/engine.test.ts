@@ -198,6 +198,27 @@ describe('flow engine', () => {
     expect(step(f, r.session, { kind: 'text', text: '/start' }).actions).toHaveLength(1);
   });
 
+  it('waits, then continues only if the person is still waiting', () => {
+    const f = flowSchema.parse({
+      version: 1,
+      nodes: [
+        { id: 's', type: 'start', trigger: '/start', next: 'hi' },
+        { id: 'menu', type: 'start', trigger: '/menu', next: 'm' },
+        { id: 'hi', type: 'message', text: 'Welcome!', next: 'w' },
+        { id: 'w', type: 'wait', amount: 1, unit: 'days', next: 'follow' },
+        { id: 'follow', type: 'message', text: 'Still interested?' },
+        { id: 'm', type: 'message', text: 'Menu' },
+      ],
+    });
+    const r = step(f, newSession(), { kind: 'text', text: '/start' });
+    expect(r.actions).toContainEqual({ type: 'wait', nodeId: 'w', delayMs: 86_400_000 });
+    expect(r.session.nodeId).toBe('w');
+    expect(texts(step(f, r.session, { kind: 'resume', nodeId: 'w' }))).toEqual(['Still interested?']);
+    // They moved on with /menu, so the follow-up is skipped
+    const moved = step(f, r.session, { kind: 'text', text: '/menu' }).session;
+    expect(step(f, moved, { kind: 'resume', nodeId: 'w' }).handled).toBe(false);
+  });
+
   it('rejects flows with dangling links', () => {
     const result = flowSchema.safeParse({ version: 1, nodes: [{ id: 's', type: 'start', trigger: '/start', next: 'nope' }] });
     expect(result.success).toBe(false);

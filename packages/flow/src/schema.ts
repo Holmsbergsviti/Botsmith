@@ -138,6 +138,17 @@ export const randomNodeSchema = z.object({
     .max(6),
 });
 
+export const waitUnits = ['minutes', 'hours', 'days'] as const;
+
+// Pauses the conversation, then continues on its own later (follow-ups, reminders)
+export const waitNodeSchema = z.object({
+  ...base,
+  type: z.literal('wait'),
+  amount: z.number().int().min(1).max(365),
+  unit: z.enum(waitUnits),
+  next: id.optional(),
+});
+
 export const endNodeSchema = z.object({
   ...base,
   type: z.literal('end'),
@@ -155,6 +166,7 @@ export const nodeSchema = z.discriminatedUnion('type', [
   webhookNodeSchema,
   humanNodeSchema,
   randomNodeSchema,
+  waitNodeSchema,
   endNodeSchema,
 ]);
 
@@ -194,6 +206,10 @@ export type NodeType = FlowNode['type'];
 export type Flow = z.infer<typeof flowSchema>;
 export type InputType = (typeof inputTypes)[number];
 export type ButtonStyle = (typeof buttonStyles)[number];
+export type WaitUnit = (typeof waitUnits)[number];
+
+const UNIT_MS: Record<WaitUnit, number> = { minutes: 60_000, hours: 3_600_000, days: 86_400_000 };
+export const waitMs = (amount: number, unit: WaitUnit) => amount * UNIT_MS[unit];
 export type ConditionOperator = (typeof conditionOperators)[number];
 
 /** Commands for Telegram's "/" menu (setMyCommands), in flow order. */

@@ -34,6 +34,9 @@ export default function BroadcastsPage() {
   const [buttons, setButtons] = useState<{ label: string; url: string }[]>([]);
   const [tag, setTag] = useState('');
   const [progress, setProgress] = useState<Broadcast | null>(null);
+  const [when, setWhen] = useState<'now' | 'later'>('now');
+  const [sendAt, setSendAt] = useState(() => toLocalInput(new Date(Date.now() + 60 * 60_000)));
+  const [repeat, setRepeat] = useState<'' | 'DAILY' | 'WEEKLY'>('');
 
   const audience = tag ? data?.audiences.tags.find((t) => t.tag === tag)?.count ?? 0 : data?.audiences.everyone ?? 0;
 
@@ -42,7 +45,7 @@ export default function BroadcastsPage() {
     let current = broadcast;
     setProgress(current);
     try {
-      while (current.status !== 'DONE') {
+      while (current.status === 'SENDING') {
         current = (await broadcastsApi.sendBatch(botId!, current.id)).data.broadcast;
         setProgress(current);
       }
@@ -57,15 +60,29 @@ export default function BroadcastsPage() {
     }
   };
 
+  const reset = () => {
+    setText('');
+    setImageUrl('');
+    setButtons([]);
+  };
+
   const send = async () => {
-    if (!confirmSend(audience)) return;
+    const later = when === 'later';
+    if (!later && !confirmSend(audience)) return;
     try {
       const { data: created } = await broadcastsApi.create(botId!, {
         text,
         imageUrl: imageUrl.trim() || undefined,
         buttons: buttons.filter((b) => b.label && b.url),
         tag: tag || undefined,
+        ...(later ? { sendAt: new Date(sendAt).toISOString(), repeat: repeat || undefined } : {}),
       });
+      if (later) {
+        toast(repeat ? 'Scheduled. It will repeat until you cancel it.' : 'Scheduled. It goes out automatically.', 'success');
+        reset();
+        qc.invalidateQueries({ queryKey: ['broadcasts', botId] });
+        return;
+      }
       if (await run(created.broadcast)) {
         setText('');
         setImageUrl('');
@@ -141,6 +158,36 @@ export default function BroadcastsPage() {
               )}
             </div>
 
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium text-hob-charcoal mb-1">When</legend>
+              <div className="flex flex-wrap gap-4 text-sm">
+                <label className="flex items-center gap-2">
+                  <input type="radio" name="when" checked={when === 'now'} onChange={() => setWhen('now')} /> Now
+                </label>
+                <label className="flex items-center gap-2">
+                  <input type="radio" name="when" checked={when === 'later'} onChange={() => setWhen('later')} /> Later
+                </label>
+              </div>
+              {when === 'later' && (
+                <div className="flex flex-wrap gap-3 items-end">
+                  <Input id="send-at" label="Date and time" type="datetime-local" value={sendAt} onChange={(e) => setSendAt(e.target.value)} />
+                  <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
+                    Repeat
+                    <select
+                      id="repeat"
+                      value={repeat}
+                      onChange={(e) => setRepeat(e.target.value as typeof repeat)}
+                      className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white outline-none focus:border-hob-indigo"
+                    >
+                      <option value="">Only once</option>
+                      <option value="DAILY">Every day</option>
+                      <option value="WEEKLY">Every week</option>
+                    </select>
+                  </label>
+                </div>
+              )}
+            </fieldset>
+
             {progress ? (
               <div className="space-y-1">
                 <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
@@ -154,8 +201,9 @@ export default function BroadcastsPage() {
                 </p>
               </div>
             ) : (
-              <Button onClick={send} disabled={!text.trim() || !audience}>
-                <Send className="w-4 h-4" /> Send to {audience} {audience === 1 ? 'person' : 'people'}
+              <Button onClick={send} disabled={!text.trim() || (when === 'now' && !audience) || (when === 'later' && !sendAt)}>
+                <Send className="w-4 h-4" />
+                {when === 'later' ? (repeat ? 'Schedule repeating message' : 'Schedule') : `Send to ${audience} ${audience === 1 ? 'person' : 'people'}`}
               </Button>
             )}
             <p className="text-xs text-gray-400">
@@ -183,7 +231,7 @@ export default function BroadcastsPage() {
         </section>
 
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm">
-          <h2 className="font-serif text-xl font-bold text-hob-indigo px-6 py-4 border-b border-gray-100">Sent broadcasts</h2>
+          <h2 className="font-serif text-xl font-bold text-hob-indigo px-6 py-4 border-b border-gray-100">Your broadcasts</h2>
           {isLoading ? (
             <div className="flex justify-center py-10"><Spinner /></div>
           ) : !data?.broadcasts.length ? (
@@ -191,16 +239,28 @@ export default function BroadcastsPage() {
           ) : (
             <div className="divide-y divide-gray-50">
               {data.broadcasts.map((b) => (
-                <div key={b.id} className="flex items-center gap-4 px-6 py-3 text-sm">
-                  <span className="text-gray-500 w-36 shrink-0">{new Date(b.createdAt).toLocaleString()}</span>
-                  <span className="flex-1 truncate">{b.text}</span>
-                  <span className="text-gray-500 shrink-0">{b.tag ? `#${b.tag}` : 'Everyone'}</span>
-                  <span className="shrink-0 font-medium">
-                    {b.status === 'DONE' ? `${b.sent}/${b.total} delivered` : `paused at ${b.sent + b.failed}/${b.total}`}
+                <div key={b.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-6 py-3 text-sm">
+                  <span className="text-gray-500 w-36 shrink-0">
+                    {new Date(b.status === 'SCHEDULED' && b.sendAt ? b.sendAt : b.createdAt).toLocaleString()}
                   </span>
+                  <span className="flex-1 min-w-0 truncate">{b.text}</span>
+                  <span className="text-gray-500 shrink-0">{b.tag ? `#${b.tag}` : 'Everyone'}</span>
+                  <span className="shrink-0 font-medium">{statusText(b)}</span>
                   {b.status === 'SENDING' && !progress && (
                     <Button size="sm" variant="ghost" onClick={() => void run(b)}>
-                      Continue
+                      Continue now
+                    </Button>
+                  )}
+                  {(b.status === 'SCHEDULED' || b.status === 'SENDING') && !progress && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={async () => {
+                        await broadcastsApi.cancel(botId!, b.id);
+                        qc.invalidateQueries({ queryKey: ['broadcasts', botId] });
+                      }}
+                    >
+                      Cancel
                     </Button>
                   )}
                 </div>
@@ -215,4 +275,23 @@ export default function BroadcastsPage() {
 
 function confirmSend(count: number) {
   return window.confirm(`Send this message to ${count} ${count === 1 ? 'person' : 'people'}? This can't be undone.`);
+}
+
+function statusText(b: Broadcast): string {
+  switch (b.status) {
+    case 'SCHEDULED':
+      return b.repeat ? `repeats ${b.repeat === 'DAILY' ? 'daily' : 'weekly'}` : 'scheduled';
+    case 'SENDING':
+      return `sending ${b.sent + b.failed}/${b.total}`;
+    case 'CANCELED':
+      return 'canceled';
+    default:
+      return `${b.sent}/${b.total} delivered`;
+  }
+}
+
+/** Value for a datetime-local input, in the viewer's own time zone. */
+function toLocalInput(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }

@@ -126,8 +126,18 @@ export const broadcastsApi = {
     api.get<{ broadcasts: Broadcast[]; audiences: { everyone: number; tags: { tag: string; count: number }[] } }>(
       `/bots/${botId}/broadcasts`,
     ),
-  create: (botId: string, data: { text: string; imageUrl?: string; buttons?: { label: string; url: string }[]; tag?: string }) =>
-    api.post<{ broadcast: Broadcast }>(`/bots/${botId}/broadcasts`, data),
+  create: (
+    botId: string,
+    data: {
+      text: string;
+      imageUrl?: string;
+      buttons?: { label: string; url: string }[];
+      tag?: string;
+      sendAt?: string;
+      repeat?: 'DAILY' | 'WEEKLY';
+    },
+  ) => api.post<{ broadcast: Broadcast }>(`/bots/${botId}/broadcasts`, data),
+  cancel: (botId: string, broadcastId: string) => api.post(`/bots/${botId}/broadcasts/${broadcastId}/cancel`),
   sendBatch: (botId: string, broadcastId: string) =>
     api.post<{ broadcast: Broadcast }>(`/bots/${botId}/broadcasts/${broadcastId}/send`),
 };
@@ -268,7 +278,9 @@ export interface Broadcast {
   text: string;
   imageUrl?: string | null;
   tag?: string | null;
-  status: 'SENDING' | 'DONE';
+  status: 'SCHEDULED' | 'SENDING' | 'DONE' | 'CANCELED';
+  sendAt?: string | null;
+  repeat?: 'DAILY' | 'WEEKLY' | null;
   total: number;
   sent: number;
   failed: number;

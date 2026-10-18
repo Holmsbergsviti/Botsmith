@@ -1,0 +1,97 @@
+import type { FastifyInstance } from 'fastify';
+import { decryptToken } from './crypto.js';
+import { loadPublishedFlow, runFlow } from './runtime.js';
+import { sendBroadcastBatch, startDueBroadcasts } from './broadcasting.js';
+
+// Runs work that is due: conversations continuing after a Wait block, scheduled
+// and repeating broadcasts, and broadcasts nobody is sending from the dashboard.
+// Called every minute (Netlify scheduled function, or a timer when self-hosted).
+
+const MAX_ATTEMPTS = 3;
+// A dashboard tab sending a broadcast touches it every few seconds; leave those alone
+const DASHBOARD_GRACE_MS = 30_000;
+
+export async function runDueJobs(fastify: FastifyInstance, budgetMs = 20_000): Promise<{ resumed: number; batches: number }> {
+  const deadline = Date.now() + budgetMs;
+  const now = new Date();
+  let resumed = 0;
+  let batches = 0;
+
+  // 1. Conversations waiting on a Wait block
+  const jobs = await fastify.prisma.scheduledJob.findMany({
+    where: { status: 'PENDING', kind: 'FLOW_RESUME', runAt: { lte: now } },
+    orderBy: { runAt: 'asc' },
+    take: 100,
+  });
+  for (const job of jobs) {
+    if (Date.now() > deadline) break;
+    // Claim the job so a parallel run doesn't do it twice
+    const claimed = await fastify.prisma.scheduledJob.updateMany({
+      where: { id: job.id, status: 'PENDING' },
+      data: { status: 'RUNNING', attempts: { increment: 1 } },
+    });
+    if (!claimed.count) continue;
+    try {
+      await resumeConversation(fastify, job.botId, job.botUserId!, job.nodeId!);
+      await fastify.prisma.scheduledJob.update({ where: { id: job.id }, data: { status: 'DONE' } });
+      resumed++;
+    } catch (err) {
+      fastify.log.error({ err, jobId: job.id }, 'Scheduled job failed');
+      const failedForGood = job.attempts + 1 >= MAX_ATTEMPTS;
+      await fastify.prisma.scheduledJob.update({
+        where: { id: job.id },
+        data: {
+          status: failedForGood ? 'FAILED' : 'PENDING',
+          lastError: err instanceof Error ? err.message.slice(0, 500) : 'Unknown error',
+          // Try again in a few minutes
+          runAt: new Date(Date.now() + 5 * 60_000),
+        },
+      });
+    }
+  }
+
+  // 2. Broadcasts: start scheduled ones, then keep sending batches while time allows
+  await startDueBroadcasts(fastify, now);
+  while (Date.now() < deadline) {
+    const next = await fastify.prisma.broadcast.findFirst({
+      where: { status: 'SENDING', updatedAt: { lt: new Date(Date.now() - DASHBOARD_GRACE_MS) } },
+      orderBy: { updatedAt: 'asc' },
+    });
+    if (!next) break;
+    await sendBroadcastBatch(fastify, next);
+    batches++;
+  }
+
+  return { resumed, batches };
+}
+
+async function resumeConversation(fastify: FastifyInstance, botId: string, botUserId: string, nodeId: string) {
+  const bot = await fastify.prisma.bot.findUnique({ where: { id: botId }, include: { user: { select: { telegramId: true } } } });
+  if (!bot?.isActive) return;
+  const flow = await loadPublishedFlow(fastify, bot.id);
+  const botUser = await fastify.prisma.botUser.findUnique({ where: { id: botUserId } });
+  if (!flow || !botUser || botUser.blocked) return;
+
+  await runFlow(
+    fastify,
+    flow,
+    {
+      botId: bot.id,
+      botName: bot.name,
+      token: decryptToken(bot.token),
+      // Private chats share the person's Telegram id
+      chatId: Number(botUser.telegramUserId),
+      botUserId: botUser.id,
+      adminChatId: bot.adminChatId,
+      ownerTelegramId: bot.user.telegramId,
+      tags: botUser.tags,
+      profile: {
+        first_name: botUser.firstName ?? '',
+        last_name: botUser.lastName ?? '',
+        username: botUser.username ?? '',
+        tags: botUser.tags.join(','),
+      },
+    },
+    { kind: 'resume', nodeId },
+  );
+}

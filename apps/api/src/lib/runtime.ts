@@ -145,6 +145,22 @@ export async function runFlow(
           sent_at: new Date().toISOString(),
         });
         break;
+      case 'wait':
+        // One pending follow-up per person: a newer Wait replaces an older one
+        await fastify.prisma.scheduledJob.updateMany({
+          where: { botUserId: ctx.botUserId, kind: 'FLOW_RESUME', status: 'PENDING' },
+          data: { status: 'CANCELED' },
+        });
+        await fastify.prisma.scheduledJob.create({
+          data: {
+            botId: ctx.botId,
+            kind: 'FLOW_RESUME',
+            botUserId: ctx.botUserId,
+            nodeId: action.nodeId,
+            runAt: new Date(Date.now() + action.delayMs),
+          },
+        });
+        break;
       case 'handoff':
         if (action.text) {
           await sendFlowMessage(ctx.token, ctx.chatId, { text: action.text });

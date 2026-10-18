@@ -50,6 +50,13 @@ Owner alerts go through the Botsmith bot for these accounts.
 - More flow blocks: **Tag person**, **Send to webhook** (public https URLs only), **Random split**,
   and **keyword triggers** on Command blocks for FAQ-style auto-replies.
 
+## Scheduling
+
+A **Wait** block pauses a conversation and continues it later (follow-ups). Broadcasts can be
+scheduled or repeat daily/weekly. A scheduler runs every minute: on Netlify it's the
+`scheduler` scheduled function (see `netlify.toml`); self-hosted, the API runs it on a timer
+(`SCHEDULER_INTERVAL_MS`, default 60000). It also finishes broadcasts whose dashboard tab was closed.
+
 ## Mini App builder
 
 Each bot can also have a **Mini App** (`/bots/:id/app`): a page that opens inside Telegram,

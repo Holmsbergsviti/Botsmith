@@ -11,6 +11,7 @@ import {
   Webhook,
   Headset,
   Shuffle,
+  Hourglass,
   type LucideIcon,
 } from 'lucide-react';
 import type { FlowNode, NodeType } from '@hob/flow';
@@ -35,12 +36,13 @@ export const BLOCKS: Record<NodeType, BlockMeta> = {
   notify: { label: 'Notify me', hint: 'Get a Telegram alert from your bot', icon: Bell, accent: 'bg-orange-100 text-orange-800' },
   webhook: { label: 'Send to webhook', hint: 'Pass answers to Sheets, a CRM, Zapier', icon: Webhook, accent: 'bg-slate-200 text-slate-800' },
   human: { label: 'Talk to a human', hint: 'Pause the bot; you reply from the inbox', icon: Headset, accent: 'bg-teal-100 text-teal-800' },
+  wait: { label: 'Wait', hint: 'Pause, then continue later (follow-ups)', icon: Hourglass, accent: 'bg-lime-100 text-lime-800' },
   random: { label: 'Random split', hint: 'A/B tests and giveaways', icon: Shuffle, accent: 'bg-indigo-100 text-indigo-800' },
   end: { label: 'End', hint: 'Stop the conversation here', icon: Square, accent: 'bg-gray-200 text-gray-700' },
 };
 
 export const PALETTE_GROUPS: { title: string; types: NodeType[] }[] = [
-  { title: 'Conversation', types: ['start', 'message', 'question', 'condition', 'random', 'end'] },
+  { title: 'Conversation', types: ['start', 'message', 'question', 'condition', 'wait', 'random', 'end'] },
   { title: 'Business', types: ['form', 'payment', 'tag', 'human'] },
   { title: 'Integrations', types: ['notify', 'webhook'] },
 ];
@@ -83,6 +85,8 @@ export function createBlock(type: NodeType, position: { x: number; y: number }, 
           { id: newId(), label: 'B', weight: 50 },
         ],
       };
+    case 'wait':
+      return { id, type, position, amount: 1, unit: 'days' };
     case 'end':
       return { id, type, position };
   }
@@ -181,6 +185,8 @@ export function summary(node: FlowNode): string {
       return node.text || 'Hands the chat to you';
     case 'random':
       return node.branches.map((b) => b.label).join(' / ');
+    case 'wait':
+      return `Wait ${node.amount} ${node.amount === 1 ? node.unit.replace(/s$/, '') : node.unit}`;
     case 'end':
       return 'End of conversation';
   }
