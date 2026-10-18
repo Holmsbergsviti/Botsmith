@@ -75,6 +75,13 @@ Add the bot to a group as an admin (with "Delete messages" and "Ban users") and 
 - **Warnings**: breaking a filter gives a warning; at the limit the person is muted for 24 hours or removed
 - **Commands**: `/rules` for everyone; admins reply to a message with `/warn`, `/unwarn`, `/mute`, `/unmute` or `/ban`
 
+## Giveaways, referrals and join requests
+
+- **Giveaways** (`/bots/:id/growth`): posted to a connected channel or group with a Join button (members only). At the end time the scheduler draws random winners, skipping anyone who has left, announces them in the chat, messages them and alerts the owner. Owners can also draw early or cancel.
+- **Referrals**: `/start r<telegram id>` records who invited a new person. Flows can use `{{ref_link}}` and `{{referrals}}`, and "Check an answer" on `referrals` to reward people. The Growth page shows a leaderboard.
+- **Must join channel** flow block: checks membership with `getChatMember` (the bot must be an admin of the channel) and shows Join / "I've joined" buttons until the person is in.
+- **Join requests**: per group or channel, auto-approve `chat_join_request` updates and/or send the person a private message.
+
 ## Mini App builder
 
 Each bot can also have a **Mini App** (`/bots/:id/app`): a page that opens inside Telegram,
