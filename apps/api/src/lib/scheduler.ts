@@ -3,6 +3,7 @@ import { decryptToken } from './crypto.js';
 import { loadPublishedFlow, runFlow } from './runtime.js';
 import { sendBroadcastBatch, startDueBroadcasts } from './broadcasting.js';
 import { publishDuePosts } from './channels.js';
+import { captchaTimeout } from './groups.js';
 
 // Runs work that is due: conversations continuing after a Wait block, scheduled
 // channel posts, scheduled and repeating broadcasts, and broadcasts nobody is
@@ -19,9 +20,9 @@ export async function runDueJobs(fastify: FastifyInstance, budgetMs = 20_000): P
   let resumed = 0;
   let batches = 0;
 
-  // 1. Conversations waiting on a Wait block
+  // 1. Due jobs: conversations waiting on a Wait block, group captchas that timed out
   const jobs = await fastify.prisma.scheduledJob.findMany({
-    where: { status: 'PENDING', kind: 'FLOW_RESUME', runAt: { lte: now } },
+    where: { status: 'PENDING', runAt: { lte: now } },
     orderBy: { runAt: 'asc' },
     take: 100,
   });
@@ -34,7 +35,12 @@ export async function runDueJobs(fastify: FastifyInstance, budgetMs = 20_000): P
     });
     if (!claimed.count) continue;
     try {
-      await resumeConversation(fastify, job.botId, job.botUserId!, job.nodeId!);
+      if (job.kind === 'CAPTCHA_TIMEOUT') {
+        const bot = await fastify.prisma.bot.findUnique({ where: { id: job.botId } });
+        if (bot) await captchaTimeout(fastify, bot.id, decryptToken(bot.token), job.payload as { chatId: string; userId: number; messageId: number });
+      } else {
+        await resumeConversation(fastify, job.botId, job.botUserId!, job.nodeId!);
+      }
       await fastify.prisma.scheduledJob.update({ where: { id: job.id }, data: { status: 'DONE' } });
       resumed++;
     } catch (err) {
