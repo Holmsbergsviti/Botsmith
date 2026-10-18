@@ -187,6 +187,23 @@ export const growthApi = {
     api.get<{ total: number; leaders: { id: string; name: string; username: string | null; invited: number }[] }>(`/bots/${botId}/referrals`),
 };
 
+// AI answers
+export interface AiSettings {
+  enabled: boolean;
+  instructions: string;
+  hasOwnKey: boolean;
+  platformKey: boolean;
+  dailyLimit: number;
+  usedToday: number;
+}
+export const aiApi = {
+  get: (botId: string) => api.get<{ ai: AiSettings }>(`/bots/${botId}/ai`),
+  save: (botId: string, data: { enabled: boolean; instructions: string; apiKey?: string | null }) =>
+    api.put<{ ai: AiSettings }>(`/bots/${botId}/ai`, data),
+  tryIt: (botId: string, question: string, instructions: string) =>
+    api.post<{ answer: string }>(`/bots/${botId}/ai/try`, { question, instructions }),
+};
+
 // Templates
 export const templatesApi = {
   list: () => api.get<{ templates: Template[] }>('/templates'),

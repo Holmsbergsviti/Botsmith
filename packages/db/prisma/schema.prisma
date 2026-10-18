@@ -40,6 +40,11 @@ model Bot {
   // Owner's own Telegram chat, linked with /admin <code>, for "Notify me" alerts
   adminChatId    String?
   templateId     String?
+  // AI answers: reply to messages the flow doesn't handle, using what the owner wrote about their business
+  aiEnabled      Boolean        @default(false)
+  aiInstructions String         @default("")
+  // Owner's own Anthropic API key (encrypted); without one the platform key and daily limit apply
+  aiApiKey       String?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
   commands       Command[]
@@ -107,6 +112,8 @@ model Message {
   text       String
   // OUT messages typed by a person in the inbox rather than sent by the flow
   byOperator Boolean   @default(false)
+  // OUT messages written by AI answers
+  ai         Boolean   @default(false)
   createdAt  DateTime  @default(now())
 
   @@index([botId, botUserId, createdAt])

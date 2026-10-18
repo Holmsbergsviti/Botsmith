@@ -10,6 +10,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-10-19',
+    title: 'AI answers',
+    tag: 'New',
+    items: [
+      "Write a few lines about your business and your bot answers questions your flow doesn't cover",
+      "It sticks to what you wrote and says when it doesn't know, instead of guessing",
+      'Try it on the page before turning it on',
+      'Free daily answers included, or add your own Anthropic API key for unlimited answers',
+    ],
+  },
+  {
     date: '2026-10-18',
     title: 'Giveaways, referrals and "must join" checks',
     tag: 'New',

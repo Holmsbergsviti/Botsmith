@@ -1,12 +1,13 @@
 import crypto from 'crypto';
 import { FastifyPluginAsync } from 'fastify';
 import type { FlowEvent } from '@hob/flow';
-import { sendMessage, answerCallbackQuery, answerPreCheckoutQuery } from '../lib/telegram.js';
+import { sendMessage, answerCallbackQuery, answerPreCheckoutQuery, botApi } from '../lib/telegram.js';
 import { decryptToken } from '../lib/crypto.js';
 import { loadPublishedFlow, notifyOwner, referralVars, runFlow } from '../lib/runtime.js';
 import { adminLinkCode } from '../lib/crypto.js';
 import { loadPublishedApp } from '../lib/app.js';
 import { recordVote } from '../lib/channels.js';
+import { aiAnswer } from '../lib/ai.js';
 import { joinGiveaway } from '../lib/giveaways.js';
 import { handleGroupMessage, handleJoinRequest, passCaptcha, type GroupMessage } from '../lib/groups.js';
 
@@ -294,6 +295,17 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
                 text: outText,
               },
             });
+          } else if (bot.aiEnabled && text.trim() && !text.startsWith('/')) {
+            // Nothing else matched: answer with AI from what the owner wrote about their business
+            await botApi(rawToken, 'sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => undefined);
+            const answer = await aiAnswer(fastify, bot, text, botUser.id);
+            if (answer.ok) {
+              // Plain text: AI output can contain characters Markdown would choke on
+              await botApi(rawToken, 'sendMessage', { chat_id: chatId, text: answer.text });
+              await fastify.prisma.message.create({
+                data: { botId: bot.id, botUserId: botUser.id, direction: 'OUT', text: answer.text, ai: true },
+              });
+            }
           }
         }
 
