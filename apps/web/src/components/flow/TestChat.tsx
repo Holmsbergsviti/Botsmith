@@ -62,6 +62,10 @@ export default function TestChat({ flow, onActiveChange }: Props) {
       window.open(b.url, '_blank', 'noopener');
       return;
     }
+    if (b.data?.startsWith('resume:')) {
+      dispatch({ kind: 'resume', nodeId: b.data.slice(7) }, '⏩ Skipped the wait');
+      return;
+    }
     if (b.data?.startsWith('p:')) {
       dispatch({ kind: 'payment', payload: b.data }, `💳 ${b.label}`);
       return;
@@ -191,10 +195,25 @@ function render(action: Action, setKeyboard: (k: OutButton[]) => void): Bubble[]
       return [{ from: 'system', text: `🔔 You'd get an alert: "${action.text}"` }];
     case 'webhook':
       return [{ from: 'system', text: `🔗 Would send ${JSON.stringify(action.data)} to ${new URL(action.url).host}` }];
+    case 'wait':
+      return [
+        {
+          from: 'bot',
+          text: `⏳ The bot waits ${formatDelay(action.delayMs)} here.`,
+          buttons: [{ label: 'Skip the wait (test only)', data: `resume:${action.nodeId}` }],
+          inline: true,
+        },
+      ];
     case 'handoff':
       return [
         ...(action.text ? [{ from: 'bot' as const, text: action.text, inline: true }] : []),
         { from: 'system', text: '🧑‍💼 Handed to you. The bot stays quiet until you reply from the inbox or they send a command.' },
       ];
   }
+}
+
+function formatDelay(ms: number): string {
+  const minutes = Math.round(ms / 60_000);
+  const [n, unit] = minutes >= 1440 ? [Math.round(minutes / 1440), 'day'] : minutes >= 60 ? [Math.round(minutes / 60), 'hour'] : [minutes, 'minute'];
+  return `${n} ${unit}${n === 1 ? '' : 's'}`;
 }

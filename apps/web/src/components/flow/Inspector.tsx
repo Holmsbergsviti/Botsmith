@@ -1,6 +1,6 @@
 import React from 'react';
 import { Plus, Trash2, Link2 } from 'lucide-react';
-import { conditionOperators, inputTypes, type FlowNode } from '@hob/flow';
+import { conditionOperators, inputTypes, waitUnits, type FlowNode } from '@hob/flow';
 import Input from '../ui/Input';
 import Textarea from '../ui/Textarea';
 import Button from '../ui/Button';
@@ -381,6 +381,31 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
             </Button>
           )}
         </div>
+      )}
+
+      {block.type === 'wait' && (
+        <>
+          <div className="flex gap-2 items-end">
+            <Input
+              label="Wait for"
+              type="number"
+              min={1}
+              max={365}
+              value={block.amount}
+              onChange={(e) => onChange({ ...block, amount: Math.min(365, Math.max(1, Math.floor(Number(e.target.value) || 1))) })}
+            />
+            <select className={selectClass} value={block.unit} onChange={(e) => onChange({ ...block, unit: e.target.value as typeof block.unit })}>
+              {waitUnits.map((u) => (
+                <option key={u} value={u}>{u}</option>
+              ))}
+            </select>
+          </div>
+          <p className="text-xs text-gray-500">
+            The bot goes quiet, then continues from here on its own, e.g. "Still interested?" a day later. If the person
+            sends a command before then, the follow-up is skipped.
+          </p>
+          <GoTo label="Then go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+        </>
       )}
 
       {block.type === 'payment' && (

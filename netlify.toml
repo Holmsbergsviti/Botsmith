@@ -19,6 +19,10 @@
     "packages/db/prisma/schema.prisma",
   ]
 
+# Every minute: follow-ups after Wait blocks, scheduled and repeating broadcasts
+[functions."scheduler"]
+  schedule = "* * * * *"
+
 # API and Telegram webhooks go to the function; same origin, so no CORS or VITE_API_URL needed
 [[redirects]]
   from = "/api/*"

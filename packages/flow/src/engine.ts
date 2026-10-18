@@ -1,4 +1,4 @@
-import type { Flow, FlowNode, InputType } from './schema';
+import { waitMs, type Flow, type FlowNode, type InputType } from './schema';
 
 // The engine is pure: given a flow, a user's session and one incoming event it
 // returns what to send and the next session. All Telegram and database I/O
@@ -13,7 +13,9 @@ export interface Session {
 export type FlowEvent =
   | { kind: 'text'; text: string }
   | { kind: 'callback'; data: string }
-  | { kind: 'payment'; payload: string };
+  | { kind: 'payment'; payload: string }
+  /** Time is up for a Wait block the person is parked on */
+  | { kind: 'resume'; nodeId: string };
 
 export interface OutButton {
   label: string;
@@ -39,7 +41,9 @@ export type Action =
   | { type: 'notify'; text: string }
   | { type: 'webhook'; url: string; data: Record<string, string> }
   /** The conversation is handed to a person; the bot stays quiet until a command or "resume" */
-  | { type: 'handoff'; text?: string };
+  | { type: 'handoff'; text?: string }
+  /** Continue from the Wait block `nodeId` after `delayMs` (the caller schedules a resume event) */
+  | { type: 'wait'; nodeId: string; delayMs: number };
 
 export interface StepOptions {
   /** Random number in [0, 1) for Random split blocks; injectable for tests */
@@ -124,6 +128,13 @@ export function step(flow: Flow, session: Session, event: FlowEvent, options: St
     if (!button) return unhandled;
     vars.last_choice = button.label;
     return run(button.next);
+  }
+
+  if (event.kind === 'resume') {
+    // Only continue if the person is still waiting here (a command may have moved them on)
+    const node = nodes.get(event.nodeId);
+    if (node?.type !== 'wait' || session.nodeId !== node.id) return unhandled;
+    return run(node.next);
   }
 
   // Successful payment
@@ -232,6 +243,10 @@ function advance(
         id = branch.next;
         break;
       }
+
+      case 'wait':
+        actions.push({ type: 'wait', nodeId: node.id, delayMs: waitMs(node.amount, node.unit) });
+        return node.id;
 
       case 'end':
         return null;

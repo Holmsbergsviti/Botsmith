@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-18',
+    title: 'Follow-ups and scheduled broadcasts',
+    tag: 'New',
+    items: [
+      'New Wait block: pause a conversation and continue later, e.g. "Still interested?" a day after someone joins',
+      'Schedule a broadcast for a later date and time',
+      'Repeating broadcasts: send every day or every week until you cancel',
+      'Broadcasts keep sending even if you close the page',
+    ],
+  },
+  {
+    date: '2026-10-18',
     title: 'Botsmith in Telegram',
     tag: 'New',
     items: [
