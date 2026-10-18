@@ -47,6 +47,18 @@ Telegram-signed `initData`. Goal bars and leaderboards count Stars paid inside t
 The flow format and the conversation engine live in `packages/flow` (`@hob/flow`), a pure
 module shared by the API and the editor (`pnpm --filter @hob/flow test`).
 
+## Security
+
+- Bot tokens are encrypted at rest with `ENCRYPTION_KEY` (`apps/api/src/lib/crypto.ts`).
+- Each activated bot registers a random webhook secret; `/webhook/:botId` rejects calls without it.
+- Mini App form posts and purchases are accepted only with Telegram-signed `initData`.
+- *Send to webhook* blocks only call public https URLs.
+
+## Tech stack
+
+TypeScript · Fastify · React + Vite + Tailwind · Prisma + PostgreSQL (Supabase) · Turborepo + pnpm ·
+Netlify Functions
+
 ---
 
 ## Prerequisites
@@ -62,8 +74,8 @@ module shared by the API and the editor (`pnpm --filter @hob/flow test`).
 
 ```bash
 # 1. Clone the repo
-git clone https://github.com/Holmsbergsviti/HouseOfBots.git
-cd HouseOfBots
+git clone https://github.com/Holmsbergsviti/Botsmither.git
+cd Botsmither
 
 # 2. Configure environment
 cp .env.example .env
