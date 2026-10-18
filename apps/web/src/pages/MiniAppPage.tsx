@@ -3,39 +3,9 @@ import { useParams } from 'react-router-dom';
 import type { AppStats, MiniApp } from '@hob/flow';
 import { publicAppApi } from '../lib/api';
 import AppRenderer, { type AppHandlers } from '../components/miniapp/AppRenderer';
+import { loadTelegramSdk as loadSdk, type TelegramWebApp } from '../lib/telegramSdk';
 
 // The page Telegram opens as the bot's Mini App: /app/:botId
-
-interface TelegramWebApp {
-  initData: string;
-  ready: () => void;
-  expand: () => void;
-  close: () => void;
-  openLink: (url: string) => void;
-  openTelegramLink: (url: string) => void;
-  openInvoice: (url: string, callback: (status: 'paid' | 'cancelled' | 'failed' | 'pending') => void) => void;
-  showAlert: (message: string) => void;
-  setHeaderColor?: (color: string) => void;
-}
-
-declare global {
-  interface Window {
-    Telegram?: { WebApp: TelegramWebApp };
-  }
-}
-
-const SDK_URL = 'https://telegram.org/js/telegram-web-app.js';
-
-function loadSdk(): Promise<TelegramWebApp | null> {
-  if (window.Telegram?.WebApp) return Promise.resolve(window.Telegram.WebApp);
-  return new Promise((resolve) => {
-    const script = document.createElement('script');
-    script.src = SDK_URL;
-    script.onload = () => resolve(window.Telegram?.WebApp ?? null);
-    script.onerror = () => resolve(null);
-    document.head.appendChild(script);
-  });
-}
 
 const errorText = (err: unknown) =>
   (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Something went wrong. Try again.';

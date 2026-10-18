@@ -43,7 +43,7 @@ export default function DashboardPage() {
         <div className="flex items-center justify-between mb-10">
           <div>
             <h1 className="font-serif text-3xl font-bold text-hob-indigo">
-              Welcome back, {user?.email.split('@')[0]} 👋
+              Welcome back, {user?.telegramName?.split(' ')[0] ?? user?.email?.split('@')[0] ?? 'there'} 👋
             </h1>
             <p className="text-gray-500 mt-1">Manage your bots and track performance.</p>
           </div>

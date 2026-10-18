@@ -30,6 +30,8 @@ import {
   Copy,
   Trash2,
   Wand2,
+  Plus,
+  X,
 } from 'lucide-react';
 import { flowSchema, type Flow, type FlowNode, type NodeType } from '@hob/flow';
 import { botsApi, flowsApi } from '../lib/api';
@@ -90,6 +92,8 @@ function FlowEditor() {
   const [panel, setPanel] = useState<'edit' | 'test'>('edit');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
+  // On narrow screens the palette and side panel open as bottom sheets
+  const [mobileSheet, setMobileSheet] = useState<'add' | 'panel' | null>(null);
   // Bumped to restart the test chat when the whole flow is replaced
   const [chatKey, setChatKey] = useState(0);
   // Copied blocks for Ctrl/Cmd+V
@@ -106,12 +110,13 @@ function FlowEditor() {
       history.reset(layout(structuredClone(template.nodes)));
       setDirty(true);
       setPanel('test');
+      setTimeout(() => fitView({ maxZoom: 1, duration: 300 }), 100);
       setSearchParams({}, { replace: true });
       toast(`"${template.name}" loaded. Try it in the test chat, then Publish.`, 'info');
     } else {
       history.reset(layout(remote.draft.nodes));
     }
-  }, [remote, blocks, searchParams, setSearchParams, toast, history]);
+  }, [remote, blocks, searchParams, setSearchParams, toast, history, fitView]);
 
   const { update: updateHistory } = history;
   const update = useCallback(
@@ -229,6 +234,7 @@ function FlowEditor() {
     update((prev) => [...prev, block]);
     selectOnly([block.id]);
     setPanel('edit');
+    setMobileSheet((sheet) => (sheet === 'add' ? null : sheet));
   };
 
   // Drag a block from the palette and drop it where you want it
@@ -381,56 +387,8 @@ function FlowEditor() {
     );
   }
 
-  return (
-    <div className="h-screen flex flex-col bg-hob-cream">
-      {/* Toolbar */}
-      <header className="flex items-center gap-3 px-4 py-2.5 bg-white border-b border-gray-200">
-        <HomeLogo />
-        <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-hob-indigo">
-          <ChevronLeft className="w-4 h-4" /> {bot?.name ?? 'Bot'}
-        </Link>
-        <span className="text-gray-300">/</span>
-        <h1 className="font-serif font-bold text-hob-indigo">Flow builder</h1>
-        <span className="text-xs text-gray-400 ml-2">
-          {dirty ? 'Unsaved changes' : remote?.publishedAt ? `Published ${new Date(remote.publishedAt).toLocaleString()}` : 'Not published yet'}
-        </span>
-        <div className="ml-auto flex items-center gap-2">
-          {problem && (
-            <span className="hidden md:inline-flex items-center gap-1 text-xs text-red-600 max-w-xs truncate" title={problem.message}>
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {problem.message}
-            </span>
-          )}
-          <div className="flex items-center">
-            <IconButton title={`Undo (${MOD}+Z)`} disabled={!history.canUndo} onClick={() => { history.undo(); setDirty(true); }}>
-              <Undo2 className="w-4 h-4" />
-            </IconButton>
-            <IconButton title={`Redo (${MOD}+Shift+Z)`} disabled={!history.canRedo} onClick={() => { history.redo(); setDirty(true); }}>
-              <Redo2 className="w-4 h-4" />
-            </IconButton>
-            <IconButton title="Tidy up: arrange all blocks neatly" onClick={tidyUp}>
-              <Wand2 className="w-4 h-4" />
-            </IconButton>
-          </div>
-          <Button variant="ghost" size="sm" onClick={() => setShowTemplates(true)}>
-            <LayoutTemplate className="w-4 h-4" /> Templates
-          </Button>
-          <Link to={`/bots/${botId}/submissions`}>
-            <Button variant="ghost" size="sm">
-              <ClipboardList className="w-4 h-4" /> Submissions
-            </Button>
-          </Link>
-          <Button variant="ghost" size="sm" onClick={() => void save()} loading={saving} disabled={!dirty || !!problem}>
-            <Save className="w-4 h-4" /> Save
-          </Button>
-          <Button size="sm" onClick={publish} loading={publishing} disabled={!!problem}>
-            <Rocket className="w-4 h-4" /> Publish
-          </Button>
-        </div>
-      </header>
-
-      <div className="flex-1 flex min-h-0">
-        {/* Palette */}
-        <aside className="w-52 shrink-0 bg-white border-r border-gray-200 p-3 space-y-1.5 overflow-y-auto">
+  const paletteContent = (
+    <>
           {PALETTE_GROUPS.map((group) => (
             <div key={group.title} className="space-y-1 pb-2">
               <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 px-1 pt-1">{group.title}</p>
@@ -468,6 +426,107 @@ function FlowEditor() {
               <Kbd>{MOD}+C</Kbd>/<Kbd>{MOD}+V</Kbd> copy/paste · <Kbd>Shift</Kbd>+drag to select many
             </p>
           </div>
+    </>
+  );
+
+  const panelContent = (
+    <>
+          <div className="grid grid-cols-2 gap-1 m-3 p-1 bg-gray-100 rounded-xl text-sm font-medium">
+            <button
+              onClick={() => setPanel('edit')}
+              className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg ${panel === 'edit' ? 'bg-white shadow-sm text-hob-indigo' : 'text-gray-500'}`}
+            >
+              <Pencil className="w-3.5 h-3.5" /> Edit
+            </button>
+            <button
+              onClick={() => setPanel('test')}
+              className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg ${panel === 'test' ? 'bg-white shadow-sm text-hob-indigo' : 'text-gray-500'}`}
+            >
+              <MessageCircle className="w-3.5 h-3.5" /> Test chat
+            </button>
+          </div>
+          <div className="flex-1 min-h-0 overflow-y-auto p-4 pt-1">
+            {panel === 'test' ? (
+              <TestChat key={chatKey} flow={validFlow} onActiveChange={setActiveId} />
+            ) : selected ? (
+              <Inspector
+                key={selected.id}
+                block={selected}
+                blocks={blocks}
+                onChange={(next) => update((prev) => prev.map((b) => (b.id === next.id ? next : b)), { coalesce: `edit:${next.id}` })}
+                onDelete={deleteSelection}
+              />
+            ) : selectedIds.size > 1 ? (
+              <div className="text-sm text-gray-600 space-y-3">
+                <h2 className="font-serif text-lg font-bold text-hob-indigo">{selectedIds.size} blocks selected</h2>
+                <p className="text-xs text-gray-500">Drag any of them to move them together.</p>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="ghost" onClick={() => pasteBlocks((blocks ?? []).filter((b) => selectedIds.has(b.id)))}>
+                    <Copy className="w-3.5 h-3.5" /> Duplicate
+                  </Button>
+                  <Button size="sm" variant="danger" onClick={deleteSelection}>
+                    <Trash2 className="w-3.5 h-3.5" /> Delete
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <HowItWorks onTemplates={() => setShowTemplates(true)} onTest={() => setPanel('test')} />
+            )}
+          </div>
+    </>
+  );
+
+  return (
+    <div className="h-screen flex flex-col bg-hob-cream">
+      {/* Toolbar */}
+      <header className="flex items-center gap-3 px-4 py-2.5 bg-white border-b border-gray-200">
+        <HomeLogo />
+        <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-hob-indigo">
+          <ChevronLeft className="w-4 h-4" /> {bot?.name ?? 'Bot'}
+        </Link>
+        <span className="hidden sm:inline text-gray-300">/</span>
+        <h1 className="hidden sm:block font-serif font-bold text-hob-indigo">Flow builder</h1>
+        <span className="hidden md:inline text-xs text-gray-400 ml-2">
+          {dirty ? 'Unsaved changes' : remote?.publishedAt ? `Published ${new Date(remote.publishedAt).toLocaleString()}` : 'Not published yet'}
+        </span>
+        <div className="ml-auto flex items-center gap-2">
+          {problem && (
+            <span className="hidden md:inline-flex items-center gap-1 text-xs text-red-600 max-w-xs truncate" title={problem.message}>
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {problem.message}
+            </span>
+          )}
+          <div className="flex items-center">
+            <IconButton title={`Undo (${MOD}+Z)`} disabled={!history.canUndo} onClick={() => { history.undo(); setDirty(true); }}>
+              <Undo2 className="w-4 h-4" />
+            </IconButton>
+            <IconButton title={`Redo (${MOD}+Shift+Z)`} disabled={!history.canRedo} onClick={() => { history.redo(); setDirty(true); }}>
+              <Redo2 className="w-4 h-4" />
+            </IconButton>
+            <IconButton title="Tidy up: arrange all blocks neatly" onClick={tidyUp}>
+              <Wand2 className="w-4 h-4" />
+            </IconButton>
+          </div>
+          <Button variant="ghost" size="sm" onClick={() => setShowTemplates(true)}>
+            <LayoutTemplate className="w-4 h-4" /> <span className="hidden xl:inline">Templates</span>
+          </Button>
+          <Link to={`/bots/${botId}/submissions`} className="hidden md:block">
+            <Button variant="ghost" size="sm">
+              <ClipboardList className="w-4 h-4" /> <span className="hidden xl:inline">Submissions</span>
+            </Button>
+          </Link>
+          <Button variant="ghost" size="sm" onClick={() => void save()} loading={saving} disabled={!dirty || !!problem}>
+            <Save className="w-4 h-4" /> <span className="hidden sm:inline">Save</span>
+          </Button>
+          <Button size="sm" onClick={publish} loading={publishing} disabled={!!problem}>
+            <Rocket className="w-4 h-4" /> <span className="hidden sm:inline">Publish</span>
+          </Button>
+        </div>
+      </header>
+
+      <div className="flex-1 flex min-h-0 pb-14 lg:pb-0">
+        {/* Palette */}
+        <aside className="hidden lg:block w-52 shrink-0 bg-white border-r border-gray-200 p-3 space-y-1.5 overflow-y-auto">
+          {paletteContent}
         </aside>
 
         {/* Canvas */}
@@ -520,51 +579,50 @@ function FlowEditor() {
         </div>
 
         {/* Right panel: edit the selected block, or try the bot */}
-        <aside className="w-80 shrink-0 bg-white border-l border-gray-200 flex flex-col min-h-0">
-          <div className="grid grid-cols-2 gap-1 m-3 p-1 bg-gray-100 rounded-xl text-sm font-medium">
-            <button
-              onClick={() => setPanel('edit')}
-              className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg ${panel === 'edit' ? 'bg-white shadow-sm text-hob-indigo' : 'text-gray-500'}`}
-            >
-              <Pencil className="w-3.5 h-3.5" /> Edit
-            </button>
-            <button
-              onClick={() => setPanel('test')}
-              className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg ${panel === 'test' ? 'bg-white shadow-sm text-hob-indigo' : 'text-gray-500'}`}
-            >
-              <MessageCircle className="w-3.5 h-3.5" /> Test chat
-            </button>
-          </div>
-          <div className="flex-1 min-h-0 overflow-y-auto p-4 pt-1">
-            {panel === 'test' ? (
-              <TestChat key={chatKey} flow={validFlow} onActiveChange={setActiveId} />
-            ) : selected ? (
-              <Inspector
-                key={selected.id}
-                block={selected}
-                blocks={blocks}
-                onChange={(next) => update((prev) => prev.map((b) => (b.id === next.id ? next : b)), { coalesce: `edit:${next.id}` })}
-                onDelete={deleteSelection}
-              />
-            ) : selectedIds.size > 1 ? (
-              <div className="text-sm text-gray-600 space-y-3">
-                <h2 className="font-serif text-lg font-bold text-hob-indigo">{selectedIds.size} blocks selected</h2>
-                <p className="text-xs text-gray-500">Drag any of them to move them together.</p>
-                <div className="flex gap-2">
-                  <Button size="sm" variant="ghost" onClick={() => pasteBlocks((blocks ?? []).filter((b) => selectedIds.has(b.id)))}>
-                    <Copy className="w-3.5 h-3.5" /> Duplicate
-                  </Button>
-                  <Button size="sm" variant="danger" onClick={deleteSelection}>
-                    <Trash2 className="w-3.5 h-3.5" /> Delete
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <HowItWorks onTemplates={() => setShowTemplates(true)} onTest={() => setPanel('test')} />
-            )}
-          </div>
+        <aside className="hidden lg:flex w-80 shrink-0 bg-white border-l border-gray-200 flex-col min-h-0">
+          {panelContent}
         </aside>
       </div>
+
+      {/* Phones and Telegram: the side panels become sheets opened from a bottom bar */}
+      {mobileSheet && (
+        <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 flex flex-col bg-white rounded-t-2xl shadow-[0_-8px_30px_rgba(0,0,0,0.15)] max-h-[70vh]" style={{ paddingBottom: 'calc(56px + env(safe-area-inset-bottom, 0px))' }}>
+          <div className="flex items-center justify-between px-4 py-2 border-b border-gray-100">
+            <span className="text-sm font-semibold text-hob-indigo">{mobileSheet === 'add' ? 'Add a block' : panel === 'test' ? 'Test chat' : 'Edit'}</span>
+            <button className="p-2 text-gray-400" aria-label="Close" onClick={() => setMobileSheet(null)}>
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className={mobileSheet === 'add' ? 'overflow-y-auto p-3 space-y-1.5' : 'flex flex-col min-h-[50vh]'}>
+            {mobileSheet === 'add' ? paletteContent : panelContent}
+          </div>
+        </div>
+      )}
+      <nav
+        className="lg:hidden fixed inset-x-0 bottom-0 z-50 grid grid-cols-4 bg-white border-t border-gray-200 text-[11px] font-medium text-gray-600"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      >
+        <MobileTab icon={<Plus className="w-5 h-5" />} label="Add" active={mobileSheet === 'add'} onClick={() => setMobileSheet(mobileSheet === 'add' ? null : 'add')} />
+        <MobileTab
+          icon={<Pencil className="w-5 h-5" />}
+          label={selected ? 'Edit block' : 'Help'}
+          active={mobileSheet === 'panel' && panel === 'edit'}
+          onClick={() => {
+            setPanel('edit');
+            setMobileSheet(mobileSheet === 'panel' && panel === 'edit' ? null : 'panel');
+          }}
+        />
+        <MobileTab
+          icon={<MessageCircle className="w-5 h-5" />}
+          label="Test"
+          active={mobileSheet === 'panel' && panel === 'test'}
+          onClick={() => {
+            setPanel('test');
+            setMobileSheet(mobileSheet === 'panel' && panel === 'test' ? null : 'panel');
+          }}
+        />
+        <MobileTab icon={<LayoutTemplate className="w-5 h-5" />} label="Templates" active={false} onClick={() => setShowTemplates(true)} />
+      </nav>
 
       {showTemplates && (
         <TemplatePicker replaces={(blocks?.length ?? 0) > 2} onPick={applyTemplate} onClose={() => setShowTemplates(false)} />
@@ -647,6 +705,15 @@ function TemplatePicker({
         </div>
       </div>
     </div>
+  );
+}
+
+function MobileTab({ icon, label, active, onClick }: { icon: React.ReactNode; label: string; active: boolean; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className={`flex flex-col items-center gap-0.5 py-2 ${active ? 'text-hob-indigo' : ''}`}>
+      {icon}
+      {label}
+    </button>
   );
 }
 
