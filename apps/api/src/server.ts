@@ -17,6 +17,7 @@ import broadcastRoutes from './routes/broadcasts.js';
 import statsRoutes from './routes/stats.js';
 import templateRoutes, { applyTemplateRoutes } from './routes/templates.js';
 import webhookRoutes from './routes/webhook.js';
+import builderBotRoutes, { setupBuilderBot } from './routes/builderBot.js';
 
 // Anyone who knows the signing secret can log in as any user, so never fall
 // back to a guessable one outside local development.
@@ -78,7 +79,14 @@ export async function buildServer() {
   );
 
   // Webhook route (no /api prefix — Telegram calls this directly)
+  // The Botsmith bot's own webhook (static path, so it wins over /webhook/:botId)
+  await fastify.register(builderBotRoutes, { prefix: '/webhook/builder' });
   await fastify.register(webhookRoutes, { prefix: '/webhook' });
+
+  // Keep the Botsmith bot's webhook, commands and menu button in place (no-op without BUILDER_BOT_TOKEN)
+  fastify.addHook('onReady', async () => {
+    void setupBuilderBot(fastify);
+  });
 
   // Health check
   fastify.get('/health', async () => ({ status: 'ok' }));

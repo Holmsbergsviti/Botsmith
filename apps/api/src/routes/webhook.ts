@@ -65,7 +65,7 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
 
     const bot = await fastify.prisma.bot.findUnique({
       where: { id: botId },
-      include: { commands: { orderBy: { sortOrder: 'asc' } } },
+      include: { commands: { orderBy: { sortOrder: 'asc' } }, user: { select: { telegramId: true } } },
     });
 
     // Telegram echoes the secret we registered in setWebhook; anything else is forged
@@ -130,6 +130,7 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
               chatId,
               botUserId: botUser.id,
               adminChatId: bot.adminChatId,
+              ownerTelegramId: bot.user.telegramId,
               tags: botUser.tags,
               profile: profile(from, botUser),
             },
@@ -187,7 +188,7 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
             });
             if (p.invoice_payload.startsWith('a:')) {
               const who = [from.first_name, from.username ? `(@${from.username})` : ''].filter(Boolean).join(' ');
-              await notifyOwner(rawToken, bot.adminChatId, `${who} paid ${p.total_amount} ⭐ in your Mini App`);
+              await notifyOwner({ token: rawToken, adminChatId: bot.adminChatId, ownerTelegramId: bot.user.telegramId, botName: bot.name }, `${who} paid ${p.total_amount} ⭐ in your Mini App`);
             }
             await tryFlow(from, botUser, chatId, { kind: 'payment', payload: p.invoice_payload });
             return;

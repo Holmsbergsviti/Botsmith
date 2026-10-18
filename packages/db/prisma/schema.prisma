@@ -14,8 +14,11 @@ datasource db {
 
 model User {
   id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
+  // People who sign up through the Botsmith Telegram bot have no email or password
+  email        String?  @unique
+  passwordHash String?
+  telegramId   String?  @unique
+  telegramName String?
   plan         Plan     @default(GUEST)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt

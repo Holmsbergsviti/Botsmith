@@ -11,6 +11,8 @@ interface RunContext {
   botUserId: string;
   /** Owner's linked Telegram chat for "Notify me" alerts */
   adminChatId: string | null;
+  /** Owner's Telegram id, when they use the Botsmith builder bot */
+  ownerTelegramId?: string | null;
   /** Labels on this person, kept up to date by Tag blocks */
   tags: string[];
   /** Profile fields exposed to messages as {{first_name}} etc. */
@@ -18,9 +20,29 @@ interface RunContext {
 }
 
 /** Sends the bot owner an alert in Telegram, if they linked their chat. */
-export async function notifyOwner(token: string, adminChatId: string | null, text: string): Promise<void> {
-  if (!adminChatId) return;
-  await sendFlowMessage(token, adminChatId, { text: `🔔 ${text}` });
+export interface OwnerContact {
+  /** The bot's own token, used when the owner linked a chat with /admin */
+  token: string;
+  adminChatId: string | null;
+  /** Owner's Telegram id when they use the Botsmith builder bot */
+  ownerTelegramId?: string | null;
+  botName?: string;
+}
+
+/**
+ * Sends the bot owner an alert in Telegram. Owners who use the Botsmith bot get it
+ * there (they've already started that chat); otherwise it goes to the chat they
+ * linked with /admin in their own bot.
+ */
+export async function notifyOwner(owner: OwnerContact, text: string): Promise<void> {
+  const builderToken = process.env.BUILDER_BOT_TOKEN;
+  if (builderToken && owner.ownerTelegramId) {
+    const prefix = owner.botName ? `🔔 ${owner.botName}: ` : '🔔 ';
+    await sendFlowMessage(builderToken, owner.ownerTelegramId, { text: `${prefix}${text}` });
+    return;
+  }
+  if (!owner.adminChatId) return;
+  await sendFlowMessage(owner.token, owner.adminChatId, { text: `🔔 ${text}` });
 }
 
 export const inboxUrl = (botId: string) => {
@@ -68,6 +90,13 @@ export async function runFlow(
   const result = step(flow, session, event);
   if (!result.handled) return false;
 
+  const owner: OwnerContact = {
+    token: ctx.token,
+    adminChatId: ctx.adminChatId,
+    ownerTelegramId: ctx.ownerTelegramId,
+    botName: ctx.botName,
+  };
+
   const who = () => {
     const name = [ctx.profile.first_name, ctx.profile.last_name].filter(Boolean).join(' ') || 'Someone';
     return ctx.profile.username ? `${name} (@${ctx.profile.username})` : name;
@@ -99,7 +128,7 @@ export async function runFlow(
         break;
       }
       case 'notify':
-        await notifyOwner(ctx.token, ctx.adminChatId, `${action.text}\n\nFrom: ${who()}`);
+        await notifyOwner(owner, `${action.text}\n\nFrom: ${who()}`);
         break;
       case 'webhook':
         await postWebhook(fastify, action.url, {
@@ -124,8 +153,7 @@ export async function runFlow(
           });
         }
         await notifyOwner(
-          ctx.token,
-          ctx.adminChatId,
+          owner,
           `${who()} wants to talk to a person.\nReply from your inbox: ${inboxUrl(ctx.botId)}`,
         );
         break;
