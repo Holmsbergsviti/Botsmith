@@ -51,6 +51,7 @@ model Bot {
   jobs           ScheduledJob[]
   chats          TelegramChat[]
   channelPosts   ChannelPost[]
+  giveaways      Giveaway[]
   sessions       Session[]
   submissions    Submission[]
   payments       Payment[]
@@ -83,12 +84,17 @@ model BotUser {
   tags           String[]     @default([])
   // Set when Telegram reports the person blocked the bot; skipped by broadcasts
   blocked        Boolean      @default(false)
+  // Who invited this person with their referral link (/start r<telegram id>)
+  referredById   String?
+  referredBy     BotUser?     @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals      BotUser[]    @relation("Referrals")
   messages       Message[]
   session        Session?
   submissions    Submission[]
   payments       Payment[]
 
   @@unique([botId, telegramUserId])
+  @@index([referredById])
 }
 
 model Message {
@@ -300,6 +306,7 @@ model TelegramChat {
   updatedAt DateTime       @updatedAt
   posts     ChannelPost[]
   warnings  GroupWarning[]
+  giveaways Giveaway[]
 
   @@unique([botId, chatId])
 }
@@ -363,4 +370,43 @@ model PostVote {
   option         Int
 
   @@unique([postId, telegramUserId])
+}
+
+enum GiveawayStatus {
+  RUNNING
+  ENDED
+  CANCELED
+}
+
+// A giveaway posted to a channel or group: people press Join (members only),
+// and when it ends the scheduler draws random winners and announces them
+model Giveaway {
+  id           String          @id @default(cuid())
+  botId        String
+  bot          Bot             @relation(fields: [botId], references: [id], onDelete: Cascade)
+  chatId       String
+  chat         TelegramChat    @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  prize        String
+  description  String?
+  winnersCount Int             @default(1)
+  endsAt       DateTime
+  status       GiveawayStatus  @default(RUNNING)
+  messageId    Int?
+  // [{ telegramUserId, name }] once drawn
+  winners      Json?
+  createdAt    DateTime        @default(now())
+  entries      GiveawayEntry[]
+
+  @@index([status, endsAt])
+}
+
+model GiveawayEntry {
+  id             String   @id @default(cuid())
+  giveawayId     String
+  giveaway       Giveaway @relation(fields: [giveawayId], references: [id], onDelete: Cascade)
+  telegramUserId String
+  name           String
+  createdAt      DateTime @default(now())
+
+  @@unique([giveawayId, telegramUserId])
 }
