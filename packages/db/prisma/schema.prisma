@@ -246,6 +246,8 @@ model ScheduledJob {
   // FLOW_RESUME: whose conversation, and the Wait block to continue from
   botUserId String?
   nodeId    String?
+  // Extra data for other kinds, e.g. CAPTCHA_TIMEOUT: { chatId, userId, messageId }
+  payload   Json?
   attempts  Int       @default(0)
   lastError String?
   createdAt DateTime  @default(now())
@@ -256,6 +258,7 @@ model ScheduledJob {
 
 enum JobKind {
   FLOW_RESUME
+  CAPTCHA_TIMEOUT
 }
 
 enum JobStatus {
@@ -282,20 +285,36 @@ model WaitlistEntry {
 
 // Channels and groups the bot was added to (as admin), tracked from my_chat_member updates
 model TelegramChat {
-  id        String        @id @default(cuid())
+  id        String         @id @default(cuid())
   botId     String
-  bot       Bot           @relation(fields: [botId], references: [id], onDelete: Cascade)
+  bot       Bot            @relation(fields: [botId], references: [id], onDelete: Cascade)
   chatId    String
   type      String // channel | group | supergroup
   title     String
   username  String?
   // The bot can post (channel) or moderate (group); false once removed or demoted
-  isAdmin   Boolean       @default(true)
-  addedAt   DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
+  isAdmin   Boolean        @default(true)
+  // Group moderation settings (see GroupSettings in @hob/flow); null means defaults
+  settings  Json?
+  addedAt   DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
   posts     ChannelPost[]
+  warnings  GroupWarning[]
 
   @@unique([botId, chatId])
+}
+
+// Warnings a member has in a group; reaching the limit mutes or bans them
+model GroupWarning {
+  id             String       @id @default(cuid())
+  chatId         String
+  chat           TelegramChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  telegramUserId String
+  name           String?
+  count          Int          @default(0)
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([chatId, telegramUserId])
 }
 
 model ChannelPost {
