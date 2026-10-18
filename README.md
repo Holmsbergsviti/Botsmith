@@ -65,6 +65,16 @@ carry emoji vote buttons (one vote per person, counts update live) and link butt
 clicks are counted through `/r/:postId/:index`. Telegram doesn't give bots channel view counts,
 so views aren't shown.
 
+## Group tools
+
+Add the bot to a group as an admin (with "Delete messages" and "Ban users") and it appears on the bot's **Groups** page. Per group you can turn on:
+
+- **Welcome message** with `{{first_name}}` and `{{group}}`
+- **Newcomer check**: new members are muted until they press a button; anyone who doesn't press it in time is removed (a `CAPTCHA_TIMEOUT` job run by the scheduler)
+- **Spam filters**: delete links, forwarded messages and blocked words (admins are exempt)
+- **Warnings**: breaking a filter gives a warning; at the limit the person is muted for 24 hours or removed
+- **Commands**: `/rules` for everyone; admins reply to a message with `/warn`, `/unwarn`, `/mute`, `/unmute` or `/ban`
+
 ## Mini App builder
 
 Each bot can also have a **Mini App** (`/bots/:id/app`): a page that opens inside Telegram,

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Pencil, Trash2, Zap, ZapOff, Settings, ChevronLeft, Users, MessageSquare, Workflow, ClipboardList, Smartphone, Inbox, Megaphone, Bell, Copy, Radio } from 'lucide-react';
+import { Plus, Pencil, Trash2, Zap, ZapOff, Settings, ChevronLeft, Users, MessageSquare, Workflow, ClipboardList, Smartphone, Inbox, Megaphone, Bell, Copy, Radio, Shield } from 'lucide-react';
 import { botsApi, commandsApi, type Command } from '../lib/api';
 import SortableList from '../components/ui/SortableList';
 import { isTyping } from '../lib/useHistory';
@@ -185,6 +185,7 @@ export default function BotEditorPage() {
           <QuickLink to={`/bots/${id}/inbox`} icon={<Inbox className="w-5 h-5" />} title="Inbox" text="Read chats and reply as a person" />
           <QuickLink to={`/bots/${id}/broadcasts`} icon={<Megaphone className="w-5 h-5" />} title="Broadcasts" text="Message everyone, or one tag" />
           <QuickLink to={`/bots/${id}/channels`} icon={<Radio className="w-5 h-5" />} title="Channels" text="Post and schedule to your channels" />
+          <QuickLink to={`/bots/${id}/groups`} icon={<Shield className="w-5 h-5" />} title="Groups" text="Welcome, captcha and anti-spam" />
           <QuickLink to={`/bots/${id}/submissions`} icon={<ClipboardList className="w-5 h-5" />} title="Submissions" text="Leads, orders and payments" />
         </div>
 
