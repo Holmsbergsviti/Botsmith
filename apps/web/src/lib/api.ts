@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { AppStats, Flow, MiniApp } from '@hob/flow';
+import type { AppStats, Flow, GroupSettings, MiniApp } from '@hob/flow';
 
 const api = axios.create({
   // VITE_API_URL points at the API when the frontend is hosted separately (e.g. Vercel)
@@ -167,6 +167,13 @@ export const channelsApi = {
   cancel: (botId: string, postId: string) => api.post(`/bots/${botId}/posts/${postId}/cancel`),
 };
 
+// Groups the bot moderates
+export const groupsApi = {
+  list: (botId: string) => api.get<{ groups: Group[] }>(`/bots/${botId}/groups`),
+  save: (botId: string, chatId: string, settings: GroupSettings) =>
+    api.put<{ settings: GroupSettings }>(`/bots/${botId}/groups/${chatId}/settings`, settings),
+};
+
 // Templates
 export const templatesApi = {
   list: () => api.get<{ templates: Template[] }>('/templates'),
@@ -314,6 +321,11 @@ export interface TelegramChat {
   title: string;
   username?: string | null;
   isAdmin: boolean;
+}
+
+export interface Group extends TelegramChat {
+  settings: GroupSettings;
+  warnings: { id: string; telegramUserId: string; name: string; count: number }[];
 }
 
 export interface ChannelPost {

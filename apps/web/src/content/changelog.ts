@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-18',
+    title: 'Look after your Telegram groups',
+    tag: 'New',
+    items: [
+      'Add your bot to a group as an admin and it shows up on the new Groups page',
+      'Greet newcomers, and optionally make them press a button to prove they are people',
+      'Delete links, forwarded messages and blocked words; admins are never filtered',
+      'Warnings that end in a 24-hour mute or removal, plus /rules, /warn, /mute and /ban for admins',
+    ],
+  },
+  {
+    date: '2026-10-18',
     title: 'Post to your Telegram channels',
     tag: 'New',
     items: [

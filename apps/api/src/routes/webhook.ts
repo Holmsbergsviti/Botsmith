@@ -7,6 +7,7 @@ import { loadPublishedFlow, notifyOwner, runFlow } from '../lib/runtime.js';
 import { adminLinkCode } from '../lib/crypto.js';
 import { loadPublishedApp } from '../lib/app.js';
 import { recordVote } from '../lib/channels.js';
+import { handleGroupMessage, passCaptcha, type GroupMessage } from '../lib/groups.js';
 
 interface TelegramFrom {
   id: number;
@@ -183,8 +184,12 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
           const text = msg.text ?? '';
           const from = msg.from;
 
+          // Groups get moderation (welcome, captcha, filters, warnings); flows are one-to-one
+          if (msg.chat.type === 'group' || msg.chat.type === 'supergroup') {
+            await handleGroupMessage(fastify, bot.id, rawToken, msg as GroupMessage);
+            return;
+          }
           if (!from) return;
-          // Flows talk one-to-one; group messages are left to group tools
           if (msg.chat.type && msg.chat.type !== 'private') return;
 
           const botUser = await upsertBotUser(from);
@@ -274,6 +279,13 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
           const data = cb.data ?? '';
           const chatId = cb.message?.chat.id;
           const from = cb.from;
+
+          // Join captcha in groups
+          if (data.startsWith('cap:') && cb.message) {
+            const notice = await passCaptcha(fastify, bot.id, rawToken, data, from, cb.message);
+            await answerCallbackQuery(rawToken, cb.id, notice);
+            return;
+          }
 
           // Vote buttons on channel posts
           if (data.startsWith('v:')) {
