@@ -2,16 +2,18 @@ import type { FastifyInstance } from 'fastify';
 import { decryptToken } from './crypto.js';
 import { loadPublishedFlow, runFlow } from './runtime.js';
 import { sendBroadcastBatch, startDueBroadcasts } from './broadcasting.js';
+import { publishDuePosts } from './channels.js';
 
 // Runs work that is due: conversations continuing after a Wait block, scheduled
-// and repeating broadcasts, and broadcasts nobody is sending from the dashboard.
+// channel posts, scheduled and repeating broadcasts, and broadcasts nobody is
+// sending from the dashboard.
 // Called every minute (Netlify scheduled function, or a timer when self-hosted).
 
 const MAX_ATTEMPTS = 3;
 // A dashboard tab sending a broadcast touches it every few seconds; leave those alone
 const DASHBOARD_GRACE_MS = 30_000;
 
-export async function runDueJobs(fastify: FastifyInstance, budgetMs = 20_000): Promise<{ resumed: number; batches: number }> {
+export async function runDueJobs(fastify: FastifyInstance, budgetMs = 20_000): Promise<{ resumed: number; posted: number; batches: number }> {
   const deadline = Date.now() + budgetMs;
   const now = new Date();
   let resumed = 0;
@@ -50,7 +52,10 @@ export async function runDueJobs(fastify: FastifyInstance, budgetMs = 20_000): P
     }
   }
 
-  // 2. Broadcasts: start scheduled ones, then keep sending batches while time allows
+  // 2. Scheduled channel posts
+  const posted = await publishDuePosts(fastify, now, deadline);
+
+  // 3. Broadcasts: start scheduled ones, then keep sending batches while time allows
   await startDueBroadcasts(fastify, now);
   while (Date.now() < deadline) {
     const next = await fastify.prisma.broadcast.findFirst({
@@ -62,7 +67,7 @@ export async function runDueJobs(fastify: FastifyInstance, budgetMs = 20_000): P
     batches++;
   }
 
-  return { resumed, batches };
+  return { resumed, posted, batches };
 }
 
 async function resumeConversation(fastify: FastifyInstance, botId: string, botUserId: string, nodeId: string) {

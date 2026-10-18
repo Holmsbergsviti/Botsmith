@@ -147,6 +147,26 @@ export const waitlistApi = {
   join: (email: string) => api.post('/waitlist', { email }),
 };
 
+// Channels and channel posts
+export const channelsApi = {
+  list: (botId: string) => api.get<{ chats: TelegramChat[]; posts: ChannelPost[] }>(`/bots/${botId}/channels`),
+  connect: (botId: string, username: string) => api.post<{ chat: TelegramChat }>(`/bots/${botId}/channels/connect`, { username }),
+  remove: (botId: string, chatId: string) => api.delete(`/bots/${botId}/channels/${chatId}`),
+  post: (
+    botId: string,
+    data: {
+      chatId: string;
+      text: string;
+      imageUrl?: string;
+      buttons?: { label: string; url: string }[];
+      reactions?: string[];
+      sendAt?: string;
+      repeat?: 'DAILY' | 'WEEKLY';
+    },
+  ) => api.post<{ post: ChannelPost }>(`/bots/${botId}/posts`, data),
+  cancel: (botId: string, postId: string) => api.post(`/bots/${botId}/posts/${postId}/cancel`),
+};
+
 // Templates
 export const templatesApi = {
   list: () => api.get<{ templates: Template[] }>('/templates'),
@@ -284,5 +304,32 @@ export interface Broadcast {
   total: number;
   sent: number;
   failed: number;
+  createdAt: string;
+}
+
+export interface TelegramChat {
+  id: string;
+  chatId: string;
+  type: string;
+  title: string;
+  username?: string | null;
+  isAdmin: boolean;
+}
+
+export interface ChannelPost {
+  id: string;
+  chatId: string;
+  chat?: { title: string };
+  text: string;
+  imageUrl?: string | null;
+  buttons?: { label: string; url: string }[] | null;
+  reactions: string[];
+  votes: number[];
+  clicks: number[];
+  status: 'SCHEDULED' | 'SENT' | 'FAILED' | 'CANCELED';
+  sendAt?: string | null;
+  repeat?: 'DAILY' | 'WEEKLY' | null;
+  sentAt?: string | null;
+  error?: string | null;
   createdAt: string;
 }

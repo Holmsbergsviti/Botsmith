@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-18',
+    title: 'Post to your Telegram channels',
+    tag: 'New',
+    items: [
+      'Connect channels where your bot is an admin; private channels connect by themselves',
+      'Write posts with a picture, link buttons and emoji vote buttons',
+      'Post now, schedule for later, or repeat every day or week',
+      'See votes and how many people clicked each link',
+    ],
+  },
+  {
+    date: '2026-10-18',
     title: 'Follow-ups and scheduled broadcasts',
     tag: 'New',
     items: [

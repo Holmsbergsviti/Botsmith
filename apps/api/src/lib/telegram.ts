@@ -67,7 +67,8 @@ export async function setWebhook(token: string, url: string, secretToken: string
     body: JSON.stringify({
       url,
       secret_token: secretToken,
-      allowed_updates: ['message', 'callback_query', 'pre_checkout_query'],
+      // my_chat_member: added to / removed from channels and groups
+      allowed_updates: ['message', 'callback_query', 'pre_checkout_query', 'my_chat_member'],
     }),
   });
   const data = (await res.json()) as TelegramResponse<boolean>;

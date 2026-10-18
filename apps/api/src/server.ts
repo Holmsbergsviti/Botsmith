@@ -13,6 +13,7 @@ import flowRoutes from './routes/flows.js';
 import { appRoutes, publicAppRoutes } from './routes/apps.js';
 import inboxRoutes from './routes/inbox.js';
 import waitlistRoutes from './routes/waitlist.js';
+import channelRoutes, { clickRoutes } from './routes/channels.js';
 import broadcastRoutes from './routes/broadcasts.js';
 import statsRoutes from './routes/stats.js';
 import templateRoutes, { applyTemplateRoutes } from './routes/templates.js';
@@ -70,6 +71,7 @@ export async function buildServer() {
       await api.register(appRoutes, { prefix: '/bots/:id' });
       await api.register(inboxRoutes, { prefix: '/bots/:id' });
       await api.register(waitlistRoutes, { prefix: '/waitlist' });
+      await api.register(channelRoutes, { prefix: '/bots/:id' });
       await api.register(broadcastRoutes, { prefix: '/bots/:id' });
       await api.register(publicAppRoutes, { prefix: '/public/apps/:botId' });
       await api.register(templateRoutes, { prefix: '/templates' });
@@ -79,6 +81,9 @@ export async function buildServer() {
   );
 
   // Webhook route (no /api prefix — Telegram calls this directly)
+  // Link-button clicks on channel posts (counted, then redirected)
+  await fastify.register(clickRoutes, { prefix: '/r' });
+
   // The Botsmith bot's own webhook (static path, so it wins over /webhook/:botId)
   await fastify.register(builderBotRoutes, { prefix: '/webhook/builder' });
   await fastify.register(webhookRoutes, { prefix: '/webhook' });
