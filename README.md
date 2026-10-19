@@ -14,6 +14,7 @@ Each bot has a visual flow (`/bots/:id/flow`) made of blocks connected by arrows
 | Condition | Branches on a saved answer (equals, contains, exists, greater/less than) |
 | Save form | Stores collected answers as a submission (viewable and exportable as CSV) |
 | Payment | Sends a Telegram Stars invoice; the `paid` arrow runs after payment |
+| Quiz question | Multiple choice with a right answer; keeps `{{score}}` and `{{quiz_total}}` (the first question can reset them) |
 | End | Ends the conversation |
 
 Messages can use `{{first_name}}`, `{{username}}` and any saved answer like `{{email}}`.

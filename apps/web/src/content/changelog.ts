@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-19',
+    title: 'Quizzes',
+    tag: 'New',
+    items: [
+      'New "Quiz question" block: multiple choice with a right answer, an optional explanation and a running score',
+      'Show results with {{score}} of {{quiz_total}}, or send top scorers a different way with "Check an answer"',
+      'New "Quiz with a score" template to start from',
+    ],
+  },
+  {
+    date: '2026-10-19',
     title: 'AI answers',
     tag: 'New',
     items: [

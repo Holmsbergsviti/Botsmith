@@ -193,7 +193,7 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
           <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
             Check the answer to
             <select className={selectClass} value={block.variable} onChange={(e) => onChange({ ...block, variable: e.target.value })}>
-              {withCurrent([...variables, "last_choice", "first_name", "username", "start_param", "referrals"], block.variable).map((v) => (
+              {withCurrent([...variables, "last_choice", "first_name", "username", "start_param", "referrals", "score"], block.variable).map((v) => (
                 <option key={v} value={v}>{v}</option>
               ))}
             </select>
@@ -403,6 +403,78 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
           <p className="text-xs text-gray-500">
             The bot goes quiet, then continues from here on its own, e.g. "Still interested?" a day later. If the person
             sends a command before then, the follow-up is skipped.
+          </p>
+          <GoTo label="Then go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+        </>
+      )}
+
+      {block.type === 'quiz' && (
+        <>
+          <Textarea label="Question" rows={3} value={block.text} hint={VARS_HINT} onChange={(e) => onChange({ ...block, text: e.target.value })} />
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-hob-charcoal">Answers</p>
+            <p className="text-xs text-gray-500">Tick the right one.</p>
+            <SortableList
+              className="space-y-2"
+              items={block.options}
+              getId={(o) => o.id}
+              onReorder={(options) => onChange({ ...block, options })}
+              renderItem={(option, i, handle) => (
+                <div className="flex gap-1 items-center">
+                  {handle}
+                  <input
+                    type="radio"
+                    name={`correct-${block.id}`}
+                    aria-label="Right answer"
+                    checked={block.correct === option.id}
+                    onChange={() => onChange({ ...block, correct: option.id })}
+                    className="accent-hob-indigo w-4 h-4 shrink-0"
+                  />
+                  <Input
+                    aria-label="Answer"
+                    value={option.label}
+                    onChange={(e) =>
+                      onChange({ ...block, options: block.options.map((o, j) => (j === i ? { ...o, label: e.target.value } : o)) })
+                    }
+                  />
+                  <button
+                    className="p-2 text-gray-400 hover:text-red-600 disabled:opacity-30"
+                    title="Remove answer"
+                    disabled={block.options.length <= 2}
+                    onClick={() => {
+                      const options = block.options.filter((_, j) => j !== i);
+                      onChange({ ...block, options, correct: block.correct === option.id ? options[0]!.id : block.correct });
+                    }}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            />
+            {block.options.length < 10 && (
+              <Button size="sm" variant="ghost" onClick={() => onChange({ ...block, options: [...block.options, { id: newId(), label: 'Another answer' }] })}>
+                <Plus className="w-3.5 h-3.5" /> Answer
+              </Button>
+            )}
+          </div>
+          <Textarea
+            label="Explanation (optional)"
+            rows={2}
+            value={block.explanation ?? ''}
+            onChange={(e) => onChange({ ...block, explanation: e.target.value || undefined })}
+          />
+          <label className="flex items-center gap-2 text-sm text-gray-700">
+            <input
+              type="checkbox"
+              checked={!!block.resetScore}
+              onChange={(e) => onChange({ ...block, resetScore: e.target.checked || undefined })}
+              className="accent-hob-indigo w-4 h-4"
+            />
+            First question: start the score from zero
+          </label>
+          <p className="text-xs text-gray-500">
+            The bot says whether the answer was right, then moves on. Show the result with {'{{score}}'} of {'{{quiz_total}}'}, or use
+            "Check an answer" on score to send people different ways.
           </p>
           <GoTo label="Then go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
         </>

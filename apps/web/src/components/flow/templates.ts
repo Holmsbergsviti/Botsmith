@@ -14,6 +14,58 @@ export interface FlowTemplate {
 // templates sell digital things; physical orders are collected and paid on delivery.
 export const FLOW_TEMPLATES: FlowTemplate[] = [
   {
+    id: 'quiz',
+    name: 'Quiz with a score',
+    emoji: '🧠',
+    category: 'Fun',
+    description: 'Three questions, a score at the end, and a different message for top scorers.',
+    nodes: [
+      { id: 'start', type: 'start', trigger: '/start', description: 'Start the quiz', next: 'intro' },
+      { id: 'intro', type: 'message', text: "Hi {{first_name}}! Let's see how much you know. 3 questions, go! 🧠", next: 'q1' },
+      {
+        id: 'q1',
+        type: 'quiz',
+        text: '1/3 Which planet is the biggest?',
+        resetScore: true,
+        options: [
+          { id: 'a', label: 'Jupiter' },
+          { id: 'b', label: 'Saturn' },
+          { id: 'c', label: 'Earth' },
+        ],
+        correct: 'a',
+        next: 'q2',
+      },
+      {
+        id: 'q2',
+        type: 'quiz',
+        text: '2/3 How many legs does a spider have?',
+        options: [
+          { id: 'a', label: '6' },
+          { id: 'b', label: '8' },
+          { id: 'c', label: '10' },
+        ],
+        correct: 'b',
+        next: 'q3',
+      },
+      {
+        id: 'q3',
+        type: 'quiz',
+        text: '3/3 Which is the longest river?',
+        options: [
+          { id: 'a', label: 'Amazon' },
+          { id: 'b', label: 'Danube' },
+          { id: 'c', label: 'Nile' },
+        ],
+        correct: 'c',
+        explanation: 'The Nile is about 6,650 km long, just ahead of the Amazon.',
+        next: 'check',
+      },
+      { id: 'check', type: 'condition', variable: 'score', operator: 'gt', value: '2', next: 'top', elseNext: 'result' },
+      { id: 'top', type: 'message', text: '🏆 Perfect score: {{score}} of {{quiz_total}}! Send /start to play again.' },
+      { id: 'result', type: 'message', text: 'You scored {{score}} of {{quiz_total}}. Send /start to try again!' },
+    ],
+  },
+  {
     id: 'menu',
     name: 'Main menu',
     emoji: '🏠',
