@@ -12,9 +12,15 @@ const base = {
   position: position.optional(),
 };
 
+// Two-letter language code (ISO 639-1), as Telegram reports it
+export const langCode = z.string().regex(/^[a-z]{2}$/, 'Use a two-letter language code like en');
+// Text in other languages, by language code; the main text is the bot's first language
+const translations = (max: number) => z.record(langCode, z.string().max(max)).optional();
+
 export const buttonSchema = z.object({
   id,
   label: z.string().min(1).max(64),
+  translations: translations(64),
   next: id.optional(),
   url: z.string().url().optional(),
   // Open `url` as a Telegram Mini App inside Telegram instead of the browser
@@ -41,6 +47,7 @@ export const messageNodeSchema = z.object({
   ...base,
   type: z.literal('message'),
   text: z.string().min(1).max(4096),
+  translations: translations(4096),
   imageUrl: z.string().url().optional(),
   // With buttons the flow waits for a click; without, it continues to `next`.
   buttons: z.array(buttonSchema).max(12).optional(),
@@ -54,6 +61,7 @@ export const questionNodeSchema = z.object({
   ...base,
   type: z.literal('question'),
   text: z.string().min(1).max(4096),
+  translations: translations(4096),
   variable: z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]{0,31}$/),
   inputType: z.enum(inputTypes).default('text'),
   errorText: z.string().max(1024).optional(),
@@ -163,13 +171,24 @@ export const waitNodeSchema = z.object({
   next: id.optional(),
 });
 
+// Lets the person pick the bot's language. The languages listed here are the ones the
+// bot speaks; the first is the main one, written in each block's own text.
+export const languageNodeSchema = z.object({
+  ...base,
+  type: z.literal('language'),
+  text: z.string().min(1).max(1000),
+  languages: z.array(z.object({ code: langCode, label: z.string().min(1).max(32) })).min(2).max(10),
+  next: id.optional(),
+});
+
 // A multiple-choice question with a right answer. Keeps {{score}} and {{quiz_total}}.
 export const quizNodeSchema = z.object({
   ...base,
   type: z.literal('quiz'),
   text: z.string().min(1).max(4096),
+  translations: translations(4096),
   imageUrl: z.string().url().optional(),
-  options: z.array(z.object({ id, label: z.string().min(1).max(64) })).min(2).max(10),
+  options: z.array(z.object({ id, label: z.string().min(1).max(64), translations: translations(64) })).min(2).max(10),
   // Id of the right option
   correct: id,
   // Shown after answering, right or wrong
@@ -209,6 +228,7 @@ export const nodeSchema = z.discriminatedUnion('type', [
   subscribeNodeSchema,
   quizNodeSchema,
   membershipNodeSchema,
+  languageNodeSchema,
   endNodeSchema,
 ]);
 
@@ -252,6 +272,16 @@ export type Flow = z.infer<typeof flowSchema>;
 export type InputType = (typeof inputTypes)[number];
 export type ButtonStyle = (typeof buttonStyles)[number];
 export type WaitUnit = (typeof waitUnits)[number];
+
+/** The languages the bot speaks, from its Choose-language blocks; the first is the main one. */
+export function flowLanguages(flow: { nodes: FlowNode[] }): string[] {
+  const codes: string[] = [];
+  for (const node of flow.nodes) {
+    if (node.type !== 'language') continue;
+    for (const l of node.languages) if (!codes.includes(l.code)) codes.push(l.code);
+  }
+  return codes;
+}
 
 const UNIT_MS: Record<WaitUnit, number> = { minutes: 60_000, hours: 3_600_000, days: 86_400_000 };
 export const waitMs = (amount: number, unit: WaitUnit) => amount * UNIT_MS[unit];

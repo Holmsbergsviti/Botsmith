@@ -1,4 +1,4 @@
-import { waitMs, type Flow, type FlowNode, type InputType } from './schema';
+import { flowLanguages, waitMs, type Flow, type FlowNode, type InputType } from './schema';
 
 // The engine is pure: given a flow, a user's session and one incoming event it
 // returns what to send and the next session. All Telegram and database I/O
@@ -70,6 +70,20 @@ export const paymentPayload = (nodeId: string) => `p:${nodeId}`;
 export const membershipPayload = (nodeId: string) => `m:${nodeId}`;
 export const joinedData = (nodeId: string) => `j:${nodeId}`;
 export const quizData = (nodeId: string, optionId: string) => `q:${nodeId}:${optionId}`;
+export const languageData = (nodeId: string, code: string) => `l:${nodeId}:${code}`;
+
+type Translate = (text: string, translations?: Record<string, string>) => string;
+
+/**
+ * The language to talk in: the one the person picked, else their Telegram app's
+ * language if the bot speaks it, else the bot's main language.
+ */
+export function currentLanguage(languages: string[], vars: Record<string, string>): string | undefined {
+  if (vars.lang && languages.includes(vars.lang)) return vars.lang;
+  const app = vars.language_code?.slice(0, 2).toLowerCase();
+  if (app && languages.includes(app)) return app;
+  return languages[0];
+}
 
 export function newSession(vars: Record<string, string> = {}): Session {
   return { nodeId: null, vars };
@@ -81,9 +95,15 @@ export function step(flow: Flow, session: Session, event: FlowEvent, options: St
   const actions: Action[] = [];
   const unhandled: StepResult = { handled: false, actions: [], session };
   const random = options.random ?? Math.random;
+  const languages = flowLanguages(flow);
+  // Main-language text unless a translation exists for the person's language
+  const tr: Translate = (text, translations) => {
+    const lang = currentLanguage(languages, vars);
+    return (lang && lang !== languages[0] && translations?.[lang]?.trim()) || text;
+  };
 
   const run = (startId: string | undefined): StepResult => {
-    const parkedOn = advance(nodes, startId, vars, actions, random);
+    const parkedOn = advance(nodes, startId, vars, actions, random, tr);
     return { handled: true, actions, session: { nodeId: parkedOn, vars } };
   };
 
@@ -137,6 +157,12 @@ export function step(flow: Flow, session: Session, event: FlowEvent, options: St
       actions.push({ type: 'checkJoin', nodeId: node.id, channel: node.channel });
       return { handled: true, actions, session: { nodeId: node.id, vars } };
     }
+    if (tag === 'l' && nodeId && buttonId) {
+      const node = nodes.get(nodeId);
+      if (node?.type !== 'language' || !node.languages.some((l) => l.code === buttonId)) return unhandled;
+      vars.lang = buttonId;
+      return run(node.next);
+    }
     if (tag === 'q' && nodeId && buttonId) {
       const node = nodes.get(nodeId);
       const option = node?.type === 'quiz' ? node.options.find((o) => o.id === buttonId) : undefined;
@@ -147,7 +173,8 @@ export function step(flow: Flow, session: Session, event: FlowEvent, options: St
       vars.score = String(Number(vars.score ?? 0) + (right ? 1 : 0));
       vars.quiz_total = String(Number(vars.quiz_total ?? 0) + 1);
       vars.last_choice = option.label;
-      const answer = node.options.find((o) => o.id === node.correct)!.label;
+      const right_ = node.options.find((o) => o.id === node.correct)!;
+      const answer = tr(right_.label, right_.translations);
       const verdict = right ? '✅ Correct!' : `❌ Not quite. The answer is: ${answer}`;
       actions.push({ type: 'send', text: [verdict, node.explanation ? interpolate(node.explanation, vars) : ''].filter(Boolean).join('\n\n') });
       return run(node.next);
@@ -203,6 +230,7 @@ function advance(
   vars: Record<string, string>,
   actions: Action[],
   random: () => number,
+  tr: Translate,
 ): string | null {
   for (let i = 0; i < MAX_STEPS && id; i++) {
     const node = nodes.get(id);
@@ -218,13 +246,13 @@ function advance(
         const reply = node.buttonStyle === 'keyboard';
         actions.push({
           type: 'send',
-          text: interpolate(node.text, vars),
+          text: interpolate(tr(node.text, node.translations), vars),
           imageUrl: node.imageUrl,
           buttons: buttons.length
             ? buttons.map((b) =>
                 b.url
-                  ? { label: b.label, url: b.url, app: b.openAsApp || undefined }
-                  : { label: b.label, data: reply ? undefined : callbackData(node.id, b.id) },
+                  ? { label: tr(b.label, b.translations), url: b.url, app: b.openAsApp || undefined }
+                  : { label: tr(b.label, b.translations), data: reply ? undefined : callbackData(node.id, b.id) },
               )
             : undefined,
           keyboard: buttons.length ? (reply ? 'reply' : 'inline') : undefined,
@@ -235,7 +263,16 @@ function advance(
       }
 
       case 'question':
-        actions.push({ type: 'send', text: interpolate(node.text, vars) });
+        actions.push({ type: 'send', text: interpolate(tr(node.text, node.translations), vars) });
+        return node.id;
+
+      case 'language':
+        actions.push({
+          type: 'send',
+          text: interpolate(node.text, vars),
+          buttons: node.languages.map((l) => ({ label: l.label, data: languageData(node.id, l.code) })),
+          keyboard: 'inline',
+        });
         return node.id;
 
       case 'condition':
@@ -316,9 +353,9 @@ function advance(
         }
         actions.push({
           type: 'send',
-          text: interpolate(node.text, vars),
+          text: interpolate(tr(node.text, node.translations), vars),
           imageUrl: node.imageUrl,
-          buttons: node.options.map((o) => ({ label: o.label, data: quizData(node.id, o.id) })),
+          buttons: node.options.map((o) => ({ label: tr(o.label, o.translations), data: quizData(node.id, o.id) })),
           keyboard: 'inline',
         });
         return node.id;
@@ -354,7 +391,10 @@ function findKeyboardButton(flow: Flow, current: FlowNode | undefined, text: str
   );
   const ordered = [...keyboards.filter((n) => n.id === current?.id), ...keyboards.filter((n) => n.id !== current?.id)];
   for (const node of ordered) {
-    const button = node.buttons?.find((b) => !b.url && b.label.trim().toLowerCase() === label);
+    // Keyboard buttons send their label back, in whichever language it was shown
+    const button = node.buttons?.find(
+      (b) => !b.url && [b.label, ...Object.values(b.translations ?? {})].some((l) => l.trim().toLowerCase() === label),
+    );
     if (button) return button;
   }
   return undefined;

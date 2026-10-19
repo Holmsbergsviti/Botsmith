@@ -17,6 +17,8 @@ interface TelegramFrom {
   first_name?: string;
   last_name?: string;
   username?: string;
+  // The person's Telegram app language, e.g. "en" or "pt-br"
+  language_code?: string;
 }
 
 interface TelegramMessage {
@@ -131,6 +133,7 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
           first_name: from.first_name ?? '',
           last_name: from.last_name ?? '',
           username: from.username ?? '',
+          language_code: from.language_code ?? '',
           tags: botUser.tags.join(','),
           ...(await referralVars(fastify, bot.username, botUser)),
         });
