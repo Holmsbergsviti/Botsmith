@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Pencil, Trash2, Zap, ZapOff, Settings, ChevronLeft, Users, MessageSquare, Workflow, ClipboardList, Smartphone, Inbox, Megaphone, Bell, Copy, Radio, Shield, Gift, Sparkles, Crown, BarChart3 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Zap, ZapOff, Settings, ChevronLeft, Users, MessageSquare, Workflow, ClipboardList, Smartphone, Inbox, Megaphone, Bell, Copy, Radio, Shield, Gift, Sparkles, Crown, BarChart3, AtSign } from 'lucide-react';
 import { botsApi, commandsApi, type Command } from '../lib/api';
 import SortableList from '../components/ui/SortableList';
 import { isTyping } from '../lib/useHistory';
@@ -190,6 +190,7 @@ export default function BotEditorPage() {
           <QuickLink to={`/bots/${id}/growth`} icon={<Gift className="w-5 h-5" />} title="Giveaways & referrals" text="Grow your audience" />
           <QuickLink to={`/bots/${id}/ai`} icon={<Sparkles className="w-5 h-5" />} title="AI answers" text="Answer questions from your business info" />
           <QuickLink to={`/bots/${id}/members`} icon={<Crown className="w-5 h-5" />} title="Paid members" text="Monthly Stars subscriptions" />
+          <QuickLink to={`/bots/${id}/inline`} icon={<AtSign className="w-5 h-5" />} title="Inline answers" text="Answers people send by typing @your bot" />
           <QuickLink to={`/bots/${id}/submissions`} icon={<ClipboardList className="w-5 h-5" />} title="Submissions" text="Leads, orders and payments" />
         </div>
 
