@@ -5,7 +5,7 @@ import { deleteWebhook } from '../lib/telegram.js';
 import { verifyInitData } from '../lib/webapp.js';
 import { upsertTelegramUser } from '../lib/telegramAccounts.js';
 import { z } from 'zod';
-import { PLANS, botLimit } from '../lib/plans.js';
+import { botLimit, monthlyPeople, planInfo } from '../lib/plans.js';
 
 const registerSchema = z.object({
   email: z.string().email(),
@@ -85,6 +85,7 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
         telegramName: true,
         telegramId: true,
         passwordHash: true,
+        usageWarning: false,
         createdAt: true,
         updatedAt: true,
         _count: { select: { bots: true } },
@@ -99,9 +100,12 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
         ...rest,
         hasPassword: !!passwordHash,
         viaTelegram: !!telegramId,
-        planName: PLANS[user.plan].name,
+        planName: planInfo(user.plan).name,
         botCount: _count.bots,
         botLimit: botLimit(user.plan),
+        // People who used any of your bots in the last 30 days, against the plan's allowance
+        peopleCount: await monthlyPeople(fastify, user.id),
+        peopleLimit: planInfo(user.plan).people,
       },
     });
   });

@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import type { FastifyInstance } from 'fastify';
 import type { Bot } from '@hob/db';
-import { PLANS } from './plans.js';
+import { planInfo } from './plans.js';
 import { decryptToken, encryptToken } from './crypto.js';
 import { deleteWebhook, getMe, setWebhook } from './telegram.js';
 
@@ -21,12 +21,11 @@ export async function createBotForUser(
   options: { name?: string; adminChatId?: string } = {},
 ): Promise<Bot> {
   const owner = await fastify.prisma.user.findUnique({ where: { id: userId }, select: { plan: true } });
-  const plan = owner?.plan ?? 'GUEST';
+  const plan = planInfo(owner?.plan);
   const existingCount = await fastify.prisma.bot.count({ where: { userId } });
-  if (existingCount >= PLANS[plan].bots) {
-    const limit = PLANS[plan].bots;
+  if (plan.bots !== null && existingCount >= plan.bots) {
     throw new BotError(
-      `Your ${PLANS[plan].name} plan allows ${limit} bot${limit === 1 ? '' : 's'}. Upgrade on your Account page to add more.`,
+      `Your ${plan.name} plan allows ${plan.bots} bot${plan.bots === 1 ? '' : 's'}. Upgrade on your Account page to add more.`,
     );
   }
 

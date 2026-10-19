@@ -1,14 +1,14 @@
 import type { FastifyInstance } from 'fastify';
 import type { Bot } from '@hob/db';
 import { decryptToken } from './crypto.js';
+import { planInfo } from './plans.js';
 
 // AI answers: when the flow has nothing to say, reply using what the owner wrote
 // about their business. Uses the owner's own Anthropic key if they added one,
-// otherwise the platform key with a daily limit per bot.
+// otherwise the platform key with a daily limit per bot set by the owner's plan.
 
 const MODEL = process.env.AI_MODEL ?? 'claude-haiku-5-5';
 const BASE_URL = (process.env.ANTHROPIC_BASE_URL ?? 'https://api.anthropic.com').replace(/\/$/, '');
-const DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT ?? 100);
 // Serverless functions have about 10 seconds in total; leave room to send the reply
 const TIMEOUT_MS = 8_000;
 const HISTORY = 10;
@@ -41,6 +41,12 @@ function keyFor(bot: Pick<Bot, 'aiApiKey'>): { key: string; own: boolean } | nul
 export const aiAvailable = (bot: Pick<Bot, 'aiApiKey'>) => !!keyFor(bot);
 
 /** AI replies sent today on the platform key (bots with their own key aren't limited). */
+/** AI answers per bot per day on the platform key, from the owner's plan. */
+export async function aiDailyLimit(fastify: FastifyInstance, userId: string): Promise<number> {
+  const owner = await fastify.prisma.user.findUnique({ where: { id: userId }, select: { plan: true } });
+  return planInfo(owner?.plan).aiPerDay;
+}
+
 export async function aiUsedToday(fastify: FastifyInstance, botId: string): Promise<number> {
   const start = new Date();
   start.setUTCHours(0, 0, 0, 0);
@@ -72,14 +78,19 @@ async function history(fastify: FastifyInstance, botId: string, botUserId: strin
 
 export async function aiAnswer(
   fastify: FastifyInstance,
-  bot: Pick<Bot, 'id' | 'name' | 'aiInstructions' | 'aiApiKey'>,
+  bot: Pick<Bot, 'id' | 'userId' | 'name' | 'aiInstructions' | 'aiApiKey'>,
   question: string,
   botUserId: string | null = null,
 ): Promise<AiResult> {
   const key = keyFor(bot);
   if (!key) return { ok: false, reason: 'no_key', message: 'Add your Anthropic API key to turn on AI answers.' };
-  if (!key.own && (await aiUsedToday(fastify, bot.id)) >= DAILY_LIMIT) {
-    return { ok: false, reason: 'limit', message: `Today's ${DAILY_LIMIT} free AI answers are used up. Add your own API key for unlimited answers.` };
+  const limit = key.own ? Infinity : await aiDailyLimit(fastify, bot.userId);
+  if (!key.own && (await aiUsedToday(fastify, bot.id)) >= limit) {
+    return {
+      ok: false,
+      reason: 'limit',
+      message: `Today's ${limit} AI answers on your plan are used up. Upgrade, or add your own API key for unlimited answers.`,
+    };
   }
   try {
     const res = await fetch(`${BASE_URL}/v1/messages`, {
