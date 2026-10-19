@@ -57,8 +57,8 @@ export async function aiUsedToday(fastify: FastifyInstance, botId: string): Prom
 }
 
 /** Billed AI answers across the owner's bots in the last 30 days (for the bill). */
-export async function aiAnswersThisMonth(fastify: FastifyInstance, userId: string): Promise<number> {
-  return fastify.prisma.message.count({ where: { aiBilled: true, createdAt: { gte: activeSince() }, bot: { userId } } });
+export async function aiAnswersThisMonth(fastify: FastifyInstance, userId: string, since = activeSince()): Promise<number> {
+  return fastify.prisma.message.count({ where: { aiBilled: true, createdAt: { gte: since }, bot: { userId } } });
 }
 
 /** Earlier messages with this person, oldest first, as alternating turns ending with `question`. */

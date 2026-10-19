@@ -7,6 +7,7 @@ import { captchaTimeout } from './groups.js';
 import { endDueGiveaways } from './giveaways.js';
 import { expireMemberships } from './memberships.js';
 import { checkUsageWarnings } from './usage.js';
+import { reportUsage } from './billing.js';
 
 // Runs work that is due: conversations continuing after a Wait block, scheduled
 // channel posts, giveaway draws, ended memberships, scheduled and repeating broadcasts, and broadcasts nobody is
@@ -67,6 +68,8 @@ export async function runDueJobs(fastify: FastifyInstance, budgetMs = 20_000): P
   await expireMemberships(fastify, now, deadline);
   // Once an hour: warn owners nearing their plan's monthly people
   if (now.getUTCMinutes() === 0) await checkUsageWarnings(fastify, now).catch((err) => fastify.log.warn({ err }, 'Usage check failed'));
+  // Once an hour: report each billed owner's period-to-date amount to Lemon Squeezy
+  if (now.getUTCMinutes() === 30) await reportUsage(fastify).catch((err) => fastify.log.warn({ err }, 'Usage report failed'));
 
   // 3. Broadcasts: start scheduled ones, then keep sending batches while time allows
   await startDueBroadcasts(fastify, now);
