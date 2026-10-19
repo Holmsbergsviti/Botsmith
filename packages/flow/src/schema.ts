@@ -149,6 +149,22 @@ export const waitNodeSchema = z.object({
   next: id.optional(),
 });
 
+// A multiple-choice question with a right answer. Keeps {{score}} and {{quiz_total}}.
+export const quizNodeSchema = z.object({
+  ...base,
+  type: z.literal('quiz'),
+  text: z.string().min(1).max(4096),
+  imageUrl: z.string().url().optional(),
+  options: z.array(z.object({ id, label: z.string().min(1).max(64) })).min(2).max(10),
+  // Id of the right option
+  correct: id,
+  // Shown after answering, right or wrong
+  explanation: z.string().max(1000).optional(),
+  // First question of a quiz: start counting the score from zero
+  resetScore: z.boolean().optional(),
+  next: id.optional(),
+});
+
 // Lets the person continue only once they've joined a channel or group (the bot must be an admin there)
 export const subscribeNodeSchema = z.object({
   ...base,
@@ -177,6 +193,7 @@ export const nodeSchema = z.discriminatedUnion('type', [
   randomNodeSchema,
   waitNodeSchema,
   subscribeNodeSchema,
+  quizNodeSchema,
   endNodeSchema,
 ]);
 
@@ -202,6 +219,9 @@ export const flowSchema = z
       triggers.add(node.trigger);
     }
     for (const node of flow.nodes) {
+      if (node.type === 'quiz' && !node.options.some((o) => o.id === node.correct)) {
+        ctx.addIssue({ code: 'custom', message: `Quiz "${node.id}" needs a right answer` });
+      }
       for (const target of outgoing(node)) {
         if (!ids.has(target)) {
           ctx.addIssue({ code: 'custom', message: `Block "${node.id}" points to missing block "${target}"` });

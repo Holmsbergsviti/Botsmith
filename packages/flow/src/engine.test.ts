@@ -257,3 +257,64 @@ describe('must-join block', () => {
     expect(step(flow, newSession(), { kind: 'joined', nodeId: 'sub', member: true }).handled).toBe(false);
   });
 });
+
+describe('quiz block', () => {
+  const flow: Flow = flowSchema.parse({
+    version: 1,
+    nodes: [
+      { id: 's', type: 'start', trigger: '/start', next: 'q1' },
+      {
+        id: 'q1',
+        type: 'quiz',
+        text: 'Capital of France?',
+        resetScore: true,
+        options: [
+          { id: 'a', label: 'Paris' },
+          { id: 'b', label: 'Rome' },
+        ],
+        correct: 'a',
+        next: 'q2',
+      },
+      {
+        id: 'q2',
+        type: 'quiz',
+        text: '2 + 2?',
+        options: [
+          { id: 'a', label: '3' },
+          { id: 'b', label: '4' },
+        ],
+        correct: 'b',
+        explanation: 'Basic maths',
+        next: 'done',
+      },
+      { id: 'done', type: 'message', text: 'You scored {{score}} of {{quiz_total}}' },
+    ],
+  });
+
+  it('scores answers and shows the result', () => {
+    let s = step(flow, newSession({ score: '7' }), { kind: 'text', text: '/start' });
+    const ask = s.actions[0] as Extract<Action, { type: 'send' }>;
+    expect(ask.buttons?.map((b) => b.data)).toEqual(['q:q1:a', 'q:q1:b']);
+    s = step(flow, s.session, { kind: 'callback', data: 'q:q1:a' });
+    expect((s.actions[0] as Extract<Action, { type: 'send' }>).text).toBe('✅ Correct!');
+    s = step(flow, s.session, { kind: 'callback', data: 'q:q2:a' });
+    expect((s.actions[0] as Extract<Action, { type: 'send' }>).text).toBe('❌ Not quite. The answer is: 4\n\nBasic maths');
+    expect((s.actions[1] as Extract<Action, { type: 'send' }>).text).toBe('You scored 1 of 2');
+  });
+
+  it('ignores a second answer to the same question', () => {
+    let s = step(flow, newSession(), { kind: 'text', text: '/start' });
+    s = step(flow, s.session, { kind: 'callback', data: 'q:q1:a' });
+    const again = step(flow, s.session, { kind: 'callback', data: 'q:q1:b' });
+    expect(again.actions).toEqual([]);
+    expect(again.session.vars.score).toBe('1');
+  });
+
+  it('requires a right answer that exists', () => {
+    const bad = flowSchema.safeParse({
+      version: 1,
+      nodes: [{ id: 'q', type: 'quiz', text: 'x', options: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], correct: 'z' }],
+    });
+    expect(bad.success).toBe(false);
+  });
+});

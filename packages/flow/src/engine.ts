@@ -66,6 +66,7 @@ const MAX_STEPS = 50;
 export const callbackData = (nodeId: string, buttonId: string) => `b:${nodeId}:${buttonId}`;
 export const paymentPayload = (nodeId: string) => `p:${nodeId}`;
 export const joinedData = (nodeId: string) => `j:${nodeId}`;
+export const quizData = (nodeId: string, optionId: string) => `q:${nodeId}:${optionId}`;
 
 export function newSession(vars: Record<string, string> = {}): Session {
   return { nodeId: null, vars };
@@ -132,6 +133,21 @@ export function step(flow: Flow, session: Session, event: FlowEvent, options: St
       if (node?.type !== 'subscribe') return unhandled;
       actions.push({ type: 'checkJoin', nodeId: node.id, channel: node.channel });
       return { handled: true, actions, session: { nodeId: node.id, vars } };
+    }
+    if (tag === 'q' && nodeId && buttonId) {
+      const node = nodes.get(nodeId);
+      const option = node?.type === 'quiz' ? node.options.find((o) => o.id === buttonId) : undefined;
+      if (node?.type !== 'quiz' || !option) return unhandled;
+      // Each question counts once: answers to a question already left behind are ignored
+      if (session.nodeId !== node.id) return { handled: true, actions: [], session };
+      const right = option.id === node.correct;
+      vars.score = String(Number(vars.score ?? 0) + (right ? 1 : 0));
+      vars.quiz_total = String(Number(vars.quiz_total ?? 0) + 1);
+      vars.last_choice = option.label;
+      const answer = node.options.find((o) => o.id === node.correct)!.label;
+      const verdict = right ? '✅ Correct!' : `❌ Not quite. The answer is: ${answer}`;
+      actions.push({ type: 'send', text: [verdict, node.explanation ? interpolate(node.explanation, vars) : ''].filter(Boolean).join('\n\n') });
+      return run(node.next);
     }
     if (tag !== 'b' || !nodeId || !buttonId) return unhandled;
     const node = nodes.get(nodeId);
@@ -274,6 +290,20 @@ function advance(
 
       case 'wait':
         actions.push({ type: 'wait', nodeId: node.id, delayMs: waitMs(node.amount, node.unit) });
+        return node.id;
+
+      case 'quiz':
+        if (node.resetScore) {
+          vars.score = '0';
+          vars.quiz_total = '0';
+        }
+        actions.push({
+          type: 'send',
+          text: interpolate(node.text, vars),
+          imageUrl: node.imageUrl,
+          buttons: node.options.map((o) => ({ label: o.label, data: quizData(node.id, o.id) })),
+          keyboard: 'inline',
+        });
         return node.id;
 
       case 'subscribe':
