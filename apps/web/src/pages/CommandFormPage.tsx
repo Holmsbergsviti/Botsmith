@@ -141,7 +141,7 @@ export default function CommandFormPage() {
   return (
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
-      <main className="max-w-2xl mx-auto px-6 py-10">
+      <main className="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
         <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo mb-6">
           <ChevronLeft className="w-4 h-4" /> Back to bot
         </Link>

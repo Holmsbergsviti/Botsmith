@@ -55,12 +55,12 @@ export default function InlinePage() {
   return (
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
         <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo">
           <ChevronLeft className="w-4 h-4" /> {bot?.name ?? 'Bot'}
         </Link>
 
-        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
+        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 space-y-4">
           <div className="flex items-center gap-2">
             <AtSign className="w-5 h-5 text-hob-indigo" />
             <h1 className="font-serif text-2xl font-bold text-hob-indigo">Inline answers</h1>
@@ -78,7 +78,7 @@ export default function InlinePage() {
           <Spinner />
         ) : (
           <div className="grid lg:grid-cols-[1fr_320px] gap-8 items-start">
-            <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
+            <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 space-y-4">
               {!items.length && <p className="text-sm text-gray-400">No answers yet.</p>}
               <SortableList
                 className="space-y-3"

@@ -22,6 +22,8 @@ const time = (iso: string) => {
 export default function InboxPage() {
   const { id: botId } = useParams<{ id: string }>();
   const [selected, setSelected] = useState<string | null>(null);
+  // Phones show the list or one chat, not both
+  const [chatOpen, setChatOpen] = useState(false);
 
   const { data: bot } = useQuery({
     queryKey: ['bot', botId],
@@ -45,7 +47,7 @@ export default function InboxPage() {
   return (
     <div className="h-screen flex flex-col bg-hob-cream">
       <Navbar />
-      <div className="max-w-6xl w-full mx-auto px-6 pt-6 pb-3 flex items-center gap-3">
+      <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
         <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo">
           <ChevronLeft className="w-4 h-4" /> {bot?.name ?? 'Bot'}
         </Link>
@@ -55,18 +57,34 @@ export default function InboxPage() {
         )}
       </div>
 
-      <div className="flex-1 min-h-0 max-w-6xl w-full mx-auto px-6 pb-6">
+      <div className="flex-1 min-h-0 max-w-6xl w-full mx-auto px-2 sm:px-6 pb-2 sm:pb-6">
         <div className="h-full bg-white rounded-2xl border border-gray-100 shadow-sm flex overflow-hidden">
-          <aside className="w-72 shrink-0 border-r border-gray-100 overflow-y-auto">
+          <aside className={cn('w-full md:w-72 shrink-0 md:border-r border-gray-100 overflow-y-auto', chatOpen && 'hidden md:block')}>
             {isLoading ? (
               <div className="flex justify-center py-12"><Spinner /></div>
             ) : !conversations.length ? (
               <p className="p-6 text-sm text-gray-400">No conversations yet. They appear here when people message your bot.</p>
             ) : (
-              conversations.map((c) => <ConversationRow key={c.botUserId} c={c} active={c.botUserId === selected} onClick={() => setSelected(c.botUserId)} />)
+              conversations.map((c) => (
+                <ConversationRow
+                  key={c.botUserId}
+                  c={c}
+                  active={c.botUserId === selected}
+                  onClick={() => {
+                    setSelected(c.botUserId);
+                    setChatOpen(true);
+                  }}
+                />
+              ))
             )}
           </aside>
-          <section className="flex-1 min-w-0 flex flex-col">
+          <section className={cn('flex-1 min-w-0 flex-col', chatOpen ? 'flex' : 'hidden md:flex')}>
+            <button
+              onClick={() => setChatOpen(false)}
+              className="md:hidden flex items-center gap-1 px-3 py-3 text-sm text-gray-600 border-b border-gray-100"
+            >
+              <ChevronLeft className="w-5 h-5" /> All chats
+            </button>
             {selected ? (
               <Thread botId={botId!} botUserId={selected} />
             ) : (

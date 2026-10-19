@@ -96,12 +96,12 @@ export default function BroadcastsPage() {
   return (
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
-      <main className="max-w-5xl mx-auto px-6 py-10 space-y-8">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
         <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo">
           <ChevronLeft className="w-4 h-4" /> {bot?.name ?? 'Bot'}
         </Link>
 
-        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 grid md:grid-cols-[1fr_280px] gap-8">
+        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 grid md:grid-cols-[1fr_280px] gap-8">
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <Megaphone className="w-5 h-5 text-hob-indigo" />
@@ -231,15 +231,15 @@ export default function BroadcastsPage() {
         </section>
 
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm">
-          <h2 className="font-serif text-xl font-bold text-hob-indigo px-6 py-4 border-b border-gray-100">Your broadcasts</h2>
+          <h2 className="font-serif text-xl font-bold text-hob-indigo px-4 sm:px-6 py-4 border-b border-gray-100">Your broadcasts</h2>
           {isLoading ? (
-            <div className="flex justify-center py-10"><Spinner /></div>
+            <div className="flex justify-center py-6 sm:py-10"><Spinner /></div>
           ) : !data?.broadcasts.length ? (
-            <p className="text-center py-10 text-gray-400 text-sm">Nothing sent yet.</p>
+            <p className="text-center py-6 sm:py-10 text-gray-400 text-sm">Nothing sent yet.</p>
           ) : (
             <div className="divide-y divide-gray-50">
               {data.broadcasts.map((b) => (
-                <div key={b.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-6 py-3 text-sm">
+                <div key={b.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 sm:px-6 py-3 text-sm">
                   <span className="text-gray-500 w-36 shrink-0">
                     {new Date(b.status === 'SCHEDULED' && b.sendAt ? b.sendAt : b.createdAt).toLocaleString()}
                   </span>

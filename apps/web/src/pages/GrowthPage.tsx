@@ -75,12 +75,12 @@ export default function GrowthPage() {
   return (
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
         <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo">
           <ChevronLeft className="w-4 h-4" /> {bot?.name ?? 'Bot'}
         </Link>
 
-        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
+        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 space-y-4">
           <div className="flex items-center gap-2">
             <Gift className="w-5 h-5 text-hob-indigo" />
             <h1 className="font-serif text-2xl font-bold text-hob-indigo">Giveaways</h1>
@@ -127,11 +127,11 @@ export default function GrowthPage() {
         </section>
 
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm">
-          <h2 className="font-serif text-xl font-bold text-hob-indigo px-6 py-4 border-b border-gray-100">Your giveaways</h2>
+          <h2 className="font-serif text-xl font-bold text-hob-indigo px-4 sm:px-6 py-4 border-b border-gray-100">Your giveaways</h2>
           {isLoading ? (
             <div className="p-6"><Spinner /></div>
           ) : !giveaways?.length ? (
-            <p className="text-center py-10 text-gray-400 text-sm">No giveaways yet.</p>
+            <p className="text-center py-6 sm:py-10 text-gray-400 text-sm">No giveaways yet.</p>
           ) : (
             <div className="divide-y divide-gray-50">
               {giveaways.map((g) => (
@@ -146,7 +146,7 @@ export default function GrowthPage() {
           )}
         </section>
 
-        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
+        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 space-y-4">
           <div className="flex items-center gap-2">
             <Trophy className="w-5 h-5 text-hob-indigo" />
             <h2 className="font-serif text-xl font-bold text-hob-indigo">Referrals</h2>
@@ -185,7 +185,7 @@ export default function GrowthPage() {
 function GiveawayRow({ giveaway: g, onEnd, onCancel }: { giveaway: Giveaway; onEnd: () => void; onCancel: () => void }) {
   const status = g.status === 'RUNNING' ? `ends ${new Date(g.endsAt).toLocaleString()}` : g.status === 'ENDED' ? 'ended' : 'canceled';
   return (
-    <div className="px-6 py-3 text-sm space-y-1">
+    <div className="px-4 sm:px-6 py-3 text-sm space-y-1">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <span className="font-medium flex-1 min-w-0 truncate">🎁 {g.prize}</span>
         <span className="text-gray-500">{g.chat.title}</span>

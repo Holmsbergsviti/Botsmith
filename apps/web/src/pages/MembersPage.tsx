@@ -37,12 +37,12 @@ export default function MembersPage() {
   return (
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
         <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo">
           <ChevronLeft className="w-4 h-4" /> {bot?.name ?? 'Bot'}
         </Link>
 
-        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
+        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 space-y-4">
           <div className="flex items-center gap-2">
             <Crown className="w-5 h-5 text-hob-indigo" />
             <h1 className="font-serif text-2xl font-bold text-hob-indigo">Paid members</h1>
@@ -69,7 +69,7 @@ export default function MembersPage() {
         ) : data && data.memberships.length > 0 ? (
           <section className="bg-white rounded-2xl border border-gray-100 shadow-sm divide-y divide-gray-50">
             {data.memberships.map((m) => (
-              <div key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-6 py-3 text-sm">
+              <div key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 sm:px-6 py-3 text-sm">
                 <span className="flex-1 min-w-0 truncate font-medium">
                   {m.name} {m.username && <span className="text-gray-400 font-normal">@{m.username}</span>}
                 </span>

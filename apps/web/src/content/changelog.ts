@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-19',
+    title: 'Made for phones',
+    tag: 'Improved',
+    items: [
+      'Flow and app builders on phones: the canvas fills the screen, and an Add button opens a block menu that closes once you pick',
+      'Tap a block for Edit, add-after, duplicate and delete; new blocks land under the selected one and link to it',
+      'Editing and the test chat open as full-height panels with a Done button',
+      'A menu button replaces the row of icons at the top, the bot page puts the builders first, and the inbox shows the chat list, then one chat',
+    ],
+  },
+  {
+    date: '2026-10-19',
     title: 'Inline answers',
     tag: 'New',
     items: [
