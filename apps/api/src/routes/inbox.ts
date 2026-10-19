@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { decryptToken } from '../lib/crypto.js';
 import { loadPublishedFlow } from '../lib/runtime.js';
 import { sendFlowMessage } from '../lib/telegram.js';
+import { accessibleBot } from '../lib/access.js';
 
 // Live chat: owners read conversations and reply as a person. Mounted under /api/bots/:id
 
@@ -11,7 +12,7 @@ const replyBody = z.object({ text: z.string().trim().min(1).max(4096) });
 const inboxRoutes: FastifyPluginAsync = async (fastify) => {
   const ownedBot = (request: FastifyRequest) => {
     const { id } = request.params as { id: string };
-    return fastify.prisma.bot.findFirst({ where: { id, userId: request.user.userId } });
+    return fastify.prisma.bot.findFirst({ where: accessibleBot(id, request.user.userId) });
   };
 
   /** Ids of blocks where the bot is paused for a person (Talk to a human). */

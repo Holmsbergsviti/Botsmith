@@ -26,6 +26,7 @@ import statsRoutes from './routes/stats.js';
 import templateRoutes, { applyTemplateRoutes } from './routes/templates.js';
 import webhookRoutes from './routes/webhook.js';
 import builderBotRoutes, { setupBuilderBot } from './routes/builderBot.js';
+import { backfillTelegramBotIds } from './lib/botService.js';
 
 // Anyone who knows the signing secret can log in as any user, so never fall
 // back to a guessable one outside local development.
@@ -105,6 +106,8 @@ export async function buildServer() {
   // Keep the Botsmith bot's webhook, commands and menu button in place (no-op without BUILDER_BOT_TOKEN)
   fastify.addHook('onReady', async () => {
     void setupBuilderBot(fastify);
+    // Bots added before bots were shared get their Telegram id (cheap once done)
+    void backfillTelegramBotIds(fastify).catch((err) => fastify.log.warn({ err }, 'Bot id backfill failed'));
   });
 
   // Health check

@@ -5,6 +5,7 @@ import { decryptToken } from '../lib/crypto.js';
 import { botApi } from '../lib/telegram.js';
 import { publishPost } from '../lib/channels.js';
 import { activateBot } from '../lib/botService.js';
+import { accessibleBot } from '../lib/access.js';
 
 // Channels and groups the bot posts to, and its posts. Mounted under /api/bots/:id
 
@@ -29,7 +30,7 @@ interface TgChat {
 const channelRoutes: FastifyPluginAsync = async (fastify) => {
   const ownedBot = (request: FastifyRequest) => {
     const { id } = request.params as { id: string };
-    return fastify.prisma.bot.findFirst({ where: { id, userId: request.user.userId } });
+    return fastify.prisma.bot.findFirst({ where: accessibleBot(id, request.user.userId) });
   };
 
   fastify.get('/channels', { preHandler: [fastify.authenticate] }, async (request, reply) => {

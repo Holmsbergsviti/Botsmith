@@ -1,5 +1,6 @@
 import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
+import { accessibleBot } from '../lib/access.js';
 
 const templateRoutes: FastifyPluginAsync = async (fastify) => {
   // List all templates
@@ -27,7 +28,7 @@ export const applyTemplateRoutes: FastifyPluginAsync = async (fastify) => {
     }
 
     const bot = await fastify.prisma.bot.findFirst({
-      where: { id: botId, userId: request.user.userId },
+      where: accessibleBot(botId, request.user.userId),
     });
     if (!bot) {
       return reply.status(404).send({ error: 'Bot not found' });

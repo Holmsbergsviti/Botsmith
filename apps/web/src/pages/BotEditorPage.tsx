@@ -100,10 +100,18 @@ export default function BotEditorPage() {
   });
 
   const deleteBot = async () => {
-    if (!confirm('Are you sure you want to delete this bot? This cannot be undone.')) return;
+    const shared = !!botData?.shared;
+    if (
+      !confirm(
+        shared
+          ? 'Remove this bot from your account? It keeps working, and the account that shared it keeps it.'
+          : 'Are you sure you want to delete this bot? This cannot be undone.',
+      )
+    )
+      return;
     try {
       await botsApi.delete(id!);
-      toast('Bot deleted', 'info');
+      toast(shared ? 'Removed from your account' : 'Bot deleted', 'info');
       navigate('/dashboard');
     } catch {
       toast('Failed to delete bot', 'error');
@@ -171,6 +179,32 @@ export default function BotEditorPage() {
           </div>
         </div>
 
+        {botData.duplicateOf && (
+          <DuplicateBanner
+            liveName={botData.duplicateOf.name}
+            yours={botData.duplicateOf.yours}
+            onMerge={async () => {
+              if (!confirm('Delete this copy and use the live one? Anything you changed only in this copy will be lost.')) return;
+              try {
+                const { data } = await botsApi.merge(id!);
+                toast('Done! You now work on the live copy.', 'success');
+                qc.invalidateQueries({ queryKey: ['bots'] });
+                navigate(`/bots/${data.bot.id}`);
+              } catch {
+                toast('Could not switch. Try again.', 'error');
+              }
+            }}
+          />
+        )}
+        {!botData.duplicateOf && (botData.shared || (botData.memberCount ?? 0) > 0) && (
+          <p className="mb-6 text-sm text-gray-500 flex items-center gap-2">
+            <Users className="w-4 h-4" />
+            {botData.shared
+              ? 'Shared with you: another account added this bot first. You both edit the same bot.'
+              : `Shared with ${botData.memberCount} other account${botData.memberCount === 1 ? '' : 's'} that added this bot too. You all edit the same bot.`}
+          </p>
+        )}
+
         {/* Settings panel (inline) */}
         {editSettings && (
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 mb-8">
@@ -197,7 +231,7 @@ export default function BotEditorPage() {
                 <Button variant="ghost" onClick={() => setEditSettings(false)}>Cancel</Button>
                 <Button onClick={saveSettings} loading={savingSettings}>Save changes</Button>
                 <Button variant="danger" onClick={deleteBot} className="ml-auto">
-                  <Trash2 className="w-4 h-4" /> Delete bot
+                  <Trash2 className="w-4 h-4" /> {botData.shared ? 'Remove from my account' : 'Delete bot'}
                 </Button>
               </div>
             </div>
@@ -312,6 +346,23 @@ export default function BotEditorPage() {
           )}
         </div>
       </main>
+    </div>
+  );
+}
+
+/** A second copy of a Telegram bot that's also in Botsmith elsewhere: only the live copy gets messages. */
+function DuplicateBanner({ liveName, yours, onMerge }: { liveName: string; yours: boolean; onMerge: () => void }) {
+  return (
+    <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5 space-y-3">
+      <p className="font-semibold text-amber-900">This is a second copy of the same Telegram bot</p>
+      <p className="text-sm text-amber-900/80">
+        The bot was added to Botsmith twice{yours ? '' : ', once from another account'}. Telegram only talks to one copy,{' '}
+        <strong>{liveName}</strong>, so changes made here never reach your bot. Switch to the live copy to work on the bot everyone
+        sees{yours ? '' : '; it will be shared with you'}.
+      </p>
+      <Button size="sm" onClick={onMerge}>
+        Use the live copy
+      </Button>
     </div>
   );
 }

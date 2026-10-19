@@ -1,13 +1,14 @@
 import { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { groupSettingsSchema, readGroupSettings } from '@hob/flow';
 import { activateBot } from '../lib/botService.js';
+import { accessibleBot } from '../lib/access.js';
 
 // Groups the bot moderates (and channels, for join requests) and their settings. Mounted under /api/bots/:id
 
 const groupRoutes: FastifyPluginAsync = async (fastify) => {
   const ownedBot = (request: FastifyRequest) => {
     const { id } = request.params as { id: string };
-    return fastify.prisma.bot.findFirst({ where: { id, userId: request.user.userId } });
+    return fastify.prisma.bot.findFirst({ where: accessibleBot(id, request.user.userId) });
   };
 
   fastify.get('/groups', { preHandler: [fastify.authenticate] }, async (request, reply) => {

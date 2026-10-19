@@ -4,6 +4,7 @@ import type { Bot } from '@hob/db';
 import { BotError, activateBot, createBotForUser, pauseBot } from '../lib/botService.js';
 import { upsertTelegramUser, type TelegramIdentity } from '../lib/telegramAccounts.js';
 import { botApi } from '../lib/telegram.js';
+import { accessibleBot, accessibleBots } from '../lib/access.js';
 
 // The Botsmith bot itself: people create and manage their bots by chatting with it,
 // and open the builders as a Mini App. Enabled when BUILDER_BOT_TOKEN is set.
@@ -95,7 +96,7 @@ async function handleUpdate(fastify: FastifyInstance, token: string, update: Upd
     if (!chatId) return;
     const user = await upsertTelegramUser(fastify, cb.from);
     const [action, botId] = (cb.data ?? '').split(':');
-    const bot = botId ? await fastify.prisma.bot.findFirst({ where: { id: botId, userId: user.id } }) : null;
+    const bot = botId ? await fastify.prisma.bot.findFirst({ where: accessibleBot(botId, user.id) }) : null;
     if (!bot) return void (await send(chatId, 'I could not find that bot. Send /mybots to see your bots.'));
 
     if (action === 'on') {
@@ -126,19 +127,28 @@ async function handleUpdate(fastify: FastifyInstance, token: string, update: Upd
     // Don't leave the token sitting in the chat history
     await botApi(token, 'deleteMessage', { chat_id: chatId, message_id: msg.message_id }).catch(() => undefined);
     let bot: Bot;
+    let joined = false;
     try {
-      bot = await createBotForUser(fastify, user.id, text);
+      ({ bot, joined } = await createBotForUser(fastify, user.id, text));
     } catch (err) {
       const message = err instanceof BotError ? err.message : 'Something went wrong. Try again in a minute.';
       if (!(err instanceof BotError)) fastify.log.error({ err }, 'Builder bot: create failed');
       return void (await send(chatId, `❌ ${escapeHtml(message)}`, [[openApp('Open Botsmith')]]));
+    }
+    const handle = bot.username ? `@${bot.username}` : bot.name;
+    // Already in Botsmith under another account: you now share it, nothing else changes
+    if (joined) {
+      return void (await send(
+        chatId,
+        `🤝 <b>${escapeHtml(handle)}</b> was already set up in another Botsmith account. You now share it: you both edit the same bot.`,
+        [[openApp('🛠 Open builder', `/bots/${bot.id}/flow`)]],
+      ));
     }
     try {
       bot = await activateBot(fastify, bot);
     } catch (err) {
       fastify.log.warn({ err }, 'Builder bot: activate failed');
     }
-    const handle = bot.username ? `@${bot.username}` : bot.name;
     return void (await send(
       chatId,
       `🎉 <b>${escapeHtml(handle)}</b> is connected${bot.isActive ? ' and live' : ''}!\n\n` +
@@ -165,7 +175,7 @@ async function handleUpdate(fastify: FastifyInstance, token: string, update: Upd
     case '/app':
       return void (await send(chatId, 'Everything in one place:', [[openApp('🚀 Open Botsmith')]]));
     case '/mybots': {
-      const bots = await fastify.prisma.bot.findMany({ where: { userId: user.id }, orderBy: { createdAt: 'asc' } });
+      const bots = await fastify.prisma.bot.findMany({ where: accessibleBots(user.id), orderBy: { createdAt: 'asc' } });
       if (!bots.length) return void (await send(chatId, 'You have no bots yet. Send /newbot to see how to add one.'));
       for (const bot of bots) {
         const handle = bot.username ? `@${bot.username}` : bot.name;

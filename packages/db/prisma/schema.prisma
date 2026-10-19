@@ -13,22 +13,24 @@ datasource db {
 }
 
 model User {
-  id           String    @id @default(cuid())
+  id             String      @id @default(cuid())
   // People who sign up through the Botsmith Telegram bot have no email or password
-  email        String?   @unique
-  passwordHash String?
-  telegramId   String?   @unique
-  telegramName String?
-  plan         Plan      @default(FREE)
+  email          String?     @unique
+  passwordHash   String?
+  telegramId     String?     @unique
+  telegramName   String?
+  plan           Plan        @default(FREE)
   // Last monthly-usage warning sent to the owner, e.g. "2026-10:80" (see USAGE_WARNINGS in @hob/flow)
-  usageWarning String?
+  usageWarning   String?
   // Billing through Lemon Squeezy: a card on file is needed to sell, and Grow bills monthly usage
-  billing      Billing?
+  billing        Billing?
+  // Bots shared with this account by another owner (see BotMember)
+  botMemberships BotMember[]
   // When the owner was last told a bot couldn't take a payment because there's no card on file
-  sellNoticeAt DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  bots         Bot[]
+  sellNoticeAt   DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  bots           Bot[]
 }
 
 model Bot {
@@ -36,6 +38,10 @@ model Bot {
   userId         String
   user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   token          String         @unique
+  // Telegram's id for the bot (the digits before ":" in its token). One Telegram
+  // bot is one Botsmith bot; other accounts that add it join it as members.
+  telegramBotId  String?        @unique
+  members        BotMember[]
   name           String
   username       String?
   avatarUrl      String?
@@ -501,4 +507,18 @@ model Billing {
   reportedCents      Int       @default(0)
   reportedAt         DateTime?
   updatedAt          DateTime  @updatedAt
+}
+
+// Another account that can edit a bot: someone who added the same Telegram bot
+// (they had its token, so they control it anyway). The owner stays Bot.userId.
+model BotMember {
+  id        String   @id @default(cuid())
+  botId     String
+  bot       Bot      @relation(fields: [botId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([botId, userId])
+  @@index([userId])
 }

@@ -57,6 +57,12 @@ export default function NewBotPage() {
       // The real validation happens on POST /bots.
       // We'll preview by calling the API to verify.
       const res = await botsApi.create({ token: state.token.trim() });
+      // Already in Botsmith under another account: now shared, so open it as it is
+      if (res.data.joined) {
+        toast('This bot was already set up in another Botsmith account. You now share it and edit the same bot.', 'success');
+        navigate(`/bots/${res.data.bot.id}`);
+        return;
+      }
       // Bot created directly! Skip to step 2 and 3, then redirect.
       setState((s) => ({
         ...s,

@@ -1,4 +1,5 @@
 import { FastifyPluginAsync } from 'fastify';
+import { accessibleBot } from '../lib/access.js';
 
 const statsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get('/:id/stats', {
@@ -7,7 +8,7 @@ const statsRoutes: FastifyPluginAsync = async (fastify) => {
     const { id } = request.params as { id: string };
 
     const bot = await fastify.prisma.bot.findFirst({
-      where: { id, userId: request.user.userId },
+      where: accessibleBot(id, request.user.userId),
     });
     if (!bot) {
       return reply.status(404).send({ error: 'Bot not found' });

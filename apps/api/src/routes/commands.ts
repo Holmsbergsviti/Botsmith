@@ -1,6 +1,7 @@
 import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { Prisma } from '@hob/db';
+import { accessibleBot } from '../lib/access.js';
 
 const createCommandSchema = z.object({
   trigger: z.string().regex(/^\/[a-zA-Z0-9_]+$/, 'Trigger must start with / and contain only letters, numbers, and underscores'),
@@ -24,7 +25,7 @@ const commandRoutes: FastifyPluginAsync = async (fastify) => {
     const { id: botId } = request.params as { id: string };
 
     const bot = await fastify.prisma.bot.findFirst({
-      where: { id: botId, userId: request.user.userId },
+      where: accessibleBot(botId, request.user.userId),
     });
     if (!bot) {
       return reply.status(404).send({ error: 'Bot not found' });
@@ -45,7 +46,7 @@ const commandRoutes: FastifyPluginAsync = async (fastify) => {
     const { id: botId } = request.params as { id: string };
 
     const bot = await fastify.prisma.bot.findFirst({
-      where: { id: botId, userId: request.user.userId },
+      where: accessibleBot(botId, request.user.userId),
     });
     if (!bot) {
       return reply.status(404).send({ error: 'Bot not found' });
@@ -85,7 +86,7 @@ const commandRoutes: FastifyPluginAsync = async (fastify) => {
     preHandler: [fastify.authenticate],
   }, async (request, reply) => {
     const { id: botId } = request.params as { id: string };
-    const bot = await fastify.prisma.bot.findFirst({ where: { id: botId, userId: request.user.userId } });
+    const bot = await fastify.prisma.bot.findFirst({ where: accessibleBot(botId, request.user.userId) });
     if (!bot) {
       return reply.status(404).send({ error: 'Bot not found' });
     }
@@ -108,7 +109,7 @@ const commandRoutes: FastifyPluginAsync = async (fastify) => {
     const { id: botId, cid } = request.params as { id: string; cid: string };
 
     const bot = await fastify.prisma.bot.findFirst({
-      where: { id: botId, userId: request.user.userId },
+      where: accessibleBot(botId, request.user.userId),
     });
     if (!bot) {
       return reply.status(404).send({ error: 'Bot not found' });
@@ -131,7 +132,7 @@ const commandRoutes: FastifyPluginAsync = async (fastify) => {
     const { id: botId, cid } = request.params as { id: string; cid: string };
 
     const bot = await fastify.prisma.bot.findFirst({
-      where: { id: botId, userId: request.user.userId },
+      where: accessibleBot(botId, request.user.userId),
     });
     if (!bot) {
       return reply.status(404).send({ error: 'Bot not found' });
@@ -180,7 +181,7 @@ const commandRoutes: FastifyPluginAsync = async (fastify) => {
     const { id: botId, cid } = request.params as { id: string; cid: string };
 
     const bot = await fastify.prisma.bot.findFirst({
-      where: { id: botId, userId: request.user.userId },
+      where: accessibleBot(botId, request.user.userId),
     });
     if (!bot) {
       return reply.status(404).send({ error: 'Bot not found' });

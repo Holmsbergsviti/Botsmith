@@ -2,6 +2,7 @@ import { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Prisma } from '@hob/db';
 import { audience, sendBroadcastBatch } from '../lib/broadcasting.js';
+import { accessibleBot } from '../lib/access.js';
 
 // Broadcasts to everyone (or one tag), now or later, once or repeating.
 // Mounted under /api/bots/:id. Sending happens in batches (see lib/broadcasting).
@@ -22,7 +23,7 @@ const createBody = z.object({
 const broadcastRoutes: FastifyPluginAsync = async (fastify) => {
   const ownedBot = (request: FastifyRequest) => {
     const { id } = request.params as { id: string };
-    return fastify.prisma.bot.findFirst({ where: { id, userId: request.user.userId } });
+    return fastify.prisma.bot.findFirst({ where: accessibleBot(id, request.user.userId) });
   };
 
   fastify.get('/broadcasts', { preHandler: [fastify.authenticate] }, async (request, reply) => {

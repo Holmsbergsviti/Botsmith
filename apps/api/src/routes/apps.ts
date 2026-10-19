@@ -8,13 +8,14 @@ import { createInvoiceLink, setMenuButtonWebApp } from '../lib/telegram.js';
 import { NO_CARD_WARNING, PAYMENTS_OFF_TEXT, noteBlockedSale, ownerCanSell } from '../lib/billing.js';
 import { verifyInitData, type WebAppUser } from '../lib/webapp.js';
 import { notifyOwner } from '../lib/runtime.js';
+import { accessibleBot } from '../lib/access.js';
 
 // Owner routes, mounted under /api/bots/:id
 
 export const appRoutes: FastifyPluginAsync = async (fastify) => {
   const ownedBot = (request: FastifyRequest) => {
     const { id } = request.params as { id: string };
-    return fastify.prisma.bot.findFirst({ where: { id, userId: request.user.userId } });
+    return fastify.prisma.bot.findFirst({ where: accessibleBot(id, request.user.userId) });
   };
 
   fastify.get('/app', { preHandler: [fastify.authenticate] }, async (request, reply) => {
