@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Bot } from '@hob/db';
 import { planInfo } from './plans.js';
 import { decryptToken, encryptToken } from './crypto.js';
-import { deleteWebhook, getMe, setWebhook } from './telegram.js';
+import { deleteWebhook, getMe, isBotToken, setWebhook } from './telegram.js';
 
 // Bot lifecycle shared by the dashboard API and the Botsmith builder bot in Telegram.
 
@@ -29,6 +29,7 @@ export async function createBotForUser(
     );
   }
 
+  if (!isBotToken(token)) throw new BotError('That doesn\'t look like a bot token. Copy it again from @BotFather.');
   let botInfo;
   try {
     botInfo = await getMe(token);

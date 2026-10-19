@@ -1,6 +1,23 @@
 // Overridable so local tests can point at a fake Telegram server
 const BASE = process.env.TELEGRAM_API_URL ?? 'https://api.telegram.org';
 
+// Bot tokens come from customers, so they're checked before they become part of a
+// request address: digits, a colon, then letters, digits, - and _. Anything else
+// (slashes, ?, #, @, dots) could change which path or host the request goes to.
+const TOKEN = /^\d{3,20}:[A-Za-z0-9_-]{20,100}$/;
+const METHOD = /^[a-zA-Z]{3,64}$/;
+
+export const isBotToken = (token: string) => TOKEN.test(token);
+
+/** The Bot API address for a method, only for well-formed tokens and on the Telegram host. */
+export function botUrl(token: string, method: string): string {
+  if (!TOKEN.test(token)) throw new Error('Invalid bot token');
+  if (!METHOD.test(method)) throw new Error('Invalid Telegram method');
+  const url = new URL(`/bot${token}/${method}`, BASE);
+  if (url.origin !== new URL(BASE).origin) throw new Error('Invalid Telegram address');
+  return url.toString();
+}
+
 interface TelegramResponse<T> {
   ok: boolean;
   result?: T;
@@ -15,7 +32,7 @@ interface TelegramUser {
 }
 
 export async function getMe(token: string): Promise<TelegramUser> {
-  const res = await fetch(`${BASE}/bot${token}/getMe`);
+  const res = await fetch(botUrl(token, 'getMe'));
   const data = (await res.json()) as TelegramResponse<TelegramUser>;
   if (!data.ok || !data.result) {
     throw new Error(data.description ?? 'Invalid bot token');
@@ -37,7 +54,7 @@ export async function sendMessage(
   if (replyMarkup) {
     body.reply_markup = replyMarkup;
   }
-  const res = await fetch(`${BASE}/bot${token}/sendMessage`, {
+  const res = await fetch(botUrl(token, 'sendMessage'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -53,7 +70,7 @@ export async function answerCallbackQuery(
   callbackQueryId: string,
   text?: string,
 ): Promise<void> {
-  await fetch(`${BASE}/bot${token}/answerCallbackQuery`, {
+  await fetch(botUrl(token, 'answerCallbackQuery'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ callback_query_id: callbackQueryId, text: text ?? '' }),
@@ -61,7 +78,7 @@ export async function answerCallbackQuery(
 }
 
 export async function setWebhook(token: string, url: string, secretToken: string): Promise<void> {
-  const res = await fetch(`${BASE}/bot${token}/setWebhook`, {
+  const res = await fetch(botUrl(token, 'setWebhook'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -78,7 +95,7 @@ export async function setWebhook(token: string, url: string, secretToken: string
 }
 
 export async function deleteWebhook(token: string): Promise<void> {
-  const res = await fetch(`${BASE}/bot${token}/deleteWebhook`, {
+  const res = await fetch(botUrl(token, 'deleteWebhook'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ drop_pending_updates: false }),
@@ -97,7 +114,7 @@ export interface SendResult {
 }
 
 async function call(token: string, method: string, body: Record<string, unknown>): Promise<SendResult> {
-  const res = await fetch(`${BASE}/bot${token}/${method}`, {
+  const res = await fetch(botUrl(token, method), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -175,7 +192,7 @@ export async function sendFlowMessage(
 
 /** Fills the "/" command menu users see in the chat. */
 export async function setMyCommands(token: string, commands: { command: string; description: string }[]): Promise<void> {
-  const res = await fetch(`${BASE}/bot${token}/setMyCommands`, {
+  const res = await fetch(botUrl(token, 'setMyCommands'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ commands }),
@@ -218,7 +235,7 @@ export async function createInvoiceLink(
   token: string,
   invoice: { title: string; description: string; payload: string; amount: number; photoUrl?: string; subscriptionPeriod?: number },
 ): Promise<string> {
-  const res = await fetch(`${BASE}/bot${token}/createInvoiceLink`, {
+  const res = await fetch(botUrl(token, 'createInvoiceLink'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -239,7 +256,7 @@ export async function createInvoiceLink(
 
 /** Puts an "Open app" button next to the message box that opens the Mini App. */
 export async function setMenuButtonWebApp(token: string, text: string, url: string): Promise<void> {
-  const res = await fetch(`${BASE}/bot${token}/setChatMenuButton`, {
+  const res = await fetch(botUrl(token, 'setChatMenuButton'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ menu_button: { type: 'web_app', text, web_app: { url } } }),
@@ -250,7 +267,7 @@ export async function setMenuButtonWebApp(token: string, text: string, url: stri
 
 /** Calls any Bot API method; returns Telegram's `result` or throws with its description. */
 export async function botApi<T = unknown>(token: string, method: string, body: Record<string, unknown> = {}): Promise<T> {
-  const res = await fetch(`${BASE}/bot${token}/${method}`, {
+  const res = await fetch(botUrl(token, method), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
