@@ -5,7 +5,8 @@ import { deleteWebhook } from '../lib/telegram.js';
 import { verifyInitData } from '../lib/webapp.js';
 import { upsertTelegramUser } from '../lib/telegramAccounts.js';
 import { z } from 'zod';
-import { botLimit, monthlyPeople, planInfo } from '../lib/plans.js';
+import { estimateBill } from '@hob/flow';
+import { botLimit, monthlyPeople, planInfo, starsEarned } from '../lib/plans.js';
 
 const registerSchema = z.object({
   email: z.string().email(),
@@ -95,6 +96,7 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.status(404).send({ error: 'User not found' });
     }
     const { _count, passwordHash, telegramId, ...rest } = user;
+    const [peopleCount, stars] = await Promise.all([monthlyPeople(fastify, user.id), starsEarned(fastify, user.id)]);
     return reply.send({
       user: {
         ...rest,
@@ -103,9 +105,13 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
         planName: planInfo(user.plan).name,
         botCount: _count.bots,
         botLimit: botLimit(user.plan),
-        // People who used any of your bots in the last 30 days, against the plan's allowance
-        peopleCount: await monthlyPeople(fastify, user.id),
-        peopleLimit: planInfo(user.plan).people,
+        // People who used any of your bots and Stars they earned in the last 30 days
+        peopleCount,
+        peopleLimit: planInfo(user.plan).peopleLimit,
+        starsEarned: stars,
+        // What the last 30 days would cost on your plan, and on Grow
+        bill: estimateBill(user.plan, peopleCount, stars),
+        growBill: estimateBill('GROW', peopleCount, stars),
       },
     });
   });

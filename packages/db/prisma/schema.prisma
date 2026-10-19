@@ -293,12 +293,10 @@ enum JobStatus {
 }
 
 // Subscription tier; limits live in apps/api/src/lib/plans.ts
-// Priced by monthly active people; limits live in PLANS in @hob/flow
+// Free (small, limited) or Grow (pay as you grow); prices and limits live in @hob/flow plans.ts
 enum Plan {
   FREE
-  STARTER
-  GROWTH
-  BUSINESS
+  GROW
 }
 
 // Emails left on the landing page to hear about new features and paid plans
