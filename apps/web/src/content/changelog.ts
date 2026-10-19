@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-19',
+    title: 'Security fixes',
+    tag: 'Fixed',
+    items: [
+      'Bot tokens are checked before Botsmith sends anything to Telegram with them',
+      'Updated the page router and a styling tool to versions without known vulnerabilities',
+    ],
+  },
+  {
+    date: '2026-10-19',
     title: 'Mini App builder: 8 new blocks and 13 new templates',
     tag: 'New',
     items: [
