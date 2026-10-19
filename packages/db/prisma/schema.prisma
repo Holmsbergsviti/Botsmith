@@ -19,7 +19,9 @@ model User {
   passwordHash String?
   telegramId   String?  @unique
   telegramName String?
-  plan         Plan     @default(GUEST)
+  plan         Plan     @default(FREE)
+  // Last monthly-usage warning sent to the owner, e.g. "2026-10:80" (see USAGE_WARNINGS in @hob/flow)
+  usageWarning String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   bots         Bot[]
@@ -89,6 +91,8 @@ model BotUser {
   lastName       String?
   username       String?
   firstSeenAt    DateTime     @default(now())
+  // Last message, tap or payment; people active in the last 30 days count toward the plan
+  lastSeenAt     DateTime     @default(now())
   // Labels set by Tag blocks, used to target broadcasts
   tags           String[]     @default([])
   // Set when Telegram reports the person blocked the bot; skipped by broadcasts
@@ -105,6 +109,7 @@ model BotUser {
 
   @@unique([botId, telegramUserId])
   @@index([referredById])
+  @@index([botId, lastSeenAt])
 }
 
 model Message {
@@ -288,10 +293,12 @@ enum JobStatus {
 }
 
 // Subscription tier; limits live in apps/api/src/lib/plans.ts
+// Priced by monthly active people; limits live in PLANS in @hob/flow
 enum Plan {
-  GUEST
-  RESIDENT
-  NOBLE
+  FREE
+  STARTER
+  GROWTH
+  BUSINESS
 }
 
 // Emails left on the landing page to hear about new features and paid plans

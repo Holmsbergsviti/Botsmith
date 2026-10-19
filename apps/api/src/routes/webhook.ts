@@ -1,6 +1,8 @@
 import crypto from 'crypto';
 import { FastifyPluginAsync } from 'fastify';
 import type { FlowEvent } from '@hob/flow';
+import type { Plan } from '@hob/db';
+import { activeSince, canServeNewPerson, planInfo } from '../lib/plans.js';
 import { sendMessage, answerCallbackQuery, answerPreCheckoutQuery, botApi } from '../lib/telegram.js';
 import { decryptToken } from '../lib/crypto.js';
 import { loadPublishedFlow, notifyOwner, referralVars, runFlow } from '../lib/runtime.js';
@@ -70,6 +72,8 @@ interface TelegramUpdate {
 }
 
 const POWERED_BY = '\n\n_Powered by Botsmith_';
+// Simple /command replies carry the Botsmith note on the Free plan only
+const poweredBy = (plan: Plan) => (planInfo(plan).branding ? POWERED_BY : '');
 
 function secretMatches(expected: string | null, received: unknown): boolean {
   if (!expected || typeof received !== 'string') return false;
@@ -85,7 +89,7 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
 
     const bot = await fastify.prisma.bot.findUnique({
       where: { id: botId },
-      include: { commands: { orderBy: { sortOrder: 'asc' } }, user: { select: { telegramId: true } } },
+      include: { commands: { orderBy: { sortOrder: 'asc' } }, user: { select: { telegramId: true, plan: true } } },
     });
 
     // Telegram echoes the secret we registered in setWebhook; anything else is forged
@@ -119,6 +123,7 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
               firstName: from.first_name,
               lastName: from.last_name,
               username: from.username,
+              lastSeenAt: new Date(),
             },
             create: {
               botId: bot.id,
@@ -221,14 +226,20 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
           if (!from) return;
           if (msg.chat.type && msg.chat.type !== 'private') return;
 
+          // Over the plan's monthly people (once limits are enforced): keep serving people
+          // already active this month, but don't take on new ones
+          const known = await fastify.prisma.botUser.findUnique({
+            where: { botId_telegramUserId: { botId: bot.id, telegramUserId: String(from.id) } },
+            select: { lastSeenAt: true },
+          });
+          if ((!known || known.lastSeenAt < activeSince()) && !(await canServeNewPerson(fastify, bot.userId, bot.user.plan))) {
+            fastify.log.info({ botId: bot.id }, 'Monthly people limit reached; not serving a new person');
+            return;
+          }
+
           // Someone new arriving through a referral link: /start r<inviter's Telegram id>
           const referral = /^\/start r(\d+)$/.exec(text.trim());
-          const isNew =
-            !!referral &&
-            !(await fastify.prisma.botUser.findUnique({
-              where: { botId_telegramUserId: { botId: bot.id, telegramUserId: String(from.id) } },
-              select: { id: true },
-            }));
+          const isNew = !!referral && !known;
           const botUser = await upsertBotUser(from);
           if (isNew && referral![1] !== String(from.id)) {
             const inviter = await fastify.prisma.botUser.findUnique({
@@ -307,7 +318,7 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
           }
 
           if (replyText) {
-            const outText = replyText + POWERED_BY;
+            const outText = replyText + poweredBy(bot.user.plan);
             await sendMessage(rawToken, chatId, outText, command?.replyMarkup ?? undefined);
 
             await fastify.prisma.message.create({
@@ -372,7 +383,7 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const command = (bot.commands as any[]).find((cmd) => data === cmd.trigger);
           if (command) {
-            const outText = command.responseText + POWERED_BY;
+            const outText = command.responseText + poweredBy(bot.user.plan);
             await sendMessage(rawToken, chatId, outText, command.replyMarkup ?? undefined);
 
             await fastify.prisma.message.create({

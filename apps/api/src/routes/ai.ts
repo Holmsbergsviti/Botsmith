@@ -1,7 +1,7 @@
 import { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { encryptToken } from '../lib/crypto.js';
-import { aiAnswer, aiUsedToday } from '../lib/ai.js';
+import { aiAnswer, aiDailyLimit, aiUsedToday } from '../lib/ai.js';
 
 // AI answer settings and a "try it" box. Mounted under /api/bots/:id
 
@@ -18,13 +18,13 @@ const aiRoutes: FastifyPluginAsync = async (fastify) => {
     return fastify.prisma.bot.findFirst({ where: { id, userId: request.user.userId } });
   };
 
-  const view = async (bot: { id: string; aiEnabled: boolean; aiInstructions: string; aiApiKey: string | null }) => ({
+  const view = async (bot: { id: string; userId: string; aiEnabled: boolean; aiInstructions: string; aiApiKey: string | null }) => ({
     enabled: bot.aiEnabled,
     instructions: bot.aiInstructions,
     // The key itself never leaves the server
     hasOwnKey: !!bot.aiApiKey,
     platformKey: !!process.env.ANTHROPIC_API_KEY,
-    dailyLimit: Number(process.env.AI_DAILY_LIMIT ?? 100),
+    dailyLimit: await aiDailyLimit(fastify, bot.userId),
     usedToday: await aiUsedToday(fastify, bot.id),
   });
 

@@ -97,7 +97,7 @@ Add the bot to a group as an admin (with "Delete messages" and "Ban users") and 
 
 `/bots/:id/ai`: the owner writes about their business and turns AI answers on. Text messages that the flow, commands and keywords don't handle get an answer from Anthropic's Messages API, using only that text and the last few messages of the conversation. Chats handed to a person are never answered by AI.
 
-- `ANTHROPIC_API_KEY` (optional): platform key, limited to `AI_DAILY_LIMIT` answers per bot per day (default 100)
+- `ANTHROPIC_API_KEY` (optional): platform key, limited per bot per day by the owner's plan
 - Owners can add their own key on the page (stored encrypted, never returned) for unlimited answers
 - `AI_MODEL` (default `claude-haiku-5-5`), `ANTHROPIC_BASE_URL` (for tests)
 
@@ -226,13 +226,20 @@ Bots activated before this was added must be paused and activated once more.
 
 ---
 
-## Tiers (MVP)
+## Plans
 
-| Tier | Bots | Price |
-|------|------|-------|
-| Guest | 1 | Free |
-| Resident | 5 | ~$12/mo |
-| Noble | Unlimited | ~$59/mo |
+Plans are priced by **monthly active people**: different Telegram accounts that messaged, tapped or paid any of the owner's bots in the last 30 days (`BotUser.lastSeenAt`). Limits live in `packages/flow/src/plans.ts`, shared by the website and the API.
+
+| Plan | Price | People a month | Bots | AI answers a day per bot |
+|------|-------|----------------|------|--------------------------|
+| Free | $0 | 250 | 1 | 20 |
+| Starter | $9/mo | 1,000 | 3 | 100 |
+| Growth | $29/mo | 5,000 | 10 | 500 |
+| Business | $79/mo | 25,000 | Unlimited | 2,000 |
+
+- Owners get a Telegram message at 80% and 100% of their people (checked hourly by the scheduler, once per level per month).
+- `PLAN_LIMITS_ENFORCED=true` makes bots stop taking on *new* people past the limit; people already active that month keep being served. Leave it off until plans can be bought.
+- Free bots' simple `/command` replies end with "Powered by Botsmith".
 
 ---
 
