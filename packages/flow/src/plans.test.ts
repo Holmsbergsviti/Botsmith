@@ -35,3 +35,14 @@ describe('pricing', () => {
     expect(needsGrow(51)).toBe(true);
   });
 });
+
+describe('AI answers', () => {
+  it('are not part of Free', () => {
+    expect(estimateBill('FREE', 40, 0, 1_000)).toMatchObject({ aiAnswers: 0, ai: 0, total: 0 });
+  });
+  it('are included up to 300 a month on Grow, then $1 per 1,000', () => {
+    expect(estimateBill('GROW', 500, 0, 300)).toMatchObject({ ai: 0, total: 9 });
+    expect(estimateBill('GROW', 500, 0, 2_300)).toMatchObject({ ai: 2, total: 11 });
+    expect(estimateBill('GROW', 500, 0, 10_300)).toMatchObject({ ai: 10, total: 19 });
+  });
+});

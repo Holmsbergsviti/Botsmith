@@ -7,6 +7,7 @@ import { upsertTelegramUser } from '../lib/telegramAccounts.js';
 import { z } from 'zod';
 import { estimateBill } from '@hob/flow';
 import { botLimit, monthlyPeople, planInfo, starsEarned } from '../lib/plans.js';
+import { aiAnswersThisMonth } from '../lib/ai.js';
 
 const registerSchema = z.object({
   email: z.string().email(),
@@ -96,7 +97,11 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.status(404).send({ error: 'User not found' });
     }
     const { _count, passwordHash, telegramId, ...rest } = user;
-    const [peopleCount, stars] = await Promise.all([monthlyPeople(fastify, user.id), starsEarned(fastify, user.id)]);
+    const [peopleCount, stars, aiAnswers] = await Promise.all([
+      monthlyPeople(fastify, user.id),
+      starsEarned(fastify, user.id),
+      aiAnswersThisMonth(fastify, user.id),
+    ]);
     return reply.send({
       user: {
         ...rest,
@@ -110,8 +115,9 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
         peopleLimit: planInfo(user.plan).peopleLimit,
         starsEarned: stars,
         // What the last 30 days would cost on your plan, and on Grow
-        bill: estimateBill(user.plan, peopleCount, stars),
-        growBill: estimateBill('GROW', peopleCount, stars),
+        aiAnswers,
+        bill: estimateBill(user.plan, peopleCount, stars, aiAnswers),
+        growBill: estimateBill('GROW', peopleCount, stars, aiAnswers),
       },
     });
   });

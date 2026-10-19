@@ -83,6 +83,7 @@ export default function AccountPage() {
                 current={user.plan ?? 'FREE'}
                 initialPeople={Math.max(user.peopleCount ?? 0, 50)}
                 initialStars={user.starsEarned ?? 0}
+                initialAi={user.aiAnswers ?? 0}
                 action={(plan) =>
                   plan === (user.plan ?? 'FREE') ? (
                     <span className="block text-center text-xs font-semibold text-hob-indigo py-2">Current plan</span>
@@ -159,7 +160,7 @@ function PeopleUsage({
       )}
       {bill && (
         <p className="text-xs text-gray-500">
-          {plan === 'FREE' ? 'Free: ' : `Grow: ${formatUsd(bill.usage)} for people, `}
+          {plan === 'FREE' ? 'Free: ' : `Grow: ${formatUsd(bill.usage)} for people, ${bill.aiAnswers ? `${formatUsd(bill.ai)} for ${formatPeople(bill.aiAnswers)} AI answers, ` : ''}`}
           {bill.fee > 0 ? `${formatUsd(bill.fee)} for the ${Math.round(PLANS[plan].salesFee * 100)}% share of sales` : 'no sales share'}.
           {plan === 'FREE' && growBill && (over || used > (limit ?? 0) * 0.8)
             ? ` On Grow, the same month would cost ${formatUsd(growBill.total)} with no people limit.`
