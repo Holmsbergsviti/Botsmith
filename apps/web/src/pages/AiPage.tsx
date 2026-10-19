@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, KeyRound, Save, Send, Sparkles } from 'lucide-react';
+import { ChevronLeft, KeyRound, Lock, Save, Send, Sparkles } from 'lucide-react';
+import { PLANS, formatPeople, formatUsd } from '@hob/flow';
 import { aiApi, botsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
@@ -74,9 +75,9 @@ export default function AiPage() {
   const keyStatus = !ai
     ? ''
     : ai.hasOwnKey
-      ? 'Using your own Anthropic API key. No daily limit.'
+      ? 'Using your own Anthropic API key: Anthropic bills you directly, and Botsmith charges nothing for AI.'
       : ai.platformKey
-        ? `Free answers today: ${Math.min(ai.usedToday, ai.dailyLimit)} of ${ai.dailyLimit} used. Add your own key for unlimited answers.`
+        ? `${formatPeople(ai.answersThisMonth)} AI answers in the last 30 days across your bots. ${formatPeople(ai.included)} a month are included, then ${formatUsd(ai.pricePer1000)} per 1,000. With your own key, Botsmith doesn't charge for AI.`
         : 'Add your Anthropic API key to turn on AI answers.';
 
   return (
@@ -89,6 +90,21 @@ export default function AiPage() {
 
         {isLoading || !ai ? (
           <Spinner />
+        ) : !ai.allowed ? (
+          <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 space-y-3 max-w-2xl">
+            <div className="flex items-center gap-2">
+              <Lock className="w-5 h-5 text-hob-indigo" />
+              <h1 className="font-serif text-2xl font-bold text-hob-indigo">AI answers are on the Grow plan</h1>
+            </div>
+            <p className="text-sm text-gray-600">
+              On Grow, your bot can answer questions your flow doesn't cover, using what you write about your business. {formatPeople(PLANS.GROW.aiIncluded)}{' '}
+              answers a month are included, then {formatUsd(ai.pricePer1000)} per 1,000, or use your own Anthropic key and Botsmith charges
+              nothing for AI.
+            </p>
+            <Link to="/account#plan">
+              <Button size="sm">See Grow</Button>
+            </Link>
+          </section>
         ) : (
           <div className="grid lg:grid-cols-[1fr_340px] gap-8 items-start">
             <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 space-y-5">
