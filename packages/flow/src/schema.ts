@@ -93,6 +93,20 @@ export const paymentNodeSchema = z.object({
   next: id.optional(),
 });
 
+// A monthly Telegram Stars subscription. Paying members can be let into a private
+// channel or group the bot is an admin of, and are removed when they stop paying.
+export const membershipNodeSchema = z.object({
+  ...base,
+  type: z.literal('membership'),
+  title: z.string().min(1).max(32),
+  description: z.string().min(1).max(255),
+  // Stars per 30 days
+  amount: z.number().int().positive().max(10000),
+  // Botsmith id of a connected channel or group to invite members to (optional)
+  chatId: z.string().max(40).optional(),
+  next: id.optional(),
+});
+
 const tagName = z.string().regex(/^[\p{L}\p{N}_-]{1,32}$/u, 'Tags can use letters, numbers, - and _');
 
 // Labels people (e.g. customer, vip) so broadcasts can target them
@@ -194,6 +208,7 @@ export const nodeSchema = z.discriminatedUnion('type', [
   waitNodeSchema,
   subscribeNodeSchema,
   quizNodeSchema,
+  membershipNodeSchema,
   endNodeSchema,
 ]);
 
