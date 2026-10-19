@@ -204,6 +204,24 @@ export const aiApi = {
     api.post<{ answer: string }>(`/bots/${botId}/ai/try`, { question, instructions }),
 };
 
+// Paid memberships (Membership blocks)
+export interface MembershipRow {
+  id: string;
+  title: string;
+  amount: number;
+  status: 'ACTIVE' | 'EXPIRED';
+  renews: boolean;
+  expiresAt: string;
+  createdAt: string;
+  name: string;
+  username: string | null;
+}
+export const membershipsApi = {
+  list: (botId: string) =>
+    api.get<{ summary: { active: number; starsPerMonth: number }; memberships: MembershipRow[] }>(`/bots/${botId}/memberships`),
+  cancel: (botId: string, membershipId: string) => api.post(`/bots/${botId}/memberships/${membershipId}/cancel`),
+};
+
 // Templates
 export const templatesApi = {
   list: () => api.get<{ templates: Template[] }>('/templates'),

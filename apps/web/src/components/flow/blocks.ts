@@ -14,6 +14,7 @@ import {
   Hourglass,
   UserCheck,
   ListChecks,
+  Crown,
   type LucideIcon,
 } from 'lucide-react';
 import type { FlowNode, NodeType } from '@hob/flow';
@@ -40,6 +41,7 @@ export const BLOCKS: Record<NodeType, BlockMeta> = {
   human: { label: 'Talk to a human', hint: 'Pause the bot; you reply from the inbox', icon: Headset, accent: 'bg-teal-100 text-teal-800' },
   wait: { label: 'Wait', hint: 'Pause, then continue later (follow-ups)', icon: Hourglass, accent: 'bg-lime-100 text-lime-800' },
   quiz: { label: 'Quiz question', hint: 'Multiple choice with a right answer and a score', icon: ListChecks, accent: 'bg-fuchsia-100 text-fuchsia-800' },
+  membership: { label: 'Paid membership', hint: 'Monthly Stars subscription, members-only chat', icon: Crown, accent: 'bg-yellow-100 text-yellow-900' },
   subscribe: { label: 'Must join channel', hint: 'Continue only after joining your channel', icon: UserCheck, accent: 'bg-cyan-100 text-cyan-800' },
   random: { label: 'Random split', hint: 'A/B tests and giveaways', icon: Shuffle, accent: 'bg-indigo-100 text-indigo-800' },
   end: { label: 'End', hint: 'Stop the conversation here', icon: Square, accent: 'bg-gray-200 text-gray-700' },
@@ -47,7 +49,7 @@ export const BLOCKS: Record<NodeType, BlockMeta> = {
 
 export const PALETTE_GROUPS: { title: string; types: NodeType[] }[] = [
   { title: 'Conversation', types: ['start', 'message', 'question', 'quiz', 'condition', 'wait', 'random', 'end'] },
-  { title: 'Business', types: ['form', 'payment', 'tag', 'subscribe', 'human'] },
+  { title: 'Business', types: ['form', 'payment', 'membership', 'tag', 'subscribe', 'human'] },
   { title: 'Integrations', types: ['notify', 'webhook'] },
 ];
 
@@ -71,6 +73,8 @@ export function createBlock(type: NodeType, position: { x: number; y: number }, 
       return { id, type, position, formName: 'Leads', fields: ['name'], successText: 'Thanks, we got it!' };
     case 'payment':
       return { id, type, position, title: 'Order', description: 'Describe what the customer pays for', amount: 50, currency: 'XTR' };
+    case 'membership':
+      return { id, type, position, title: 'VIP club', description: 'Members-only posts and tips every week', amount: 100 };
     case 'tag':
       return { id, type, position, add: ['lead'] };
     case 'notify':
@@ -146,6 +150,7 @@ export function outHandles(node: FlowNode): OutHandle[] {
         { id: 'else', label: 'no', target: node.elseNext },
       ];
     case 'payment':
+    case 'membership':
       return [{ id: 'next', label: 'paid', target: node.next }];
     case 'subscribe':
       return [{ id: 'next', label: 'joined', target: node.next }];
@@ -194,6 +199,8 @@ export function summary(node: FlowNode): string {
       return `${node.formName}: ${node.fields.join(', ')}`;
     case 'payment':
       return `${node.title} · ${node.amount} ⭐`;
+    case 'membership':
+      return `${node.title} · ${node.amount} ⭐ a month`;
     case 'tag':
       return [
         node.add?.length ? `+ ${node.add.join(', ')}` : '',

@@ -17,6 +17,7 @@ import ChannelsPage from './pages/ChannelsPage';
 import GroupsPage from './pages/GroupsPage';
 import GrowthPage from './pages/GrowthPage';
 import AiPage from './pages/AiPage';
+import MembersPage from './pages/MembersPage';
 import AccountPage from './pages/AccountPage';
 import WhatsNewPage from './pages/WhatsNewPage';
 import TelegramEntryPage from './pages/TelegramEntryPage';
@@ -95,6 +96,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <AccountPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/bots/:id/members"
+            element={
+              <ProtectedRoute>
+                <MembersPage />
               </ProtectedRoute>
             }
           />

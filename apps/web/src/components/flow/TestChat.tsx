@@ -71,7 +71,7 @@ export default function TestChat({ flow, onActiveChange }: Props) {
       dispatch({ kind: 'resume', nodeId: b.data.slice(7) }, '⏩ Skipped the wait');
       return;
     }
-    if (b.data?.startsWith('p:')) {
+    if (b.data?.startsWith('p:') || b.data?.startsWith('m:')) {
       dispatch({ kind: 'payment', payload: b.data }, `💳 ${b.label}`);
       return;
     }
@@ -206,6 +206,15 @@ function render(action: Action, setKeyboard: (k: OutButton[]) => void): Bubble[]
           from: 'bot',
           text: `⏳ The bot waits ${formatDelay(action.delayMs)} here.`,
           buttons: [{ label: 'Skip the wait (test only)', data: `resume:${action.nodeId}` }],
+          inline: true,
+        },
+      ];
+    case 'membershipInvoice':
+      return [
+        {
+          from: 'bot',
+          text: `⭐ ${action.title}\n\n${action.description}\n\n${action.amount} Stars a month. Cancel any time in Telegram.`,
+          buttons: [{ label: `Subscribe for ${action.amount} ⭐ a month (test)`, data: action.payload }],
           inline: true,
         },
       ];
