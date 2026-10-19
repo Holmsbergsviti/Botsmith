@@ -1,7 +1,9 @@
 import { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { encryptToken } from '../lib/crypto.js';
-import { aiAnswer, aiDailyLimit, aiUsedToday } from '../lib/ai.js';
+import { AI_PRICE_PER_1000 } from '@hob/flow';
+import { aiAnswer, aiAnswersThisMonth, aiMessageFields } from '../lib/ai.js';
+import { planInfo } from '../lib/plans.js';
 
 // AI answer settings and a "try it" box. Mounted under /api/bots/:id
 
@@ -18,15 +20,23 @@ const aiRoutes: FastifyPluginAsync = async (fastify) => {
     return fastify.prisma.bot.findFirst({ where: { id, userId: request.user.userId } });
   };
 
-  const view = async (bot: { id: string; userId: string; aiEnabled: boolean; aiInstructions: string; aiApiKey: string | null }) => ({
-    enabled: bot.aiEnabled,
-    instructions: bot.aiInstructions,
-    // The key itself never leaves the server
-    hasOwnKey: !!bot.aiApiKey,
-    platformKey: !!process.env.ANTHROPIC_API_KEY,
-    dailyLimit: await aiDailyLimit(fastify, bot.userId),
-    usedToday: await aiUsedToday(fastify, bot.id),
-  });
+  const view = async (bot: { id: string; userId: string; aiEnabled: boolean; aiInstructions: string; aiApiKey: string | null }) => {
+    const owner = await fastify.prisma.user.findUnique({ where: { id: bot.userId }, select: { plan: true } });
+    const plan = planInfo(owner?.plan);
+    return {
+      enabled: bot.aiEnabled,
+      instructions: bot.aiInstructions,
+      // Free has no AI answers
+      allowed: plan.ai,
+      // The key itself never leaves the server
+      hasOwnKey: !!bot.aiApiKey,
+      platformKey: !!process.env.ANTHROPIC_API_KEY,
+      // Billed answers on Botsmith's key across your bots in the last 30 days
+      answersThisMonth: await aiAnswersThisMonth(fastify, bot.userId),
+      included: plan.aiIncluded,
+      pricePer1000: AI_PRICE_PER_1000,
+    };
+  };
 
   fastify.get('/ai', { preHandler: [fastify.authenticate] }, async (request, reply) => {
     const bot = await ownedBot(request);
@@ -59,7 +69,8 @@ const aiRoutes: FastifyPluginAsync = async (fastify) => {
     const result = await aiAnswer(fastify, { ...bot, aiInstructions: body.data.instructions ?? bot.aiInstructions }, body.data.question);
     if (!result.ok) return reply.status(400).send({ error: result.message });
     // Counts toward the daily limit like a real answer
-    if (!bot.aiApiKey) await fastify.prisma.message.create({ data: { botId: bot.id, direction: 'OUT', text: result.text, ai: true } });
+    // Counts toward the bill like a real answer
+    await fastify.prisma.message.create({ data: { botId: bot.id, direction: 'OUT', text: result.text, ...aiMessageFields(result.usage) } });
     return reply.send({ answer: result.text });
   });
 };

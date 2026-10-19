@@ -17,6 +17,16 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-10-19',
+    title: 'AI answers move to Grow',
+    tag: 'Improved',
+    items: [
+      'AI answers are part of the Grow plan, with 300 a month included and then $1 per 1,000',
+      'Using your own Anthropic key? Then Botsmith charges nothing for AI',
+      'The pricing section has an AI answers slider, and your account page shows AI in your monthly bill',
+    ],
+  },
+  {
+    date: '2026-10-19',
     title: 'New pricing: pay as you grow',
     tag: 'Improved',
     items: [

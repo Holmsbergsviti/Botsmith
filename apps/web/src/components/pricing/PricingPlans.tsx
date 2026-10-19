@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Check, Star, Users } from 'lucide-react';
+import { Check, Sparkles, Star, Users } from 'lucide-react';
 import {
+  AI_PRICE_PER_1000,
   GROW_BASE_PRICE,
   PLANS,
   PLAN_IDS,
@@ -17,6 +18,7 @@ import { cn } from '../../lib/utils';
 // Slider positions: audience sizes and monthly Stars sales
 const PEOPLE_STOPS = [50, 100, 250, 500, 1_000, 2_500, 5_000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000];
 const STAR_STOPS = [0, 500, 1_000, 5_000, 10_000, 50_000, 100_000, 500_000];
+const AI_STOPS = [0, 300, 1_000, 5_000, 20_000, 100_000];
 
 const nearest = (stops: number[], value: number) => stops.reduce((best, s, i) => (Math.abs(s - value) < Math.abs(stops[best]! - value) ? i : best), 0);
 
@@ -28,8 +30,10 @@ export default function PricingPlans({
   current,
   initialPeople = 1_000,
   initialStars = 0,
+  initialAi = 0,
   action,
 }: {
+  initialAi?: number;
   current?: PlanId;
   initialPeople?: number;
   initialStars?: number;
@@ -37,13 +41,15 @@ export default function PricingPlans({
 }) {
   const [peopleStop, setPeopleStop] = useState(() => nearest(PEOPLE_STOPS, initialPeople));
   const [starStop, setStarStop] = useState(() => nearest(STAR_STOPS, initialStars));
+  const [aiStop, setAiStop] = useState(() => nearest(AI_STOPS, initialAi));
+  const aiAnswers = AI_STOPS[aiStop]!;
   const people = PEOPLE_STOPS[peopleStop]!;
   const stars = STAR_STOPS[starStop]!;
   const recommended: PlanId = needsGrow(people) ? 'GROW' : 'FREE';
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 grid md:grid-cols-2 gap-6">
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 grid md:grid-cols-3 gap-6">
         <Slider
           id="people-slider"
           icon={<Users className="w-4 h-4 text-hob-indigo" />}
@@ -64,7 +70,17 @@ export default function PricingPlans({
           onChange={setStarStop}
           valueText={`${formatPeople(stars)} Stars a month, about ${formatUsd(Math.round(stars * STAR_USD))}`}
         />
-        <p className="md:col-span-2 text-xs text-gray-500">
+        <Slider
+          id="ai-slider"
+          icon={<Sparkles className="w-4 h-4 text-hob-indigo" />}
+          label="AI answers each month"
+          value={formatPeople(aiAnswers)}
+          stop={aiStop}
+          max={AI_STOPS.length - 1}
+          onChange={setAiStop}
+          valueText={`${formatPeople(aiAnswers)} AI answers a month`}
+        />
+        <p className="md:col-span-3 text-xs text-gray-500">
           A person counts once a month, however many messages they send and however many of your bots they use. Stars are worth about{' '}
           {(STAR_USD * 100).toFixed(1)}¢ each to you; they go straight to your bot, and our share is added to your monthly bill.
         </p>
@@ -73,7 +89,7 @@ export default function PricingPlans({
       <div className="grid md:grid-cols-2 gap-4">
         {PLAN_IDS.map((id) => {
           const plan = PLANS[id];
-          const bill = estimateBill(id, people, stars);
+          const bill = estimateBill(id, people, stars, aiAnswers);
           const tooSmall = id === 'FREE' && needsGrow(people);
           const isRecommended = recommended === id;
           const isCurrent = current === id;
@@ -113,6 +129,7 @@ export default function PricingPlans({
                       {id === 'GROW' ? (
                         <>
                           {formatUsd(bill.usage)} for {formatPeople(people)} people ({bill.centsPerPerson}¢ each)
+                          {bill.ai > 0 && <> + {formatUsd(bill.ai)} AI answers</>}
                           {bill.fee > 0 && <> + {formatUsd(bill.fee)} sales share</>}
                         </>
                       ) : bill.fee > 0 ? (
@@ -132,7 +149,9 @@ export default function PricingPlans({
                     : `${formatUsd(GROW_BASE_PRICE)} a month includes ${formatPeople(plan.people)} people, then cheaper per person as you grow`,
                   plan.bots === null ? 'Unlimited bots' : `${plan.bots} bot`,
                   `${Math.round(plan.salesFee * 100)}% of Stars your bots earn`,
-                  `${formatPeople(plan.aiPerDay)} AI answers a day per bot`,
+                  plan.ai
+                    ? `AI answers: ${formatPeople(plan.aiIncluded)} a month included, then ${formatUsd(AI_PRICE_PER_1000)} per 1,000 (free with your own Anthropic key)`
+                    : 'No AI answers',
                   ...(plan.branding ? ['"Powered by Botsmith" on simple replies'] : []),
                   ...plan.extras,
                 ].map((point) => (

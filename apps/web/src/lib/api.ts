@@ -191,10 +191,14 @@ export const growthApi = {
 export interface AiSettings {
   enabled: boolean;
   instructions: string;
+  /** False on Free, which has no AI answers */
+  allowed: boolean;
   hasOwnKey: boolean;
   platformKey: boolean;
-  dailyLimit: number;
-  usedToday: number;
+  /** Billed answers on Botsmith's key across your bots in the last 30 days */
+  answersThisMonth: number;
+  included: number;
+  pricePer1000: number;
 }
 export const aiApi = {
   get: (botId: string) => api.get<{ ai: AiSettings }>(`/bots/${botId}/ai`),
@@ -267,6 +271,8 @@ export interface User {
   peopleLimit?: number | null;
   /** Telegram Stars earned through your bots in the last 30 days */
   starsEarned?: number;
+  /** AI answers on Botsmith's key in the last 30 days */
+  aiAnswers?: number;
   /** What the last 30 days would cost on your plan, and on Grow */
   bill?: Bill;
   growBill?: Bill;

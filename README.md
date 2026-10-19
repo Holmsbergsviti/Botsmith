@@ -95,11 +95,12 @@ Add the bot to a group as an admin (with "Delete messages" and "Ban users") and 
 
 ## AI answers
 
-`/bots/:id/ai`: the owner writes about their business and turns AI answers on. Text messages that the flow, commands and keywords don't handle get an answer from Anthropic's Messages API, using only that text and the last few messages of the conversation. Chats handed to a person are never answered by AI.
+`/bots/:id/ai` (Grow plan only): the owner writes about their business and turns AI answers on. Text messages that the flow, commands and keywords don't handle get an answer from Claude (default `claude-haiku-5-5`, thinking off, low effort) through the official `@anthropic-ai/sdk`, using only that text and the last few messages of the conversation. Chats handed to a person are never answered by AI.
 
-- `ANTHROPIC_API_KEY` (optional): platform key, limited per bot per day by the owner's plan
-- Owners can add their own key on the page (stored encrypted, never returned) for unlimited answers
-- `AI_MODEL` (default `claude-haiku-5-5`), `ANTHROPIC_BASE_URL` (for tests)
+- Answers on Botsmith's key (`ANTHROPIC_API_KEY`) are billed: 300 a month included on Grow, then $1 per 1,000. Each answer stores its real `aiInputTokens` / `aiOutputTokens` on the message, so the margin can be checked. On Claude Haiku 5.5 ($0.10 / $0.50 per million tokens) an answer costs roughly $0.0002 to $0.0006.
+- Owners can add their own key on the page instead (stored encrypted, never returned); Anthropic bills them directly and Botsmith charges nothing for AI.
+- Safety cap: 2,000 billed answers per bot per day.
+- `AI_MODEL` overrides the model; `ANTHROPIC_BASE_URL` points the SDK at a test server.
 
 ## Mini App builder
 
@@ -236,7 +237,7 @@ Pricing lives in `packages/flow/src/plans.ts`, shared by the website and the API
 | Price | $0 | $9 includes 500 people, then per 1,000 extra: $10 (to 5k), $7 (to 25k), $4 (to 100k), $2 (beyond) |
 | Share of Stars earned | 5% | 2% |
 | Bots | 1 | unlimited |
-| AI answers a day per bot | 5 | 1,000 |
+| AI answers | none | 300 a month included, then $1 per 1,000 (no charge with the owner's own Anthropic key) |
 
 Examples on Grow: 5,000 people $54, 25,000 $194, 100,000 $494; the price per person falls from 1.8¢ to 0.5¢. Telegram pays Stars to the owner's bot, so the sales share is added to the monthly bill (estimated at $0.013 per Star) using the recorded `Payment` rows.
 

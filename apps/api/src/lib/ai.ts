@@ -1,21 +1,32 @@
+import Anthropic from '@anthropic-ai/sdk';
 import type { FastifyInstance } from 'fastify';
 import type { Bot } from '@hob/db';
+import { AI_DAILY_CAP } from '@hob/flow';
 import { decryptToken } from './crypto.js';
-import { planInfo } from './plans.js';
+import { activeSince, planInfo } from './plans.js';
 
 // AI answers: when the flow has nothing to say, reply using what the owner wrote
-// about their business. Uses the owner's own Anthropic key if they added one,
-// otherwise the platform key with a daily limit per bot set by the owner's plan.
+// about their business. Not on the Free plan. On Grow, answers on Botsmith's key
+// are counted and billed past the plan's included ones; owners can add their own
+// Anthropic key instead and pay Anthropic directly.
 
 const MODEL = process.env.AI_MODEL ?? 'claude-haiku-5-5';
-const BASE_URL = (process.env.ANTHROPIC_BASE_URL ?? 'https://api.anthropic.com').replace(/\/$/, '');
 // Serverless functions have about 10 seconds in total; leave room to send the reply
 const TIMEOUT_MS = 8_000;
 const HISTORY = 10;
 
 type Turn = { role: 'user' | 'assistant'; content: string };
 
-export type AiResult = { ok: true; text: string } | { ok: false; reason: 'no_key' | 'limit' | 'error'; message: string };
+export interface AiUsage {
+  inputTokens: number;
+  outputTokens: number;
+  /** Answered on Botsmith's key, so it counts toward the bill */
+  billed: boolean;
+}
+
+export type AiResult =
+  | { ok: true; text: string; usage: AiUsage }
+  | { ok: false; reason: 'plan' | 'no_key' | 'limit' | 'error'; message: string };
 
 const systemPrompt = (bot: Pick<Bot, 'name' | 'aiInstructions'>) =>
   [
@@ -26,7 +37,7 @@ const systemPrompt = (bot: Pick<Bot, 'name' | 'aiInstructions'>) =>
     `<business_info>\n${bot.aiInstructions.trim() || '(The owner has not written anything yet.)'}\n</business_info>`,
   ].join('\n\n');
 
-/** Whether a bot can use AI answers right now, and with which key. */
+/** Which key answers for this bot: the owner's own, or Botsmith's. */
 function keyFor(bot: Pick<Bot, 'aiApiKey'>): { key: string; own: boolean } | null {
   if (bot.aiApiKey) {
     try {
@@ -38,19 +49,16 @@ function keyFor(bot: Pick<Bot, 'aiApiKey'>): { key: string; own: boolean } | nul
   return process.env.ANTHROPIC_API_KEY ? { key: process.env.ANTHROPIC_API_KEY, own: false } : null;
 }
 
-export const aiAvailable = (bot: Pick<Bot, 'aiApiKey'>) => !!keyFor(bot);
-
-/** AI replies sent today on the platform key (bots with their own key aren't limited). */
-/** AI answers per bot per day on the platform key, from the owner's plan. */
-export async function aiDailyLimit(fastify: FastifyInstance, userId: string): Promise<number> {
-  const owner = await fastify.prisma.user.findUnique({ where: { id: userId }, select: { plan: true } });
-  return planInfo(owner?.plan).aiPerDay;
-}
-
+/** Billed AI answers a bot sent today (the daily safety cap). */
 export async function aiUsedToday(fastify: FastifyInstance, botId: string): Promise<number> {
   const start = new Date();
   start.setUTCHours(0, 0, 0, 0);
-  return fastify.prisma.message.count({ where: { botId, ai: true, createdAt: { gte: start } } });
+  return fastify.prisma.message.count({ where: { botId, aiBilled: true, createdAt: { gte: start } } });
+}
+
+/** Billed AI answers across the owner's bots in the last 30 days (for the bill). */
+export async function aiAnswersThisMonth(fastify: FastifyInstance, userId: string): Promise<number> {
+  return fastify.prisma.message.count({ where: { aiBilled: true, createdAt: { gte: activeSince() }, bot: { userId } } });
 }
 
 /** Earlier messages with this person, oldest first, as alternating turns ending with `question`. */
@@ -82,42 +90,55 @@ export async function aiAnswer(
   question: string,
   botUserId: string | null = null,
 ): Promise<AiResult> {
-  const key = keyFor(bot);
-  if (!key) return { ok: false, reason: 'no_key', message: 'Add your Anthropic API key to turn on AI answers.' };
-  const limit = key.own ? Infinity : await aiDailyLimit(fastify, bot.userId);
-  if (!key.own && (await aiUsedToday(fastify, bot.id)) >= limit) {
-    return {
-      ok: false,
-      reason: 'limit',
-      message: `Today's ${limit} AI answers on your plan are used up. Upgrade, or add your own API key for unlimited answers.`,
-    };
+  const owner = await fastify.prisma.user.findUnique({ where: { id: bot.userId }, select: { plan: true } });
+  if (!planInfo(owner?.plan).ai) {
+    return { ok: false, reason: 'plan', message: 'AI answers are part of the Grow plan.' };
   }
+  const key = keyFor(bot);
+  if (!key) return { ok: false, reason: 'no_key', message: 'AI answers are not set up yet. Add your own Anthropic API key to use them.' };
+  if (!key.own && (await aiUsedToday(fastify, bot.id)) >= AI_DAILY_CAP) {
+    return { ok: false, reason: 'limit', message: `This bot reached the safety limit of ${AI_DAILY_CAP} AI answers today. It resets at midnight UTC.` };
+  }
+
+  // ANTHROPIC_BASE_URL is honoured by the SDK (tests point it at a fake server)
+  const client = new Anthropic({ apiKey: key.key, timeout: TIMEOUT_MS, maxRetries: 0 });
   try {
-    const res = await fetch(`${BASE_URL}/v1/messages`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': key.key, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: 400,
-        system: systemPrompt(bot),
-        messages: await history(fastify, bot.id, botUserId, question.slice(0, 2000)),
-      }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+    const response = await client.messages.create({
+      model: MODEL,
+      max_tokens: 600,
+      // Short FAQ-style answers: no extended reasoning, which keeps them fast and cheap
+      thinking: { type: 'disabled' },
+      output_config: { effort: 'low' },
+      system: systemPrompt(bot),
+      messages: await history(fastify, bot.id, botUserId, question.slice(0, 2000)),
     });
-    if (!res.ok) {
-      fastify.log.warn({ botId: bot.id, status: res.status }, 'AI answer request failed');
-      const message = res.status === 401 ? 'The API key was not accepted.' : `The AI service answered with an error (${res.status}).`;
-      return { ok: false, reason: 'error', message };
+    if (response.stop_reason === 'refusal') {
+      return { ok: false, reason: 'error', message: 'The AI declined to answer that.' };
     }
-    const data = (await res.json()) as { content?: { type: string; text?: string }[] };
-    const text = (data.content ?? [])
-      .filter((c) => c.type === 'text')
-      .map((c) => c.text ?? '')
+    const text = response.content
+      .flatMap((block) => (block.type === 'text' ? [block.text] : []))
       .join('')
       .trim();
-    return text ? { ok: true, text } : { ok: false, reason: 'error', message: 'The AI gave an empty answer.' };
+    if (!text) return { ok: false, reason: 'error', message: 'The AI gave an empty answer.' };
+    return {
+      ok: true,
+      text,
+      usage: { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens, billed: !key.own },
+    };
   } catch (err) {
     fastify.log.warn({ err, botId: bot.id }, 'AI answer request failed');
+    if (err instanceof Anthropic.AuthenticationError) return { ok: false, reason: 'error', message: 'The API key was not accepted.' };
+    if (err instanceof Anthropic.RateLimitError) return { ok: false, reason: 'error', message: 'The AI service is busy. Try again in a moment.' };
+    if (err instanceof Anthropic.APIConnectionTimeoutError) return { ok: false, reason: 'error', message: 'The AI service did not answer in time.' };
+    if (err instanceof Anthropic.APIError) return { ok: false, reason: 'error', message: `The AI service answered with an error (${err.status ?? 'unknown'}).` };
     return { ok: false, reason: 'error', message: 'The AI service did not answer in time.' };
   }
 }
+
+/** Message fields that record an AI answer's cost. */
+export const aiMessageFields = (usage: AiUsage) => ({
+  ai: true,
+  aiBilled: usage.billed,
+  aiInputTokens: usage.inputTokens,
+  aiOutputTokens: usage.outputTokens,
+});

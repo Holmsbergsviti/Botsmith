@@ -9,7 +9,7 @@ import { loadPublishedFlow, notifyOwner, referralVars, runFlow } from '../lib/ru
 import { adminLinkCode } from '../lib/crypto.js';
 import { loadPublishedApp } from '../lib/app.js';
 import { recordVote } from '../lib/channels.js';
-import { aiAnswer } from '../lib/ai.js';
+import { aiAnswer, aiMessageFields } from '../lib/ai.js';
 import { recordMembershipPayment } from '../lib/memberships.js';
 import { answerInline } from '../lib/inline.js';
 import { joinGiveaway } from '../lib/giveaways.js';
@@ -329,7 +329,7 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
                 text: outText,
               },
             });
-          } else if (bot.aiEnabled && text.trim() && !text.startsWith('/')) {
+          } else if (bot.aiEnabled && planInfo(bot.user.plan).ai && text.trim() && !text.startsWith('/')) {
             // Nothing else matched: answer with AI from what the owner wrote about their business
             await botApi(rawToken, 'sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => undefined);
             const answer = await aiAnswer(fastify, bot, text, botUser.id);
@@ -337,7 +337,7 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
               // Plain text: AI output can contain characters Markdown would choke on
               await botApi(rawToken, 'sendMessage', { chat_id: chatId, text: answer.text });
               await fastify.prisma.message.create({
-                data: { botId: bot.id, botUserId: botUser.id, direction: 'OUT', text: answer.text, ai: true },
+                data: { botId: bot.id, botUserId: botUser.id, direction: 'OUT', text: answer.text, ...aiMessageFields(answer.usage) },
               });
             }
           }

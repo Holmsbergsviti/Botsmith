@@ -123,7 +123,12 @@ model Message {
   // OUT messages typed by a person in the inbox rather than sent by the flow
   byOperator Boolean   @default(false)
   // OUT messages written by AI answers
-  ai         Boolean   @default(false)
+  ai             Boolean   @default(false)
+  // Answered on Botsmith's AI key (counts toward the bill), not the owner's own key
+  aiBilled       Boolean   @default(false)
+  // Tokens the AI request used, to watch what answers really cost
+  aiInputTokens  Int?
+  aiOutputTokens Int?
   createdAt  DateTime  @default(now())
 
   @@index([botId, botUserId, createdAt])
