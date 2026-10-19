@@ -58,6 +58,7 @@ model Bot {
   channelPosts   ChannelPost[]
   giveaways      Giveaway[]
   memberships    Membership[]
+  blockStats     BlockStat[]
   sessions       Session[]
   submissions    Submission[]
   payments       Payment[]
@@ -451,4 +452,15 @@ model Membership {
 
   @@unique([botUserId, nodeId])
   @@index([status, expiresAt])
+}
+
+// How many times each flow block ran per day (UTC), for analytics
+model BlockStat {
+  botId  String
+  bot    Bot      @relation(fields: [botId], references: [id], onDelete: Cascade)
+  nodeId String
+  day    DateTime @db.Date
+  visits Int      @default(0)
+
+  @@id([botId, nodeId, day])
 }

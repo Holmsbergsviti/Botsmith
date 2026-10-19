@@ -397,3 +397,20 @@ describe('languages', () => {
     expect(texts(s)).toEqual(['Hello Ann']);
   });
 });
+
+describe('analytics', () => {
+  it('reports the blocks an event ran through', () => {
+    const flow: Flow = flowSchema.parse({
+      version: 1,
+      nodes: [
+        { id: 's', type: 'start', trigger: '/start', next: 'a' },
+        { id: 'a', type: 'message', text: 'Hi', next: 'q' },
+        { id: 'q', type: 'question', text: 'Name?', variable: 'name', next: 'b' },
+        { id: 'b', type: 'message', text: 'Thanks' },
+      ],
+    });
+    const first = step(flow, newSession(), { kind: 'text', text: '/start' });
+    expect(first.visited).toEqual(['s', 'a', 'q']);
+    expect(step(flow, first.session, { kind: 'text', text: 'Ann' }).visited).toEqual(['b']);
+  });
+});

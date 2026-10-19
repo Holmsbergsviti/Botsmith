@@ -61,6 +61,8 @@ export interface StepResult {
   handled: boolean;
   actions: Action[];
   session: Session;
+  /** Blocks this event ran through, in order (for analytics) */
+  visited?: string[];
 }
 
 const MAX_STEPS = 50;
@@ -102,9 +104,10 @@ export function step(flow: Flow, session: Session, event: FlowEvent, options: St
     return (lang && lang !== languages[0] && translations?.[lang]?.trim()) || text;
   };
 
+  const visited: string[] = [];
   const run = (startId: string | undefined): StepResult => {
-    const parkedOn = advance(nodes, startId, vars, actions, random, tr);
-    return { handled: true, actions, session: { nodeId: parkedOn, vars } };
+    const parkedOn = advance(nodes, startId, vars, actions, random, tr, visited);
+    return { handled: true, actions, session: { nodeId: parkedOn, vars }, visited };
   };
 
   if (event.kind === 'text') {
@@ -114,6 +117,7 @@ export function step(flow: Flow, session: Session, event: FlowEvent, options: St
       const start = flow.nodes.find((n) => n.type === 'start' && n.trigger.toLowerCase() === name);
       if (start && start.type === 'start') {
         if (command.arg) vars.start_param = command.arg;
+        visited.push(start.id);
         return run(start.next);
       }
     }
@@ -142,7 +146,10 @@ export function step(flow: Flow, session: Session, event: FlowEvent, options: St
     }
 
     const byKeyword = findKeyword(flow, event.text);
-    if (byKeyword) return run(byKeyword.next);
+    if (byKeyword) {
+      visited.push(byKeyword.id);
+      return run(byKeyword.next);
+    }
     return unhandled;
   }
 
@@ -231,10 +238,12 @@ function advance(
   actions: Action[],
   random: () => number,
   tr: Translate,
+  visited: string[],
 ): string | null {
   for (let i = 0; i < MAX_STEPS && id; i++) {
     const node = nodes.get(id);
     if (!node) return null;
+    visited.push(node.id);
 
     switch (node.type) {
       case 'start':
