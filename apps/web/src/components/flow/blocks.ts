@@ -13,6 +13,7 @@ import {
   Shuffle,
   Hourglass,
   UserCheck,
+  ListChecks,
   type LucideIcon,
 } from 'lucide-react';
 import type { FlowNode, NodeType } from '@hob/flow';
@@ -38,13 +39,14 @@ export const BLOCKS: Record<NodeType, BlockMeta> = {
   webhook: { label: 'Send to webhook', hint: 'Pass answers to Sheets, a CRM, Zapier', icon: Webhook, accent: 'bg-slate-200 text-slate-800' },
   human: { label: 'Talk to a human', hint: 'Pause the bot; you reply from the inbox', icon: Headset, accent: 'bg-teal-100 text-teal-800' },
   wait: { label: 'Wait', hint: 'Pause, then continue later (follow-ups)', icon: Hourglass, accent: 'bg-lime-100 text-lime-800' },
+  quiz: { label: 'Quiz question', hint: 'Multiple choice with a right answer and a score', icon: ListChecks, accent: 'bg-fuchsia-100 text-fuchsia-800' },
   subscribe: { label: 'Must join channel', hint: 'Continue only after joining your channel', icon: UserCheck, accent: 'bg-cyan-100 text-cyan-800' },
   random: { label: 'Random split', hint: 'A/B tests and giveaways', icon: Shuffle, accent: 'bg-indigo-100 text-indigo-800' },
   end: { label: 'End', hint: 'Stop the conversation here', icon: Square, accent: 'bg-gray-200 text-gray-700' },
 };
 
 export const PALETTE_GROUPS: { title: string; types: NodeType[] }[] = [
-  { title: 'Conversation', types: ['start', 'message', 'question', 'condition', 'wait', 'random', 'end'] },
+  { title: 'Conversation', types: ['start', 'message', 'question', 'quiz', 'condition', 'wait', 'random', 'end'] },
   { title: 'Business', types: ['form', 'payment', 'tag', 'subscribe', 'human'] },
   { title: 'Integrations', types: ['notify', 'webhook'] },
 ];
@@ -89,6 +91,22 @@ export function createBlock(type: NodeType, position: { x: number; y: number }, 
       };
     case 'wait':
       return { id, type, position, amount: 1, unit: 'days' };
+    case 'quiz': {
+      const right = newId();
+      return {
+        id,
+        type,
+        position,
+        text: 'Which planet is the biggest?',
+        options: [
+          { id: right, label: 'Jupiter' },
+          { id: newId(), label: 'Mars' },
+          { id: newId(), label: 'Venus' },
+        ],
+        correct: right,
+        resetScore: !existing.some((n) => n.type === 'quiz'),
+      };
+    }
     case 'subscribe':
       return { id, type, position, channel: '@your_channel', text: 'To continue, join our channel, then press "I\'ve joined".' };
     case 'end':
@@ -193,6 +211,8 @@ export function summary(node: FlowNode): string {
       return node.branches.map((b) => b.label).join(' / ');
     case 'subscribe':
       return `Must join ${node.channel}`;
+    case 'quiz':
+      return `${node.text}\n${node.options.map((o) => (o.id === node.correct ? `✓ ${o.label}` : o.label)).join(' · ')}`;
     case 'wait':
       return `Wait ${node.amount} ${node.amount === 1 ? node.unit.replace(/s$/, '') : node.unit}`;
     case 'end':
