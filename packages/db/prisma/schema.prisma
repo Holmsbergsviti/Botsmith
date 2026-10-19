@@ -13,17 +13,21 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   // People who sign up through the Botsmith Telegram bot have no email or password
-  email        String?  @unique
+  email        String?   @unique
   passwordHash String?
-  telegramId   String?  @unique
+  telegramId   String?   @unique
   telegramName String?
-  plan         Plan     @default(FREE)
+  plan         Plan      @default(FREE)
   // Last monthly-usage warning sent to the owner, e.g. "2026-10:80" (see USAGE_WARNINGS in @hob/flow)
   usageWarning String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  // Billing through Lemon Squeezy: a card on file is needed to sell, and Grow bills monthly usage
+  billing      Billing?
+  // When the owner was last told a bot couldn't take a payment because there's no card on file
+  sellNoticeAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
   bots         Bot[]
 }
 
@@ -113,15 +117,15 @@ model BotUser {
 }
 
 model Message {
-  id         String    @id @default(cuid())
-  botId      String
-  bot        Bot       @relation(fields: [botId], references: [id], onDelete: Cascade)
-  botUserId  String?
-  botUser    BotUser?  @relation(fields: [botUserId], references: [id])
-  direction  Direction
-  text       String
+  id             String    @id @default(cuid())
+  botId          String
+  bot            Bot       @relation(fields: [botId], references: [id], onDelete: Cascade)
+  botUserId      String?
+  botUser        BotUser?  @relation(fields: [botUserId], references: [id])
+  direction      Direction
+  text           String
   // OUT messages typed by a person in the inbox rather than sent by the flow
-  byOperator Boolean   @default(false)
+  byOperator     Boolean   @default(false)
   // OUT messages written by AI answers
   ai             Boolean   @default(false)
   // Answered on Botsmith's AI key (counts toward the bill), not the owner's own key
@@ -129,7 +133,7 @@ model Message {
   // Tokens the AI request used, to watch what answers really cost
   aiInputTokens  Int?
   aiOutputTokens Int?
-  createdAt  DateTime  @default(now())
+  createdAt      DateTime  @default(now())
 
   @@index([botId, botUserId, createdAt])
 }
@@ -442,25 +446,25 @@ enum MembershipStatus {
 // Telegram renews it every 30 days; when a renewal doesn't arrive it expires and
 // the person is removed from the members-only chat.
 model Membership {
-  id         String           @id @default(cuid())
-  botId      String
-  bot        Bot              @relation(fields: [botId], references: [id], onDelete: Cascade)
-  botUserId  String
-  botUser    BotUser          @relation(fields: [botUserId], references: [id], onDelete: Cascade)
+  id        String           @id @default(cuid())
+  botId     String
+  bot       Bot              @relation(fields: [botId], references: [id], onDelete: Cascade)
+  botUserId String
+  botUser   BotUser          @relation(fields: [botUserId], references: [id], onDelete: Cascade)
   // The Membership block in the flow
-  nodeId     String
-  title      String
-  amount     Int
+  nodeId    String
+  title     String
+  amount    Int
   // Botsmith TelegramChat id of the members-only chat, if the block has one
-  chatId     String?
-  status     MembershipStatus @default(ACTIVE)
+  chatId    String?
+  status    MembershipStatus @default(ACTIVE)
   // False once the owner stopped the subscription from the dashboard
-  renews     Boolean          @default(true)
-  expiresAt  DateTime
+  renews    Boolean          @default(true)
+  expiresAt DateTime
   // Telegram charge id of the latest payment (needed to cancel the subscription)
-  chargeId   String
-  createdAt  DateTime         @default(now())
-  updatedAt  DateTime         @updatedAt
+  chargeId  String
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
 
   @@unique([botUserId, nodeId])
   @@index([status, expiresAt])
@@ -475,4 +479,26 @@ model BlockStat {
   visits Int      @default(0)
 
   @@id([botId, nodeId, day])
+}
+
+// A Lemon Squeezy subscription that keeps the owner's card on file. Usage (people,
+// AI answers, the share of Stars sales) is reported to it in cents and charged monthly.
+model Billing {
+  userId             String    @id
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriptionId     String    @unique
+  subscriptionItemId String?
+  customerId         String?
+  // Lemon Squeezy status: on_trial, active, paused, past_due, unpaid, cancelled, expired
+  status             String
+  cardBrand          String?
+  cardLastFour       String?
+  // Start of the billing period usage is counted from, and when it renews
+  periodStart        DateTime  @default(now())
+  renewsAt           DateTime?
+  endsAt             DateTime?
+  // Last amount reported for this period, to skip unchanged reports
+  reportedCents      Int       @default(0)
+  reportedAt         DateTime?
+  updatedAt          DateTime  @updatedAt
 }

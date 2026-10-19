@@ -232,7 +232,22 @@ Bots activated before this was added must be paused and activated once more.
 Pricing lives in `packages/flow/src/plans.ts`, shared by the website and the API. "People" means different Telegram accounts that messaged, tapped or paid any of the owner's bots in the last 30 days (`BotUser.lastSeenAt`).
 
 | | Free | Grow |
-|---|---|---|
+|
+
+### Billing (Lemon Squeezy)
+
+Lemon Squeezy is the merchant of record (it handles tax and works for sellers in Serbia). Every account that sells or is on Grow keeps a card on file through a Lemon Squeezy subscription; Botsmith works out the bill itself (`estimateBill`) and reports it in cents each hour.
+
+- **Selling needs a card on file.** Telegram pays Stars straight to the owner's bot, so the sales share can only be collected from a saved card. Without one, Take payment and Paid membership blocks and Mini App products show customers "payments aren't available right now", the owner gets a Telegram message (at most once a day), and publishing warns about it.
+- If the card fails for good (`unpaid` / `expired`), selling stops and the account drops to Free.
+
+Setup in Lemon Squeezy:
+1. Create a product **Botsmith usage** with one subscription variant: **usage-based**, $0.01 per unit, billed monthly, usage aggregation **"Most recent usage during a period"** (the API reports the period-to-date total with `action: set`).
+2. Settings → Webhooks: URL `https://<your-site>/api/billing/webhook`, a signing secret, and all `subscription_*` events.
+3. Settings → API: create a key.
+4. Netlify env vars: `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_VARIANT_ID`, `LEMONSQUEEZY_WEBHOOK_SECRET`. Without them billing is off: nothing is charged and selling isn't gated (handy for local development).
+
+---|---|---|
 | People a month | up to 50 | unlimited |
 | Price | $0 | $9 includes 500 people, then per 1,000 extra: $10 (to 5k), $7 (to 25k), $4 (to 100k), $2 (beyond) |
 | Share of Stars earned | 5% | 2% |

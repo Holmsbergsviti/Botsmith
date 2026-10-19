@@ -11,6 +11,23 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-19',
+    title: 'Card on file and online billing',
+    tag: 'New',
+    items: [
+      'Add a card on your Account page to start Grow or to let your bots take payments',
+      'Payments are handled by Lemon Squeezy; Botsmith never sees your card number',
+      'Your account page shows what this billing period costs so far, and links to your invoices',
+      "Bots without a card on file can't take payments, and you'll get a message in Telegram if a customer tries",
+    ],
+  },
+  {
+    date: '2026-10-19',
+    title: 'Templates page shows the right cards again',
+    tag: 'Fixed',
+    items: ['Filtering templates by category no longer shows repeated "Quiz with a score" cards'],
+  },
+  {
+    date: '2026-10-19',
     title: 'AI answers move to Grow',
     tag: 'Improved',
     items: [

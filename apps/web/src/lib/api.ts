@@ -243,6 +243,23 @@ export const inlineApi = {
   save: (botId: string, items: InlineItem[]) => api.put<{ items: InlineItem[] }>(`/bots/${botId}/inline`, { items }),
 };
 
+// Billing (Lemon Squeezy): card on file, plan, this period's bill
+export interface BillingInfo {
+  /** False until the site's Lemon Squeezy keys are set */
+  enabled: boolean;
+  plan: Plan;
+  canSell: boolean;
+  card: { status: string; brand: string | null; lastFour: string | null; renewsAt: string | null; endsAt: string | null } | null;
+  periodStart: string | null;
+  bill: Bill | null;
+}
+export const billingApi = {
+  get: () => api.get<BillingInfo>('/billing'),
+  checkout: (plan: Plan) => api.post<{ url: string }>('/billing/checkout', { plan }),
+  setPlan: (plan: Plan) => api.post<{ plan: Plan }>('/billing/plan', { plan }),
+  portal: () => api.get<{ url: string }>('/billing/portal'),
+};
+
 // Templates
 export const templatesApi = {
   list: () => api.get<{ templates: Template[] }>('/templates'),
