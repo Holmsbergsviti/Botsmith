@@ -2,13 +2,14 @@ import { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { inlineItemsSchema } from '@hob/flow';
 import { activateBot } from '../lib/botService.js';
 import { readInlineItems } from '../lib/inline.js';
+import { accessibleBot } from '../lib/access.js';
 
 // Inline mode answers. Mounted under /api/bots/:id
 
 const inlineRoutes: FastifyPluginAsync = async (fastify) => {
   const ownedBot = (request: FastifyRequest) => {
     const { id } = request.params as { id: string };
-    return fastify.prisma.bot.findFirst({ where: { id, userId: request.user.userId } });
+    return fastify.prisma.bot.findFirst({ where: accessibleBot(id, request.user.userId) });
   };
 
   fastify.get('/inline', { preHandler: [fastify.authenticate] }, async (request, reply) => {

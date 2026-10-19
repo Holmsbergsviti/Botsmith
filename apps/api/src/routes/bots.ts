@@ -2,7 +2,8 @@ import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { deleteWebhook } from '../lib/telegram.js';
 import { decryptToken, adminLinkCode } from '../lib/crypto.js';
-import { BotError, activateBot, createBotForUser, pauseBot } from '../lib/botService.js';
+import { BotError, activateBot, createBotForUser, liveCopyOf, pauseBot } from '../lib/botService.js';
+import { accessibleBot, accessibleBots } from '../lib/access.js';
 
 const createBotSchema = z.object({
   token: z.string().trim().min(1, 'Bot token is required'),
@@ -21,7 +22,7 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
     preHandler: [fastify.authenticate],
   }, async (request, reply) => {
     const bots = await fastify.prisma.bot.findMany({
-      where: { userId: request.user.userId },
+      where: accessibleBots(request.user.userId),
       include: {
         _count: { select: { commands: true, botUsers: true } },
       },
@@ -41,6 +42,10 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
       updatedAt: bot.updatedAt,
       commandCount: bot._count.commands,
       userCount: bot._count.botUsers,
+      // Shared with you by another account
+      shared: bot.userId !== request.user.userId,
+      // A second copy of a Telegram bot that's also in Botsmith elsewhere (added before bots were shared)
+      duplicate: !bot.telegramBotId,
     }));
 
     return reply.send({ bots: botsWithStats });
@@ -57,14 +62,17 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
     const { token, name } = result.data;
 
     let bot;
+    let joined;
     try {
-      bot = await createBotForUser(fastify, request.user.userId, token, { name });
+      ({ bot, joined } = await createBotForUser(fastify, request.user.userId, token, { name }));
     } catch (err) {
       if (err instanceof BotError) return reply.status(err.status).send({ error: err.message });
       throw err;
     }
 
-    return reply.status(201).send({
+    return reply.status(joined ? 200 : 201).send({
+      // The bot was already in Botsmith under another account; you now share it
+      joined,
       bot: {
         id: bot.id,
         name: bot.name,
@@ -84,15 +92,16 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
     const { id } = request.params as { id: string };
 
     const bot = await fastify.prisma.bot.findFirst({
-      where: { id, userId: request.user.userId },
+      where: accessibleBot(id, request.user.userId),
       include: {
-        _count: { select: { commands: true, botUsers: true } },
+        _count: { select: { commands: true, botUsers: true, members: true } },
       },
     });
 
     if (!bot) {
       return reply.status(404).send({ error: 'Bot not found' });
     }
+    const live = await liveCopyOf(fastify, bot);
 
     return reply.send({
       bot: {
@@ -110,6 +119,10 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
         // Owner alerts: send "/admin <code>" to the bot from your own Telegram
         adminLinked: !!bot.adminChatId,
         adminLinkCode: adminLinkCode(bot.id),
+        shared: bot.userId !== request.user.userId,
+        memberCount: bot._count.members,
+        // This is a second copy of a Telegram bot that's in Botsmith elsewhere
+        duplicateOf: live ? { id: live.id, name: live.name, yours: live.userId === request.user.userId } : null,
       },
     });
   });
@@ -117,7 +130,7 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
   // Stop sending owner alerts to the linked chat
   fastify.post('/:id/admin/unlink', { preHandler: [fastify.authenticate] }, async (request, reply) => {
     const { id } = request.params as { id: string };
-    const bot = await fastify.prisma.bot.findFirst({ where: { id, userId: request.user.userId } });
+    const bot = await fastify.prisma.bot.findFirst({ where: accessibleBot(id, request.user.userId) });
     if (!bot) return reply.status(404).send({ error: 'Bot not found' });
     await fastify.prisma.bot.update({ where: { id }, data: { adminChatId: null } });
     return reply.send({ ok: true });
@@ -134,7 +147,7 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
     }
 
     const bot = await fastify.prisma.bot.findFirst({
-      where: { id, userId: request.user.userId },
+      where: accessibleBot(id, request.user.userId),
     });
     if (!bot) {
       return reply.status(404).send({ error: 'Bot not found' });
@@ -165,14 +178,20 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
     const { id } = request.params as { id: string };
 
     const bot = await fastify.prisma.bot.findFirst({
-      where: { id, userId: request.user.userId },
+      where: accessibleBot(id, request.user.userId),
     });
     if (!bot) {
       return reply.status(404).send({ error: 'Bot not found' });
     }
 
-    // Clean up webhook if active
-    if (bot.isActive) {
+    // Someone it was shared with only removes it from their own account
+    if (bot.userId !== request.user.userId) {
+      await fastify.prisma.botMember.deleteMany({ where: { botId: bot.id, userId: request.user.userId } });
+      return reply.status(204).send();
+    }
+
+    // Clean up webhook if active (unless this is a duplicate copy: the webhook belongs to the live one)
+    if (bot.isActive && bot.telegramBotId) {
       try {
         const rawToken = decryptToken(bot.token);
         await deleteWebhook(rawToken);
@@ -185,6 +204,24 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
     return reply.status(204).send();
   });
 
+  // A duplicate copy: join the live copy of the same Telegram bot and delete this one
+  fastify.post('/:id/merge', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const bot = await fastify.prisma.bot.findFirst({ where: { id, userId: request.user.userId } });
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    const live = await liveCopyOf(fastify, bot);
+    if (!live) return reply.status(400).send({ error: 'This bot is not a duplicate.' });
+    if (live.userId !== request.user.userId) {
+      await fastify.prisma.botMember.upsert({
+        where: { botId_userId: { botId: live.id, userId: request.user.userId } },
+        update: {},
+        create: { botId: live.id, userId: request.user.userId },
+      });
+    }
+    await fastify.prisma.bot.delete({ where: { id: bot.id } });
+    return reply.send({ bot: { id: live.id } });
+  });
+
   // Activate bot (set webhook)
   fastify.post('/:id/activate', {
     preHandler: [fastify.authenticate],
@@ -192,10 +229,14 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
     const { id } = request.params as { id: string };
 
     const bot = await fastify.prisma.bot.findFirst({
-      where: { id, userId: request.user.userId },
+      where: accessibleBot(id, request.user.userId),
     });
     if (!bot) {
       return reply.status(404).send({ error: 'Bot not found' });
+    }
+
+    if (await liveCopyOf(fastify, bot)) {
+      return reply.status(409).send({ error: 'This is a second copy of a bot that is already in Botsmith. Use the shared copy instead.' });
     }
 
     let updated;
@@ -216,12 +257,15 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
     const { id } = request.params as { id: string };
 
     const bot = await fastify.prisma.bot.findFirst({
-      where: { id, userId: request.user.userId },
+      where: accessibleBot(id, request.user.userId),
     });
     if (!bot) {
       return reply.status(404).send({ error: 'Bot not found' });
     }
 
+    if (await liveCopyOf(fastify, bot)) {
+      return reply.status(409).send({ error: 'This is a second copy of a bot that is already in Botsmith. Use the shared copy instead.' });
+    }
     const updated = await pauseBot(fastify, bot);
 
     return reply.send({ bot: { id: updated.id, isActive: updated.isActive } });

@@ -4,13 +4,14 @@ import { commandMenu, emptyFlow, flowSchema } from '@hob/flow';
 import { NO_CARD_WARNING, ownerCanSell } from '../lib/billing.js';
 import { decryptToken } from '../lib/crypto.js';
 import { setMyCommands } from '../lib/telegram.js';
+import { accessibleBot } from '../lib/access.js';
 
 // Mounted under /api/bots/:id
 
 const flowRoutes: FastifyPluginAsync = async (fastify) => {
   const ownedBot = (request: FastifyRequest) => {
     const { id } = request.params as { id: string };
-    return fastify.prisma.bot.findFirst({ where: { id, userId: request.user.userId } });
+    return fastify.prisma.bot.findFirst({ where: accessibleBot(id, request.user.userId) });
   };
 
   // Current draft, plus whether it differs from what's live

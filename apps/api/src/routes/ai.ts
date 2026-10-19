@@ -4,6 +4,7 @@ import { encryptToken } from '../lib/crypto.js';
 import { AI_PRICE_PER_1000 } from '@hob/flow';
 import { aiAnswer, aiAnswersThisMonth, aiMessageFields } from '../lib/ai.js';
 import { planInfo } from '../lib/plans.js';
+import { accessibleBot } from '../lib/access.js';
 
 // AI answer settings and a "try it" box. Mounted under /api/bots/:id
 
@@ -17,7 +18,7 @@ const settingsBody = z.object({
 const aiRoutes: FastifyPluginAsync = async (fastify) => {
   const ownedBot = (request: FastifyRequest) => {
     const { id } = request.params as { id: string };
-    return fastify.prisma.bot.findFirst({ where: { id, userId: request.user.userId } });
+    return fastify.prisma.bot.findFirst({ where: accessibleBot(id, request.user.userId) });
   };
 
   const view = async (bot: { id: string; userId: string; aiEnabled: boolean; aiInstructions: string; aiApiKey: string | null }) => {

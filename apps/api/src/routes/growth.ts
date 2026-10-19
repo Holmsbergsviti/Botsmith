@@ -2,6 +2,7 @@ import { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { decryptToken } from '../lib/crypto.js';
 import { cancelGiveaway, drawGiveaway, postGiveaway } from '../lib/giveaways.js';
+import { accessibleBot } from '../lib/access.js';
 
 // Giveaways and the referral leaderboard. Mounted under /api/bots/:id
 
@@ -16,7 +17,7 @@ const giveawayBody = z.object({
 const growthRoutes: FastifyPluginAsync = async (fastify) => {
   const ownedBot = (request: FastifyRequest) => {
     const { id } = request.params as { id: string };
-    return fastify.prisma.bot.findFirst({ where: { id, userId: request.user.userId } });
+    return fastify.prisma.bot.findFirst({ where: accessibleBot(id, request.user.userId) });
   };
 
   fastify.get('/giveaways', { preHandler: [fastify.authenticate] }, async (request, reply) => {

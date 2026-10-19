@@ -14,12 +14,39 @@ export class BotError extends Error {
   }
 }
 
+/** Telegram's id for a bot: the digits before ":" in its token. */
+export const telegramIdFromToken = (token: string) => token.split(':')[0]!;
+
+/**
+ * Adds a Telegram bot to an account. One Telegram bot is one Botsmith bot: if it's
+ * already in Botsmith under another account, this account joins it (having the token
+ * means they control the bot anyway), so everyone edits the same flow and app.
+ */
 export async function createBotForUser(
   fastify: FastifyInstance,
   userId: string,
   token: string,
   options: { name?: string; adminChatId?: string } = {},
-): Promise<Bot> {
+): Promise<{ bot: Bot; joined: boolean }> {
+  if (!isBotToken(token)) throw new BotError('That doesn\'t look like a bot token. Copy it again from @BotFather.');
+  const telegramBotId = telegramIdFromToken(token);
+
+  const existing = await fastify.prisma.bot.findUnique({ where: { telegramBotId }, include: { members: { select: { userId: true } } } });
+  if (existing) {
+    // Check the token really works before granting access
+    try {
+      await getMe(token);
+    } catch {
+      throw new BotError('Invalid bot token. Please check and try again.');
+    }
+    const inAccount = existing.userId === userId || existing.members.some((m) => m.userId === userId);
+    if (inAccount) throw new BotError('This bot is already in your account.', 409);
+    await fastify.prisma.botMember.create({ data: { botId: existing.id, userId } });
+    // Keep the newest token, in case it was regenerated in @BotFather
+    const bot = await fastify.prisma.bot.update({ where: { id: existing.id }, data: { token: encryptToken(token) } });
+    return { bot, joined: true };
+  }
+
   const owner = await fastify.prisma.user.findUnique({ where: { id: userId }, select: { plan: true } });
   const plan = planInfo(owner?.plan);
   const existingCount = await fastify.prisma.bot.count({ where: { userId } });
@@ -29,7 +56,6 @@ export async function createBotForUser(
     );
   }
 
-  if (!isBotToken(token)) throw new BotError('That doesn\'t look like a bot token. Copy it again from @BotFather.');
   let botInfo;
   try {
     botInfo = await getMe(token);
@@ -38,16 +64,53 @@ export async function createBotForUser(
   }
   if (!botInfo.is_bot) throw new BotError('Provided token does not belong to a bot.');
 
-  return fastify.prisma.bot.create({
+  const bot = await fastify.prisma.bot.create({
     data: {
       userId,
       token: encryptToken(token),
+      telegramBotId,
       name: options.name ?? botInfo.first_name,
       username: botInfo.username,
       isActive: false,
       adminChatId: options.adminChatId,
     },
   });
+  return { bot, joined: false };
+}
+
+/**
+ * Bots added before telegramBotId existed get it from their token. When the same
+ * Telegram bot was added twice, the copy that's switched on (else the newest) keeps
+ * the id; the other is a duplicate its owner can merge into it from the bot page.
+ */
+export async function backfillTelegramBotIds(fastify: FastifyInstance): Promise<void> {
+  const missing = await fastify.prisma.bot.findMany({
+    where: { telegramBotId: null },
+    orderBy: [{ isActive: 'desc' }, { updatedAt: 'desc' }],
+    select: { id: true, token: true },
+  });
+  for (const bot of missing) {
+    let telegramBotId: string;
+    try {
+      telegramBotId = telegramIdFromToken(decryptToken(bot.token));
+    } catch {
+      continue;
+    }
+    const taken = await fastify.prisma.bot.findUnique({ where: { telegramBotId }, select: { id: true } });
+    if (!taken) await fastify.prisma.bot.update({ where: { id: bot.id }, data: { telegramBotId } });
+  }
+}
+
+/** For a bot that's a second copy of a Telegram bot already in Botsmith: the copy that has the id. */
+export async function liveCopyOf(fastify: FastifyInstance, bot: Pick<Bot, 'id' | 'token' | 'telegramBotId'>) {
+  if (bot.telegramBotId) return null;
+  let telegramBotId: string;
+  try {
+    telegramBotId = telegramIdFromToken(decryptToken(bot.token));
+  } catch {
+    return null;
+  }
+  return fastify.prisma.bot.findUnique({ where: { telegramBotId } });
 }
 
 /** Points Telegram at our webhook with a fresh secret and marks the bot live. */

@@ -1,5 +1,6 @@
 import { FastifyPluginAsync } from 'fastify';
 import { Prisma } from '@hob/db';
+import { accessibleBot } from '../lib/access.js';
 
 // Daily numbers for the Analytics page. Mounted under /api/bots/:id. Days are UTC.
 
@@ -8,7 +9,7 @@ type DayRow = { day: Date; n: bigint | number | null };
 const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get('/analytics', { preHandler: [fastify.authenticate] }, async (request, reply) => {
     const { id } = request.params as { id: string };
-    const bot = await fastify.prisma.bot.findFirst({ where: { id, userId: request.user.userId } });
+    const bot = await fastify.prisma.bot.findFirst({ where: accessibleBot(id, request.user.userId) });
     if (!bot) return reply.status(404).send({ error: 'Bot not found' });
 
     const requested = Number((request.query as { days?: string }).days ?? 30);
