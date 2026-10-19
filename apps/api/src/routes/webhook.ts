@@ -8,6 +8,7 @@ import { adminLinkCode } from '../lib/crypto.js';
 import { loadPublishedApp } from '../lib/app.js';
 import { recordVote } from '../lib/channels.js';
 import { aiAnswer } from '../lib/ai.js';
+import { recordMembershipPayment } from '../lib/memberships.js';
 import { joinGiveaway } from '../lib/giveaways.js';
 import { handleGroupMessage, handleJoinRequest, passCaptcha, type GroupMessage } from '../lib/groups.js';
 
@@ -28,6 +29,10 @@ interface TelegramMessage {
     total_amount: number;
     invoice_payload: string;
     telegram_payment_charge_id: string;
+    // Stars subscriptions (Membership blocks)
+    subscription_expiration_date?: number;
+    is_recurring?: boolean;
+    is_first_recurring?: boolean;
   };
 }
 
@@ -178,6 +183,9 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
             const app = await loadPublishedApp(fastify, bot.id);
             const product = app?.blocks.find((b) => b.id === q.invoice_payload.slice(2));
             valid = product?.type === 'product' && product.price === q.total_amount && q.currency === 'XTR';
+          } else if (q.invoice_payload.startsWith('m:')) {
+            const node = flow?.nodes.find((n) => n.id === q.invoice_payload.slice(2));
+            valid = node?.type === 'membership' && node.amount === q.total_amount && q.currency === 'XTR';
           } else {
             const nodeId = q.invoice_payload.startsWith('p:') ? q.invoice_payload.slice(2) : '';
             const node = flow?.nodes.find((n) => n.id === nodeId);
@@ -233,7 +241,7 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
                 // Flow payments store the payment block id; Mini App ones "app:<product id>"
                 nodeId: p.invoice_payload.startsWith('a:')
                   ? `app:${p.invoice_payload.slice(2)}`
-                  : p.invoice_payload.replace(/^p:/, ''),
+                  : p.invoice_payload.replace(/^[pm]:/, ''),
                 amount: p.total_amount,
                 currency: p.currency,
                 telegramChargeId: p.telegram_payment_charge_id,
@@ -242,6 +250,10 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
             if (p.invoice_payload.startsWith('a:')) {
               const who = [from.first_name, from.username ? `(@${from.username})` : ''].filter(Boolean).join(' ');
               await notifyOwner({ token: rawToken, adminChatId: bot.adminChatId, ownerTelegramId: bot.user.telegramId, botName: bot.name }, `${who} paid ${p.total_amount} ⭐ in your Mini App`);
+            }
+            if (p.invoice_payload.startsWith('m:')) {
+              const { renewal } = await recordMembershipPayment(fastify, bot, rawToken, botUser, p, flow);
+              if (renewal) return;
             }
             await tryFlow(from, botUser, chatId, { kind: 'payment', payload: p.invoice_payload });
             return;
