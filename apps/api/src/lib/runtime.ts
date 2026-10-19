@@ -103,6 +103,7 @@ export async function runFlow(
 
   let result = step(flow, session, event);
   if (!result.handled) return false;
+  const visited = new Set(result.visited ?? []);
 
   const owner: OwnerContact = {
     token: ctx.token,
@@ -202,8 +203,11 @@ export async function runFlow(
     const member = await isChatMember(ctx.token, check.channel, ctx.chatId);
     const next = step(flow, result.session, { kind: 'joined', nodeId: check.nodeId, member });
     if (!next.handled) break;
+    next.visited?.forEach((id) => visited.add(id));
     result = next;
   }
+
+  await recordVisits(fastify, ctx.botId, [...visited]);
 
   const vars = result.session.vars as Prisma.InputJsonObject;
   await fastify.prisma.session.upsert({
@@ -212,6 +216,19 @@ export async function runFlow(
     update: { nodeId: result.session.nodeId, vars },
   });
   return true;
+}
+
+/** Adds one visit per block for today (UTC). Analytics never breaks a conversation. */
+async function recordVisits(fastify: FastifyInstance, botId: string, nodeIds: string[]) {
+  if (!nodeIds.length) return;
+  try {
+    await fastify.prisma.$executeRaw`
+      INSERT INTO "BlockStat" ("botId", "nodeId", "day", "visits")
+      SELECT ${botId}, id, (now() AT TIME ZONE 'utc')::date, 1 FROM unnest(${nodeIds}::text[]) AS id
+      ON CONFLICT ("botId", "nodeId", "day") DO UPDATE SET "visits" = "BlockStat"."visits" + 1`;
+  } catch (err) {
+    fastify.log.warn({ err, botId }, 'Recording block visits failed');
+  }
 }
 
 /** Whether a person is in a channel or group. The bot must be an admin there to see its members. */
