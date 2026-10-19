@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { AppStats, Flow, GroupSettings, InlineItem, MiniApp } from '@hob/flow';
+import type { AppStats, Flow, GroupSettings, InlineItem, MiniApp, PlanId } from '@hob/flow';
 
 const api = axios.create({
   // VITE_API_URL points at the API when the frontend is hosted separately (e.g. Vercel)
@@ -245,7 +245,7 @@ export const templatesApi = {
 };
 
 // Types
-export type Plan = 'GUEST' | 'RESIDENT' | 'NOBLE';
+export type Plan = PlanId;
 
 export interface User {
   id: string;
@@ -261,6 +261,9 @@ export interface User {
   botCount?: number;
   /** null means unlimited */
   botLimit?: number | null;
+  /** Different people who used any of your bots in the last 30 days */
+  peopleCount?: number;
+  peopleLimit?: number;
 }
 
 export interface Bot {

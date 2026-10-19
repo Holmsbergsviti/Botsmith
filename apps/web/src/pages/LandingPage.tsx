@@ -10,6 +10,8 @@ import { APP_TEMPLATES } from '../components/miniapp/appBlocks';
 
 const TEMPLATE_COUNT = FLOW_TEMPLATES.length + APP_TEMPLATES.length;
 import { useAuth } from '../context/AuthContext';
+import PricingPlans from '../components/pricing/PricingPlans';
+import { PLANS } from '@hob/flow';
 
 const HOW_IT_WORKS = [
   {
@@ -33,41 +35,6 @@ const HOW_IT_WORKS = [
 ];
 
 // Only list what the product really does today
-const TIERS = [
-  {
-    name: 'Guest',
-    price: 'Free',
-    period: '',
-    description: 'Perfect for trying it out',
-    color: 'border-gray-200',
-    badge: '',
-    features: [
-      '1 bot',
-      'Visual flow builder and test chat',
-      'Mini App builder',
-      'Inbox, broadcasts and alerts',
-      'Payments in Telegram Stars',
-    ],
-  },
-  {
-    name: 'Resident',
-    price: '$12',
-    period: '/mo',
-    description: 'For growing businesses',
-    color: 'border-hob-indigo',
-    badge: 'Popular',
-    features: ['5 bots', 'Everything in Guest', 'Email support'],
-  },
-  {
-    name: 'Noble',
-    price: '$59',
-    period: '/mo',
-    description: 'For agencies with many clients',
-    color: 'border-hob-gold',
-    badge: 'Best value',
-    features: ['Unlimited bots', 'Everything in Resident', 'Priority support'],
-  },
-];
 
 export default function LandingPage() {
   const { user } = useAuth();
@@ -225,54 +192,21 @@ export default function LandingPage() {
       </section>
 
       {/* Pricing */}
-      <section className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
-        <div className="text-center mb-16">
-          <h2 className="font-serif text-4xl font-bold text-hob-indigo mb-4">Simple, honest pricing</h2>
-          <p className="text-gray-500 text-lg">Start free. Upgrade when you grow.</p>
+      <section id="pricing" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
+        <div className="text-center mb-10">
+          <h2 className="font-serif text-4xl font-bold text-hob-indigo mb-4">Pay for the people you reach</h2>
+          <p className="text-gray-500 text-lg">Start free. Your plan grows with how many people use your bots.</p>
         </div>
-        <div className="grid md:grid-cols-3 gap-6">
-          {TIERS.map((tier, i) => (
-            <motion.div
-              key={tier.name}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.1 }}
-              viewport={{ once: true }}
-              className={`bg-white rounded-2xl p-8 border-2 ${tier.color} shadow-sm relative`}
-            >
-              {tier.badge && (
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-hob-indigo text-white text-xs font-semibold px-3 py-1 rounded-full">
-                  {tier.badge}
-                </span>
-              )}
-              <div className="mb-6">
-                <h3 className="font-serif text-xl font-bold text-hob-indigo">{tier.name}</h3>
-                <p className="text-gray-500 text-sm mt-1">{tier.description}</p>
-                <div className="mt-4 flex items-baseline gap-1">
-                  <span className="text-4xl font-bold text-hob-charcoal">{tier.price}</span>
-                  <span className="text-gray-400 text-sm">{tier.period}</span>
-                </div>
-              </div>
-              <ul className="space-y-3 mb-8">
-                {tier.features.map((f) => (
-                  <li key={f} className="flex items-center gap-2 text-sm text-gray-600">
-                    <Check className="w-4 h-4 text-hob-sage shrink-0" />
-                    {f}
-                  </li>
-                ))}
-              </ul>
-              {/* Signed-in people manage their plan from the account page */}
-              <Link to={user ? '/account#plan' : '/register'}>
-                <Button
-                  variant={i === 1 ? 'primary' : 'ghost'}
-                  className="w-full"
-                >
-                  {user ? (i === 0 ? 'Your plan' : `Choose ${tier.name}`) : 'Get started'}
-                </Button>
-              </Link>
-            </motion.div>
-          ))}
-        </div>
+        <PricingPlans
+          action={(plan, recommended) => (
+            // Signed-in people manage their plan from the account page
+            <Link to={user ? '/account#plan' : '/register'}>
+              <Button variant={recommended ? 'primary' : 'ghost'} className="w-full">
+                {user ? `See ${PLANS[plan].name}` : plan === 'FREE' ? 'Start free' : 'Get started'}
+              </Button>
+            </Link>
+          )}
+        />
       </section>
 
       {/* Waitlist */}

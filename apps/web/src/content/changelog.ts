@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-19',
+    title: 'New plans, priced by the people you reach',
+    tag: 'Improved',
+    items: [
+      'Four plans (Free, Starter, Growth and Business) based on how many people use your bots each month',
+      'A slider on the pricing section shows which plan fits your audience',
+      'Your account page shows how many people used your bots in the last 30 days',
+      "You'll get a message in Telegram when you reach 80% and 100% of your plan",
+    ],
+  },
+  {
+    date: '2026-10-19',
     title: 'Made for phones',
     tag: 'Improved',
     items: [

@@ -10,16 +10,12 @@ import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Spinner from '../components/ui/Spinner';
 import { cn } from '../lib/utils';
+import PricingPlans from '../components/pricing/PricingPlans';
+import { PLANS, formatPeople, planForPeople } from '@hob/flow';
 
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
 
-// Keep in sync with the landing page pricing and apps/api/src/lib/plans.ts
-const PLANS: { id: Plan; name: string; price: string; points: string[] }[] = [
-  { id: 'GUEST', name: 'Guest', price: 'Free', points: ['1 bot', 'Flow and Mini App builders', 'Inbox and broadcasts'] },
-  { id: 'RESIDENT', name: 'Resident', price: '$12/mo', points: ['5 bots', 'Everything in Guest', 'Email support'] },
-  { id: 'NOBLE', name: 'Noble', price: '$59/mo', points: ['Unlimited bots', 'Everything in Resident', 'Priority support'] },
-];
 
 export default function AccountPage() {
   const { logout } = useAuth();
@@ -73,40 +69,27 @@ export default function AccountPage() {
         </Card>
 
         <div id="plan">
-          <Card icon={<CreditCard className="w-5 h-5" />} title="Plan">
-            <p className="text-sm text-gray-500 mb-4">
-              You're on the <strong className="text-hob-charcoal">{user.planName ?? 'Guest'}</strong> plan.
-            </p>
-            <div className="grid sm:grid-cols-3 gap-3">
-              {PLANS.map((p) => {
-                const current = (user.plan ?? 'GUEST') === p.id;
-                return (
-                  <div
-                    key={p.id}
-                    className={cn('rounded-xl border-2 p-4 flex flex-col', current ? 'border-hob-indigo bg-hob-indigo/5' : 'border-gray-100')}
-                  >
-                    <p className="font-serif font-bold text-hob-indigo">{p.name}</p>
-                    <p className="text-xl font-bold text-hob-charcoal mt-1">{p.price}</p>
-                    <ul className="mt-3 space-y-1.5 text-xs text-gray-600 flex-1">
-                      {p.points.map((point) => (
-                        <li key={point} className="flex gap-1.5">
-                          <Check className="w-3.5 h-3.5 text-hob-sage shrink-0 mt-0.5" /> {point}
-                        </li>
-                      ))}
-                    </ul>
-                    {current ? (
-                      <span className="mt-4 text-center text-xs font-semibold text-hob-indigo">Current plan</span>
-                    ) : (
-                      <Button size="sm" className="mt-4" disabled title="Online payments are being set up">
-                        Upgrade, coming soon
-                      </Button>
-                    )}
-                  </div>
-                );
-              })}
+          <Card icon={<CreditCard className="w-5 h-5" />} title="Plan and usage">
+            <PeopleUsage plan={user.plan ?? 'FREE'} used={user.peopleCount ?? 0} limit={user.peopleLimit ?? PLANS.FREE.people} />
+            <div className="mt-6">
+              <PricingPlans
+                narrow
+                current={user.plan ?? 'FREE'}
+                initialPeople={Math.max(user.peopleCount ?? 0, 100)}
+                action={(plan) =>
+                  plan === (user.plan ?? 'FREE') ? (
+                    <span className="block text-center text-xs font-semibold text-hob-indigo py-2">Current plan</span>
+                  ) : (
+                    <Button size="sm" className="w-full" disabled title="Online payments are being set up">
+                      {PLANS[plan].price > PLANS[user.plan ?? 'FREE'].price ? 'Upgrade' : 'Switch'}, coming soon
+                    </Button>
+                  )
+                }
+              />
             </div>
             <p className="text-xs text-gray-400 mt-4">
-              Online payments for plans are being set up. Until then every account can use all features with 1 bot.
+              Online payments for plans are being set up. Until then nobody is cut off: your bots keep answering everyone, and you'll get a
+              message in Telegram if you pass your plan's people.
             </p>
           </Card>
         </div>
@@ -120,6 +103,44 @@ export default function AccountPage() {
           }}
         />
       </main>
+    </div>
+  );
+}
+
+/** How many people used your bots in the last 30 days, against the plan's allowance. */
+function PeopleUsage({ plan, used, limit }: { plan: Plan; used: number; limit: number }) {
+  const share = Math.min(1, used / limit);
+  const over = used > limit;
+  const fit = planForPeople(used);
+  return (
+    <div>
+      <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+        <span className="text-gray-600">
+          You're on <strong className="text-hob-charcoal">{PLANS[plan].name}</strong>. People who used your bots in the last 30 days:
+        </span>
+        <span className={cn('font-semibold tabular-nums', over ? 'text-red-600' : 'text-hob-charcoal')}>
+          {formatPeople(used)} of {formatPeople(limit)}
+        </span>
+      </div>
+      <div
+        className="mt-2 h-2.5 rounded-full bg-gray-100 overflow-hidden"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={limit}
+        aria-valuenow={used}
+        aria-label="People this month"
+      >
+        <div
+          className={cn('h-full rounded-full', over ? 'bg-red-500' : share >= 0.8 ? 'bg-hob-gold' : 'bg-hob-indigo')}
+          style={{ width: `${Math.max(share * 100, used ? 2 : 0)}%` }}
+        />
+      </div>
+      {over && (
+        <p className="text-xs text-red-600 mt-2">
+          You're over your plan.{' '}
+          {fit ? `${fit.name} covers up to ${formatPeople(fit.people)} people.` : "We'll set up a custom plan for an audience this size."}
+        </p>
+      )}
     </div>
   );
 }
