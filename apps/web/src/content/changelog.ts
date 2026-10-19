@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-19',
+    title: 'Share a bot between accounts',
+    tag: 'Fixed',
+    items: [
+      'Adding a bot that is already in another Botsmith account now shares it, so both accounts edit the same bot and stay in sync',
+      'Bots added twice before this show a "Second copy" banner with a button to switch to the live copy',
+      'Someone a bot is shared with can remove it from their account without deleting it for the owner',
+    ],
+  },
+  {
+    date: '2026-10-19',
     title: 'Security fixes',
     tag: 'Fixed',
     items: [

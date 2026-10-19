@@ -80,7 +80,7 @@ interface BotCardProps {
     username?: string;
     isActive: boolean;
     commandCount?: number;
-    userCount?: number;
+    userCount?: number; shared?: boolean; duplicate?: boolean;
   };
   onToggle: (id: string, isActive: boolean) => void;
 }
@@ -100,9 +100,16 @@ function BotCard({ bot, onToggle }: BotCardProps) {
             )}
           </div>
         </div>
-        <Badge variant={bot.isActive ? 'active' : 'inactive'}>
-          {bot.isActive ? 'Active' : 'Paused'}
-        </Badge>
+        <div className="flex flex-col items-end gap-1">
+          <Badge variant={bot.isActive ? 'active' : 'inactive'}>
+            {bot.isActive ? 'Active' : 'Paused'}
+          </Badge>
+          {bot.duplicate ? (
+            <Badge variant="category">Second copy</Badge>
+          ) : bot.shared ? (
+            <Badge>Shared with you</Badge>
+          ) : null}
+        </div>
       </div>
 
       <div className="flex gap-4 text-sm text-gray-500">

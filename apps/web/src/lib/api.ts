@@ -45,8 +45,10 @@ export const authApi = {
 export const botsApi = {
   list: () => api.get<{ bots: Bot[] }>('/bots'),
   get: (id: string) => api.get<{ bot: Bot }>(`/bots/${id}`),
+  /** joined: the bot was already in Botsmith under another account, and you now share it */
   create: (data: { token: string; name?: string }) =>
-    api.post<{ bot: Bot }>('/bots', data),
+    api.post<{ bot: Bot; joined: boolean }>('/bots', data),
+  merge: (id: string) => api.post<{ bot: { id: string } }>(`/bots/${id}/merge`),
   update: (id: string, data: Partial<Pick<Bot, 'name' | 'welcomeMessage' | 'avatarUrl'>>) =>
     api.patch<{ bot: Bot }>(`/bots/${id}`, data),
   delete: (id: string) => api.delete(`/bots/${id}`),
@@ -311,6 +313,13 @@ export interface Bot {
   adminLinked?: boolean;
   /** Send "/admin <code>" to the bot to link alerts */
   adminLinkCode?: string;
+  /** Another account owns it and shared it with you (by adding the same Telegram bot) */
+  shared?: boolean;
+  /** Other accounts that share this bot */
+  memberCount?: number;
+  /** A second copy of a Telegram bot that's in Botsmith elsewhere (added before bots were shared) */
+  duplicate?: boolean;
+  duplicateOf?: { id: string; name: string; yours: boolean } | null;
 }
 
 export interface BotStats {
