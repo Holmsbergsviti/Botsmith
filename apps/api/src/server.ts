@@ -17,6 +17,7 @@ import channelRoutes, { clickRoutes } from './routes/channels.js';
 import groupRoutes from './routes/groups.js';
 import growthRoutes from './routes/growth.js';
 import aiRoutes from './routes/ai.js';
+import membershipRoutes from './routes/memberships.js';
 import broadcastRoutes from './routes/broadcasts.js';
 import statsRoutes from './routes/stats.js';
 import templateRoutes, { applyTemplateRoutes } from './routes/templates.js';
@@ -78,6 +79,7 @@ export async function buildServer() {
       await api.register(groupRoutes, { prefix: '/bots/:id' });
       await api.register(growthRoutes, { prefix: '/bots/:id' });
       await api.register(aiRoutes, { prefix: '/bots/:id' });
+      await api.register(membershipRoutes, { prefix: '/bots/:id' });
       await api.register(broadcastRoutes, { prefix: '/bots/:id' });
       await api.register(publicAppRoutes, { prefix: '/public/apps/:botId' });
       await api.register(templateRoutes, { prefix: '/templates' });

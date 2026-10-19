@@ -5,9 +5,10 @@ import { sendBroadcastBatch, startDueBroadcasts } from './broadcasting.js';
 import { publishDuePosts } from './channels.js';
 import { captchaTimeout } from './groups.js';
 import { endDueGiveaways } from './giveaways.js';
+import { expireMemberships } from './memberships.js';
 
 // Runs work that is due: conversations continuing after a Wait block, scheduled
-// channel posts, giveaway draws, scheduled and repeating broadcasts, and broadcasts nobody is
+// channel posts, giveaway draws, ended memberships, scheduled and repeating broadcasts, and broadcasts nobody is
 // sending from the dashboard.
 // Called every minute (Netlify scheduled function, or a timer when self-hosted).
 
@@ -62,6 +63,7 @@ export async function runDueJobs(fastify: FastifyInstance, budgetMs = 20_000): P
   // 2. Scheduled channel posts and giveaways that have ended
   const posted = await publishDuePosts(fastify, now, deadline);
   await endDueGiveaways(fastify, now, deadline);
+  await expireMemberships(fastify, now, deadline);
 
   // 3. Broadcasts: start scheduled ones, then keep sending batches while time allows
   await startDueBroadcasts(fastify, now);

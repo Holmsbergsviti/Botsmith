@@ -46,6 +46,8 @@ export type Action =
   | { type: 'handoff'; text?: string }
   /** Continue from the Wait block `nodeId` after `delayMs` (the caller schedules a resume event) */
   | { type: 'wait'; nodeId: string; delayMs: number }
+  /** Offer a monthly Stars subscription (the caller makes a subscription invoice link) */
+  | { type: 'membershipInvoice'; nodeId: string; title: string; description: string; amount: number; payload: string }
   /** Check whether the person is in `channel`, then feed back a `joined` event */
   | { type: 'checkJoin'; nodeId: string; channel: string };
 
@@ -65,6 +67,7 @@ const MAX_STEPS = 50;
 
 export const callbackData = (nodeId: string, buttonId: string) => `b:${nodeId}:${buttonId}`;
 export const paymentPayload = (nodeId: string) => `p:${nodeId}`;
+export const membershipPayload = (nodeId: string) => `m:${nodeId}`;
 export const joinedData = (nodeId: string) => `j:${nodeId}`;
 export const quizData = (nodeId: string, optionId: string) => `q:${nodeId}:${optionId}`;
 
@@ -183,9 +186,12 @@ export function step(flow: Flow, session: Session, event: FlowEvent, options: St
 
   // Successful payment
   const [tag, nodeId] = event.payload.split(':');
-  if (tag !== 'p' || !nodeId) return unhandled;
-  const node = nodes.get(nodeId);
-  if (node?.type !== 'payment') return unhandled;
+  const node = nodeId ? nodes.get(nodeId) : undefined;
+  if (tag === 'm' && node?.type === 'membership') {
+    vars.member = 'true';
+    return run(node.next);
+  }
+  if (tag !== 'p' || node?.type !== 'payment') return unhandled;
   vars.paid = 'true';
   return run(node.next);
 }
@@ -290,6 +296,17 @@ function advance(
 
       case 'wait':
         actions.push({ type: 'wait', nodeId: node.id, delayMs: waitMs(node.amount, node.unit) });
+        return node.id;
+
+      case 'membership':
+        actions.push({
+          type: 'membershipInvoice',
+          nodeId: node.id,
+          title: interpolate(node.title, vars),
+          description: interpolate(node.description, vars),
+          amount: node.amount,
+          payload: membershipPayload(node.id),
+        });
         return node.id;
 
       case 'quiz':

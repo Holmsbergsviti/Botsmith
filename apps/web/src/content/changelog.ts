@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-19',
+    title: 'Paid memberships in Telegram Stars',
+    tag: 'New',
+    items: [
+      'New "Paid membership" block: a monthly Stars subscription that Telegram renews automatically',
+      'Members get a one-time invite link to your private channel or group, and are removed when they stop paying',
+      'Members are tagged "member", so you can send broadcasts just to them',
+      'See who pays and how many Stars a month you earn on the new Paid members page',
+    ],
+  },
+  {
+    date: '2026-10-19',
     title: 'Quizzes',
     tag: 'New',
     items: [

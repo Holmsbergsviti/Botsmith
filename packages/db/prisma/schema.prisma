@@ -57,6 +57,7 @@ model Bot {
   chats          TelegramChat[]
   channelPosts   ChannelPost[]
   giveaways      Giveaway[]
+  memberships    Membership[]
   sessions       Session[]
   submissions    Submission[]
   payments       Payment[]
@@ -93,6 +94,7 @@ model BotUser {
   referredById   String?
   referredBy     BotUser?     @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
   referrals      BotUser[]    @relation("Referrals")
+  memberships    Membership[]
   messages       Message[]
   session        Session?
   submissions    Submission[]
@@ -416,4 +418,37 @@ model GiveawayEntry {
   createdAt      DateTime @default(now())
 
   @@unique([giveawayId, telegramUserId])
+}
+
+enum MembershipStatus {
+  ACTIVE
+  EXPIRED
+}
+
+// A monthly Telegram Stars subscription bought through a Membership block.
+// Telegram renews it every 30 days; when a renewal doesn't arrive it expires and
+// the person is removed from the members-only chat.
+model Membership {
+  id         String           @id @default(cuid())
+  botId      String
+  bot        Bot              @relation(fields: [botId], references: [id], onDelete: Cascade)
+  botUserId  String
+  botUser    BotUser          @relation(fields: [botUserId], references: [id], onDelete: Cascade)
+  // The Membership block in the flow
+  nodeId     String
+  title      String
+  amount     Int
+  // Botsmith TelegramChat id of the members-only chat, if the block has one
+  chatId     String?
+  status     MembershipStatus @default(ACTIVE)
+  // False once the owner stopped the subscription from the dashboard
+  renews     Boolean          @default(true)
+  expiresAt  DateTime
+  // Telegram charge id of the latest payment (needed to cancel the subscription)
+  chargeId   String
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  @@unique([botUserId, nodeId])
+  @@index([status, expiresAt])
 }

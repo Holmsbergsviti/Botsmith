@@ -216,7 +216,7 @@ export async function answerPreCheckoutQuery(
 /** Creates a Telegram Stars invoice link a Mini App can open with WebApp.openInvoice. */
 export async function createInvoiceLink(
   token: string,
-  invoice: { title: string; description: string; payload: string; amount: number; photoUrl?: string },
+  invoice: { title: string; description: string; payload: string; amount: number; photoUrl?: string; subscriptionPeriod?: number },
 ): Promise<string> {
   const res = await fetch(`${BASE}/bot${token}/createInvoiceLink`, {
     method: 'POST',
@@ -228,6 +228,8 @@ export async function createInvoiceLink(
       currency: 'XTR',
       prices: [{ label: invoice.title, amount: invoice.amount }],
       ...(invoice.photoUrl ? { photo_url: invoice.photoUrl } : {}),
+      // Telegram renews Stars subscriptions every 30 days (the only period it allows)
+      ...(invoice.subscriptionPeriod ? { subscription_period: invoice.subscriptionPeriod } : {}),
     }),
   });
   const data = (await res.json()) as TelegramResponse<string>;

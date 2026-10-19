@@ -1,4 +1,6 @@
 import React from 'react';
+import { useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { Plus, Trash2, Link2 } from 'lucide-react';
 import { conditionOperators, inputTypes, waitUnits, type FlowNode } from '@hob/flow';
 import Input from '../ui/Input';
@@ -6,6 +8,7 @@ import Textarea from '../ui/Textarea';
 import Button from '../ui/Button';
 import SortableList from '../ui/SortableList';
 import { BLOCKS, OPERATOR_TEXT, newId, summary } from './blocks';
+import { channelsApi } from '../../lib/api';
 
 interface Props {
   block: FlowNode;
@@ -408,6 +411,8 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
         </>
       )}
 
+      {block.type === 'membership' && <MembershipFields block={block} blocks={blocks} onChange={onChange} />}
+
       {block.type === 'quiz' && (
         <>
           <Textarea label="Question" rows={3} value={block.text} hint={VARS_HINT} onChange={(e) => onChange({ ...block, text: e.target.value })} />
@@ -571,5 +576,52 @@ function GoTo({
           ))}
       </select>
     </label>
+  );
+}
+
+function MembershipFields({
+  block,
+  blocks,
+  onChange,
+}: {
+  block: Extract<FlowNode, { type: 'membership' }>;
+  blocks: FlowNode[];
+  onChange: (block: FlowNode) => void;
+}) {
+  const { id: botId } = useParams<{ id: string }>();
+  const { data } = useQuery({
+    queryKey: ['channels', botId],
+    queryFn: () => channelsApi.list(botId!).then((r) => r.data),
+    enabled: !!botId,
+  });
+  const chats = (data?.chats ?? []).filter((c) => c.isAdmin);
+  return (
+    <>
+      <Input label="Name" maxLength={32} value={block.title} onChange={(e) => onChange({ ...block, title: e.target.value })} />
+      <Textarea label="What members get" rows={3} value={block.description} onChange={(e) => onChange({ ...block, description: e.target.value })} />
+      <Input
+        label="Stars per month"
+        type="number"
+        min={1}
+        max={10000}
+        value={block.amount}
+        onChange={(e) => onChange({ ...block, amount: Math.min(10000, Math.max(1, Math.floor(Number(e.target.value) || 1))) })}
+      />
+      <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
+        Members-only channel or group
+        <select className={selectClass} value={block.chatId ?? ''} onChange={(e) => onChange({ ...block, chatId: e.target.value || undefined })}>
+          <option value="">None, just take payments</option>
+          {chats.map((c) => (
+            <option key={c.id} value={c.id}>{c.title}</option>
+          ))}
+        </select>
+      </label>
+      <p className="text-xs text-gray-500">
+        Telegram charges members every 30 days until they cancel. New members get a one-time invite link, and are removed from the chat
+        when they stop paying. They're tagged "member", so you can send broadcasts just to them. Make the chat private and make your bot
+        an admin that can invite and ban.
+      </p>
+      <GoTo label="After the first payment, go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+    </>
   );
 }

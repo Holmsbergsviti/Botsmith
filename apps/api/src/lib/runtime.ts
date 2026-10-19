@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@hob/db';
 import { flowSchema, newSession, step, type Flow, type FlowEvent, type Session } from '@hob/flow';
 import { botApi, sendFlowMessage, sendInvoice } from './telegram.js';
+import { sendMembershipOffer } from './memberships.js';
 
 interface RunContext {
   botId: string;
@@ -131,6 +132,9 @@ export async function runFlow(
           break;
         case 'invoice':
           await sendInvoice(ctx.token, ctx.chatId, action);
+          break;
+        case 'membershipInvoice':
+          await sendMembershipOffer(ctx.token, ctx.chatId, action);
           break;
         case 'submit':
           await fastify.prisma.submission.create({

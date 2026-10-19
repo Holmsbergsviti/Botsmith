@@ -318,3 +318,28 @@ describe('quiz block', () => {
     expect(bad.success).toBe(false);
   });
 });
+
+describe('membership block', () => {
+  const flow: Flow = flowSchema.parse({
+    version: 1,
+    nodes: [
+      { id: 's', type: 'start', trigger: '/join', next: 'm' },
+      { id: 'm', type: 'membership', title: 'VIP club', description: 'Daily tips', amount: 250, chatId: 'chat1', next: 'ok' },
+      { id: 'ok', type: 'message', text: 'Welcome to the club' },
+    ],
+  });
+
+  it('offers a subscription and continues once paid', () => {
+    const offer = step(flow, newSession(), { kind: 'text', text: '/join' });
+    expect(offer.actions).toEqual([
+      { type: 'membershipInvoice', nodeId: 'm', title: 'VIP club', description: 'Daily tips', amount: 250, payload: 'm:m' },
+    ]);
+    const paid = step(flow, offer.session, { kind: 'payment', payload: 'm:m' });
+    expect(paid.session.vars.member).toBe('true');
+    expect((paid.actions[0] as Extract<Action, { type: 'send' }>).text).toBe('Welcome to the club');
+  });
+
+  it("doesn't confuse membership and one-off payments", () => {
+    expect(step(flow, newSession(), { kind: 'payment', payload: 'p:m' }).handled).toBe(false);
+  });
+});
