@@ -14,6 +14,7 @@ Each bot has a visual flow (`/bots/:id/flow`) made of blocks connected by arrows
 | Condition | Branches on a saved answer (equals, contains, exists, greater/less than) |
 | Save form | Stores collected answers as a submission (viewable and exportable as CSV) |
 | Payment | Sends a Telegram Stars invoice; the `paid` arrow runs after payment |
+| Choose language | Defines the bot's languages (first = main) and sets `{{lang}}`; messages, questions, quizzes and buttons carry `translations`, and people who haven't picked get their Telegram `language_code` when it's one of them |
 | Paid membership | Monthly Telegram Stars subscription (`subscription_period` 30 days); invites members to a private chat and removes them when renewals stop |
 | Quiz question | Multiple choice with a right answer; keeps `{{score}}` and `{{quiz_total}}` (the first question can reset them) |
 | End | Ends the conversation |

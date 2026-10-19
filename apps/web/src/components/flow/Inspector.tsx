@@ -2,12 +2,12 @@ import React from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Trash2, Link2 } from 'lucide-react';
-import { conditionOperators, inputTypes, waitUnits, type FlowNode } from '@hob/flow';
+import { conditionOperators, flowLanguages, inputTypes, waitUnits, type FlowNode } from '@hob/flow';
 import Input from '../ui/Input';
 import Textarea from '../ui/Textarea';
 import Button from '../ui/Button';
 import SortableList from '../ui/SortableList';
-import { BLOCKS, OPERATOR_TEXT, newId, summary } from './blocks';
+import { BLOCKS, LANGUAGE_NAMES, OPERATOR_TEXT, newId, summary } from './blocks';
 import { channelsApi } from '../../lib/api';
 
 interface Props {
@@ -26,6 +26,8 @@ const VARS_HINT = 'Use {{first_name}}, any saved answer like {{name}}, or {{ref_
 export default function Inspector({ block, blocks, onChange, onDelete }: Props) {
   const meta = BLOCKS[block.type];
   const variables = [...new Set(blocks.flatMap((b) => (b.type === 'question' ? [b.variable] : [])))];
+  // Languages after the first (main) one, from the flow's Choose-language blocks
+  const otherLanguages = flowLanguages({ nodes: blocks }).slice(1);
 
   return (
     <div className="space-y-4">
@@ -411,6 +413,79 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
         </>
       )}
 
+      {(block.type === 'message' || block.type === 'question' || block.type === 'quiz') && otherLanguages.length > 0 && (
+        <TranslationFields block={block} languages={otherLanguages} onChange={onChange} />
+      )}
+
+      {block.type === 'language' && (
+        <>
+          <Textarea label="Text" rows={2} value={block.text} onChange={(e) => onChange({ ...block, text: e.target.value })} />
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-hob-charcoal">Languages</p>
+            <p className="text-xs text-gray-500">
+              The first is your main language, the one you write blocks in. Each message, question and quiz then gets boxes for the others.
+              People who haven't picked yet get their Telegram app's language when the bot speaks it.
+            </p>
+            <SortableList
+              className="space-y-2"
+              items={block.languages}
+              getId={(l) => l.code}
+              onReorder={(languages) => onChange({ ...block, languages })}
+              renderItem={(lang, i, handle) => (
+                <div className="flex gap-1 items-center">
+                  {handle}
+                  <select
+                    aria-label="Language"
+                    className={`${selectClass} w-40`}
+                    value={lang.code}
+                    onChange={(e) =>
+                      onChange({
+                        ...block,
+                        languages: block.languages.map((l, j) =>
+                          j === i ? { code: e.target.value, label: LANGUAGE_NAMES[e.target.value] ?? e.target.value } : l,
+                        ),
+                      })
+                    }
+                  >
+                    {Object.entries(LANGUAGE_NAMES)
+                      .filter(([code]) => code === lang.code || !block.languages.some((l) => l.code === code))
+                      .map(([code, name]) => (
+                        <option key={code} value={code}>{name}</option>
+                      ))}
+                  </select>
+                  <Input
+                    aria-label="Button label"
+                    value={lang.label}
+                    onChange={(e) => onChange({ ...block, languages: block.languages.map((l, j) => (j === i ? { ...l, label: e.target.value } : l)) })}
+                  />
+                  <button
+                    className="p-2 text-gray-400 hover:text-red-600 disabled:opacity-30"
+                    title="Remove language"
+                    disabled={block.languages.length <= 2}
+                    onClick={() => onChange({ ...block, languages: block.languages.filter((_, j) => j !== i) })}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            />
+            {block.languages.length < 10 && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  const code = Object.keys(LANGUAGE_NAMES).find((c) => !block.languages.some((l) => l.code === c))!;
+                  onChange({ ...block, languages: [...block.languages, { code, label: LANGUAGE_NAMES[code]! }] });
+                }}
+              >
+                <Plus className="w-3.5 h-3.5" /> Language
+              </Button>
+            )}
+          </div>
+          <GoTo label="Then go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+        </>
+      )}
+
       {block.type === 'membership' && <MembershipFields block={block} blocks={blocks} onChange={onChange} />}
 
       {block.type === 'quiz' && (
@@ -623,5 +698,46 @@ function MembershipFields({
       </p>
       <GoTo label="After the first payment, go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
     </>
+  );
+}
+
+type Translatable = Extract<FlowNode, { type: 'message' | 'question' | 'quiz' }>;
+
+/** Boxes for the block's text and button labels in the bot's other languages. Empty ones fall back to the main text. */
+function TranslationFields({ block, languages, onChange }: { block: Translatable; languages: string[]; onChange: (block: FlowNode) => void }) {
+  const labels: { id: string; label: string; translations?: Record<string, string> }[] =
+    block.type === 'quiz' ? block.options : block.type === 'message' ? (block.buttons ?? []) : [];
+  const setText = (lang: string, value: string) => onChange({ ...block, translations: { ...block.translations, [lang]: value } });
+  const setLabel = (itemId: string, lang: string, value: string) => {
+    const update = <T extends { id: string; translations?: Record<string, string> }>(items: T[]) =>
+      items.map((it) => (it.id === itemId ? { ...it, translations: { ...it.translations, [lang]: value } } : it));
+    if (block.type === 'quiz') onChange({ ...block, options: update(block.options) });
+    else if (block.type === 'message') onChange({ ...block, buttons: update(block.buttons ?? []) });
+  };
+  return (
+    <details className="rounded-xl border border-gray-200 p-3 space-y-3" open>
+      <summary className="text-sm font-medium text-hob-charcoal cursor-pointer">Translations</summary>
+      {languages.map((lang) => (
+        <div key={lang} className="space-y-2 pt-2">
+          <Textarea
+            label={LANGUAGE_NAMES[lang] ?? lang}
+            rows={3}
+            placeholder={block.text}
+            value={block.translations?.[lang] ?? ''}
+            onChange={(e) => setText(lang, e.target.value)}
+          />
+          {labels.map((item) => (
+            <Input
+              key={item.id}
+              aria-label={`${item.label} in ${LANGUAGE_NAMES[lang] ?? lang}`}
+              placeholder={item.label}
+              value={item.translations?.[lang] ?? ''}
+              onChange={(e) => setLabel(item.id, lang, e.target.value)}
+            />
+          ))}
+        </div>
+      ))}
+      <p className="text-xs text-gray-500">Leave a box empty to use the main text.</p>
+    </details>
   );
 }

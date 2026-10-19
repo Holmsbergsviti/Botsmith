@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-19',
+    title: 'Bots in several languages',
+    tag: 'New',
+    items: [
+      'New "Choose language" block sets which languages your bot speaks and lets people pick one',
+      'Messages, questions, quizzes and their buttons get a box for each extra language',
+      "People who haven't picked get their Telegram app's language automatically when your bot speaks it",
+    ],
+  },
+  {
+    date: '2026-10-19',
     title: 'Paid memberships in Telegram Stars',
     tag: 'New',
     items: [

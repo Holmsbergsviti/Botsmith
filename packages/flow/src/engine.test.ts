@@ -343,3 +343,57 @@ describe('membership block', () => {
     expect(step(flow, newSession(), { kind: 'payment', payload: 'p:m' }).handled).toBe(false);
   });
 });
+
+describe('languages', () => {
+  const flow: Flow = flowSchema.parse({
+    version: 1,
+    nodes: [
+      { id: 's', type: 'start', trigger: '/start', next: 'hi' },
+      {
+        id: 'hi',
+        type: 'message',
+        text: 'Hello {{first_name}}',
+        translations: { ru: 'Привет {{first_name}}', de: '' },
+        buttonStyle: 'keyboard',
+        buttons: [{ id: 'm', label: 'Menu', translations: { ru: 'Меню' }, next: 'menu' }],
+      },
+      { id: 'menu', type: 'message', text: 'This is the menu', translations: { ru: 'Это меню' } },
+      { id: 'lang', type: 'start', trigger: '/language', next: 'pick' },
+      {
+        id: 'pick',
+        type: 'language',
+        text: 'Choose a language',
+        languages: [
+          { code: 'en', label: 'English' },
+          { code: 'ru', label: 'Русский' },
+          { code: 'de', label: 'Deutsch' },
+        ],
+        next: 'hi',
+      },
+    ],
+  });
+  const texts = (r: { actions: Action[] }) => r.actions.map((a) => (a.type === 'send' ? a.text : a.type));
+
+  it('speaks the main language by default and the app language when it has it', () => {
+    expect(texts(step(flow, newSession({ first_name: 'Ann' }), { kind: 'text', text: '/start' }))).toEqual(['Hello Ann']);
+    expect(texts(step(flow, newSession({ first_name: 'Ivan', language_code: 'ru' }), { kind: 'text', text: '/start' }))).toEqual([
+      'Привет Ivan',
+    ]);
+    expect(texts(step(flow, newSession({ first_name: 'Li', language_code: 'zh-hans' }), { kind: 'text', text: '/start' }))).toEqual([
+      'Hello Li',
+    ]);
+  });
+
+  it('switches language from a Choose-language block and falls back when a translation is empty', () => {
+    let s = step(flow, newSession({ first_name: 'Ann' }), { kind: 'text', text: '/language' });
+    expect((s.actions[0] as Extract<Action, { type: 'send' }>).buttons?.map((b) => b.data)).toEqual(['l:pick:en', 'l:pick:ru', 'l:pick:de']);
+    s = step(flow, s.session, { kind: 'callback', data: 'l:pick:ru' });
+    expect(s.session.vars.lang).toBe('ru');
+    const sent = s.actions[0] as Extract<Action, { type: 'send' }>;
+    expect([sent.text, sent.buttons?.[0]?.label]).toEqual(['Привет Ann', 'Меню']);
+    // The translated keyboard label still works
+    expect(texts(step(flow, s.session, { kind: 'text', text: 'Меню' }))).toEqual(['Это меню']);
+    s = step(flow, s.session, { kind: 'callback', data: 'l:pick:de' });
+    expect(texts(s)).toEqual(['Hello Ann']);
+  });
+});

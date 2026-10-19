@@ -15,6 +15,7 @@ import {
   UserCheck,
   ListChecks,
   Crown,
+  Languages,
   type LucideIcon,
 } from 'lucide-react';
 import type { FlowNode, NodeType } from '@hob/flow';
@@ -40,6 +41,7 @@ export const BLOCKS: Record<NodeType, BlockMeta> = {
   webhook: { label: 'Send to webhook', hint: 'Pass answers to Sheets, a CRM, Zapier', icon: Webhook, accent: 'bg-slate-200 text-slate-800' },
   human: { label: 'Talk to a human', hint: 'Pause the bot; you reply from the inbox', icon: Headset, accent: 'bg-teal-100 text-teal-800' },
   wait: { label: 'Wait', hint: 'Pause, then continue later (follow-ups)', icon: Hourglass, accent: 'bg-lime-100 text-lime-800' },
+  language: { label: 'Choose language', hint: 'Let people pick the language the bot speaks', icon: Languages, accent: 'bg-blue-100 text-blue-800' },
   quiz: { label: 'Quiz question', hint: 'Multiple choice with a right answer and a score', icon: ListChecks, accent: 'bg-fuchsia-100 text-fuchsia-800' },
   membership: { label: 'Paid membership', hint: 'Monthly Stars subscription, members-only chat', icon: Crown, accent: 'bg-yellow-100 text-yellow-900' },
   subscribe: { label: 'Must join channel', hint: 'Continue only after joining your channel', icon: UserCheck, accent: 'bg-cyan-100 text-cyan-800' },
@@ -48,7 +50,7 @@ export const BLOCKS: Record<NodeType, BlockMeta> = {
 };
 
 export const PALETTE_GROUPS: { title: string; types: NodeType[] }[] = [
-  { title: 'Conversation', types: ['start', 'message', 'question', 'quiz', 'condition', 'wait', 'random', 'end'] },
+  { title: 'Conversation', types: ['start', 'message', 'question', 'quiz', 'condition', 'language', 'wait', 'random', 'end'] },
   { title: 'Business', types: ['form', 'payment', 'membership', 'tag', 'subscribe', 'human'] },
   { title: 'Integrations', types: ['notify', 'webhook'] },
 ];
@@ -73,6 +75,17 @@ export function createBlock(type: NodeType, position: { x: number; y: number }, 
       return { id, type, position, formName: 'Leads', fields: ['name'], successText: 'Thanks, we got it!' };
     case 'payment':
       return { id, type, position, title: 'Order', description: 'Describe what the customer pays for', amount: 50, currency: 'XTR' };
+    case 'language':
+      return {
+        id,
+        type,
+        position,
+        text: 'Choose your language 🌍',
+        languages: [
+          { code: 'en', label: 'English' },
+          { code: 'ru', label: 'Русский' },
+        ],
+      };
     case 'membership':
       return { id, type, position, title: 'VIP club', description: 'Members-only posts and tips every week', amount: 100 };
     case 'tag':
@@ -201,6 +214,8 @@ export function summary(node: FlowNode): string {
       return `${node.title} · ${node.amount} ⭐`;
     case 'membership':
       return `${node.title} · ${node.amount} ⭐ a month`;
+    case 'language':
+      return node.languages.map((l) => l.label).join(' · ');
     case 'tag':
       return [
         node.add?.length ? `+ ${node.add.join(', ')}` : '',
@@ -253,3 +268,27 @@ export function layout(blocks: FlowNode[]): FlowNode[] {
     return { ...b, position: { x: col * 300, y: row * 200 } };
   });
 }
+
+/** Common languages for the Choose-language block, by Telegram language code. */
+export const LANGUAGE_NAMES: Record<string, string> = {
+  en: 'English',
+  ru: 'Русский',
+  uk: 'Українська',
+  sr: 'Srpski',
+  de: 'Deutsch',
+  fr: 'Français',
+  es: 'Español',
+  it: 'Italiano',
+  pt: 'Português',
+  pl: 'Polski',
+  tr: 'Türkçe',
+  ar: 'العربية',
+  fa: 'فارسی',
+  hi: 'हिन्दी',
+  id: 'Bahasa Indonesia',
+  uz: "O'zbek",
+  kk: 'Қазақ',
+  zh: '中文',
+  ja: '日本語',
+  ko: '한국어',
+};
