@@ -85,6 +85,10 @@ Add the bot to a group as an admin (with "Delete messages" and "Ban users") and 
 - **Must join channel** flow block: checks membership with `getChatMember` (the bot must be an admin of the channel) and shows Join / "I've joined" buttons until the person is in.
 - **Join requests**: per group or channel, auto-approve `chat_join_request` updates and/or send the person a private message.
 
+## Inline answers
+
+`/bots/:id/inline`: answers people can send from any chat by typing `@yourbot words`. Every typed word must appear in the answer's title, description or text; with nothing typed, all answers plus a "Share" result are offered. The owner turns inline mode on in @BotFather with `/setinline`.
+
 ## Analytics
 
 `/bots/:id/analytics`: new people, active people, messages and Stars per day (UTC) over 7, 30 or 90 days, plus how many times each flow block ran. The engine reports the blocks each event passes through and the runtime adds them to `BlockStat` (one row per block per day).

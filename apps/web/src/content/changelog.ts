@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-19',
+    title: 'Inline answers',
+    tag: 'New',
+    items: [
+      'People can type @yourbot in any chat and send one of your ready answers there',
+      'Add prices, addresses, promo codes or links, each with an optional button',
+      'With nothing typed, people also get a "Share this bot" option',
+    ],
+  },
+  {
+    date: '2026-10-19',
     title: 'Analytics',
     tag: 'New',
     items: [

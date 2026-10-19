@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { AppStats, Flow, GroupSettings, MiniApp } from '@hob/flow';
+import type { AppStats, Flow, GroupSettings, InlineItem, MiniApp } from '@hob/flow';
 
 const api = axios.create({
   // VITE_API_URL points at the API when the frontend is hosted separately (e.g. Vercel)
@@ -231,6 +231,12 @@ export interface Analytics {
 }
 export const analyticsApi = {
   get: (botId: string, days: number) => api.get<Analytics>(`/bots/${botId}/analytics`, { params: { days } }),
+};
+
+// Inline mode answers
+export const inlineApi = {
+  get: (botId: string) => api.get<{ items: InlineItem[] }>(`/bots/${botId}/inline`),
+  save: (botId: string, items: InlineItem[]) => api.put<{ items: InlineItem[] }>(`/bots/${botId}/inline`, { items }),
 };
 
 // Templates
