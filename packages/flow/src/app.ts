@@ -138,6 +138,6 @@ export const emptyApp: MiniApp = {
   accent: '#1E1B4B',
   blocks: [
     { id: 'hdr', type: 'header', title: 'Welcome!', subtitle: 'This page opens right inside Telegram.' },
-    { id: 'txt', type: 'text', text: 'Add products, forms, a goal tracker and more from the left panel.' },
+    { id: 'txt', type: 'text', text: 'Add products, forms, a goal tracker and more with the Add button.' },
   ],
 };

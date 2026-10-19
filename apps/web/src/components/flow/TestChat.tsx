@@ -14,11 +14,13 @@ interface Props {
   flow: Flow | null;
   /** Reports the block the conversation is parked on, to highlight it on the canvas */
   onActiveChange: (nodeId: string | null) => void;
+  /** Leave out the heading when something around the chat already shows one (phone sheet) */
+  hideTitle?: boolean;
 }
 
 const PROFILE = { first_name: 'Alex', username: 'alex', last_name: '', ref_link: 'https://t.me/your_bot?start=r12345', referrals: '0' };
 
-export default function TestChat({ flow, onActiveChange }: Props) {
+export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const [session, setSession] = useState<Session>(() => newSession(PROFILE));
   const [keyboard, setKeyboard] = useState<OutButton[]>([]);
@@ -86,7 +88,7 @@ export default function TestChat({ flow, onActiveChange }: Props) {
     <div className="flex flex-col h-full min-h-0 -m-4">
       <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-100">
         <div>
-          <h2 className="font-serif text-lg font-bold text-hob-indigo">Test chat</h2>
+          {!hideTitle && <h2 className="font-serif text-lg font-bold text-hob-indigo">Test chat</h2>}
           <p className="text-[11px] text-gray-500">Uses your unsaved changes. Nothing is sent or saved.</p>
         </div>
         <button onClick={reset} className="p-2 text-gray-400 hover:text-hob-indigo" title="Start over">
