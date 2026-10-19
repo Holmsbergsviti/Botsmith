@@ -19,8 +19,9 @@ export interface PlanInfo {
   peopleLimit: number | null;
   /** null = unlimited */
   bots: number | null;
-  /** AI answers per bot per day on Botsmith's AI key (unlimited with your own key) */
-  aiPerDay: number;
+  /** AI answers: none on Free; on Grow some are included each month, then they're billed */
+  ai: boolean;
+  aiIncluded: number;
   /** Share of Telegram Stars earned through the bots */
   salesFee: number;
   /** Replies from simple /commands end with "Powered by Botsmith" */
@@ -32,11 +33,12 @@ export const PLANS: Record<PlanId, PlanInfo> = {
   FREE: {
     id: 'FREE',
     name: 'Free',
-    blurb: 'Try every feature with a small audience',
+    blurb: 'Try Botsmith with a small audience',
     people: 50,
     peopleLimit: 50,
     bots: 1,
-    aiPerDay: 5,
+    ai: false,
+    aiIncluded: 0,
     salesFee: 0.05,
     branding: true,
     extras: ['Every builder and block'],
@@ -48,7 +50,8 @@ export const PLANS: Record<PlanId, PlanInfo> = {
     people: 500,
     peopleLimit: null,
     bots: null,
-    aiPerDay: 1_000,
+    ai: true,
+    aiIncluded: 300,
     salesFee: 0.02,
     branding: false,
     extras: ['Every builder and block', 'No Botsmith branding', 'Priority support'],
@@ -65,6 +68,17 @@ export const PRICE_BANDS: { upTo: number; per1000: number }[] = [
   { upTo: 100_000, per1000: 4 },
   { upTo: Number.POSITIVE_INFINITY, per1000: 2 },
 ];
+
+/**
+ * AI answers past the included ones, per 1,000, in US dollars. An answer costs us
+ * about $0.0002 to $0.0006 on Claude Haiku 5.5 ($0.10 / $0.50 per million input /
+ * output tokens; a few hundred to a few thousand tokens of business info and chat
+ * per answer), so this covers the API with a margin. Owners with their own
+ * Anthropic key aren't billed for AI.
+ */
+export const AI_PRICE_PER_1000 = 1;
+/** Safety cap on billed AI answers per bot per day, against runaway loops or abuse. */
+export const AI_DAILY_CAP = 2_000;
 
 /** What Telegram pays developers per Star, in US dollars (approximate). */
 export const STAR_USD = 0.013;
@@ -92,8 +106,11 @@ export function growPrice(people: number): number {
 }
 
 export interface Bill {
-  /** Usage part, in US dollars */
+  /** People part, in US dollars */
   usage: number;
+  /** AI answers on Botsmith's key, and what the ones past the included cost */
+  aiAnswers: number;
+  ai: number;
   /** Stars earned through the bots in the period */
   stars: number;
   /** Share of those Stars, in Stars and in dollars */
@@ -104,17 +121,24 @@ export interface Bill {
   centsPerPerson: number;
 }
 
-/** The monthly bill for a plan, an audience and the Stars the bots earned. */
-export function estimateBill(plan: PlanId, people: number, stars = 0): Bill {
+/** What AI answers past the plan's included ones cost, in US dollars. */
+export const aiPrice = (plan: PlanId, answers: number) =>
+  PLANS[plan].ai ? round2((Math.max(0, answers - PLANS[plan].aiIncluded) * AI_PRICE_PER_1000) / 1000) : 0;
+
+/** The monthly bill for a plan, an audience, the Stars the bots earned and AI answers on Botsmith's key. */
+export function estimateBill(plan: PlanId, people: number, stars = 0, aiAnswers = 0): Bill {
   const usage = plan === 'FREE' ? 0 : growPrice(people);
   const feeStars = Math.round(stars * PLANS[plan].salesFee);
   const fee = round2(feeStars * STAR_USD);
+  const ai = aiPrice(plan, aiAnswers);
   return {
     usage,
+    aiAnswers: PLANS[plan].ai ? aiAnswers : 0,
+    ai,
     stars,
     feeStars,
     fee,
-    total: round2(usage + fee),
+    total: round2(usage + fee + ai),
     centsPerPerson: people > 0 ? round2((usage / people) * 100) : 0,
   };
 }
