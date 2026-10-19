@@ -228,10 +228,23 @@ Bots activated before this was added must be paused and activated once more.
 
 ## Plans
 
-Plans are priced by **monthly active people**: different Telegram accounts that messaged, tapped or paid any of the owner's bots in the last 30 days (`BotUser.lastSeenAt`). Limits live in `packages/flow/src/plans.ts`, shared by the website and the API.
+Pricing lives in `packages/flow/src/plans.ts`, shared by the website and the API. "People" means different Telegram accounts that messaged, tapped or paid any of the owner's bots in the last 30 days (`BotUser.lastSeenAt`).
 
-| Plan | Price | People a month | Bots | AI answers a day per bot |
-|------|-------|----------------|------|--------------------------|
+| | Free | Grow |
+|---|---|---|
+| People a month | up to 50 | unlimited |
+| Price | $0 | $9 includes 500 people, then per 1,000 extra: $10 (to 5k), $7 (to 25k), $4 (to 100k), $2 (beyond) |
+| Share of Stars earned | 5% | 2% |
+| Bots | 1 | unlimited |
+| AI answers a day per bot | 5 | 1,000 |
+
+Examples on Grow: 5,000 people $54, 25,000 $194, 100,000 $494; the price per person falls from 1.8¢ to 0.5¢. Telegram pays Stars to the owner's bot, so the sales share is added to the monthly bill (estimated at $0.013 per Star) using the recorded `Payment` rows.
+
+- Free owners get a Telegram message at 80% and 100% of their people (hourly check, once per level per month).
+- `PLAN_LIMITS_ENFORCED=true` makes Free bots stop taking on *new* people past 50; people already active that month keep being served. Leave it off until plans can be bought.
+- Free bots' simple `/command` replies end with "Powered by Botsmith".
+
+------|-------|----------------|------|--------------------------|
 | Free | $0 | 250 | 1 | 20 |
 | Starter | $9/mo | 1,000 | 3 | 100 |
 | Growth | $29/mo | 5,000 | 10 | 500 |

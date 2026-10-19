@@ -195,14 +195,14 @@ export default function LandingPage() {
       <section id="pricing" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
         <div className="text-center mb-10">
           <h2 className="font-serif text-4xl font-bold text-hob-indigo mb-4">Pay for the people you reach</h2>
-          <p className="text-gray-500 text-lg">Start free. Your plan grows with how many people use your bots.</p>
+          <p className="text-gray-500 text-lg">Start free. As you grow, you pay more in total and less for each person.</p>
         </div>
         <PricingPlans
           action={(plan, recommended) => (
             // Signed-in people manage their plan from the account page
             <Link to={user ? '/account#plan' : '/register'}>
               <Button variant={recommended ? 'primary' : 'ghost'} className="w-full">
-                {user ? `See ${PLANS[plan].name}` : plan === 'FREE' ? 'Start free' : 'Get started'}
+                {user ? `See ${PLANS[plan].name}` : plan === 'FREE' ? 'Start free' : 'Start free, grow later'}
               </Button>
             </Link>
           )}
