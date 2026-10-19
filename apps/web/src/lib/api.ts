@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { AppStats, Flow, GroupSettings, InlineItem, MiniApp, PlanId } from '@hob/flow';
+import type { AppStats, Bill, Flow, GroupSettings, InlineItem, MiniApp, PlanId } from '@hob/flow';
 
 const api = axios.create({
   // VITE_API_URL points at the API when the frontend is hosted separately (e.g. Vercel)
@@ -263,7 +263,13 @@ export interface User {
   botLimit?: number | null;
   /** Different people who used any of your bots in the last 30 days */
   peopleCount?: number;
-  peopleLimit?: number;
+  /** null on Grow, which has no limit */
+  peopleLimit?: number | null;
+  /** Telegram Stars earned through your bots in the last 30 days */
+  starsEarned?: number;
+  /** What the last 30 days would cost on your plan, and on Grow */
+  bill?: Bill;
+  growBill?: Bill;
 }
 
 export interface Bot {

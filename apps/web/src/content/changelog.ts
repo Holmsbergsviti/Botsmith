@@ -11,13 +11,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-19',
-    title: 'New plans, priced by the people you reach',
+    title: 'New pricing: pay as you grow',
     tag: 'Improved',
     items: [
-      'Four plans (Free, Starter, Growth and Business) based on how many people use your bots each month',
-      'A slider on the pricing section shows which plan fits your audience',
-      'Your account page shows how many people used your bots in the last 30 days',
-      "You'll get a message in Telegram when you reach 80% and 100% of your plan",
+      'Free lets up to 50 people a month try your bot',
+      'Grow is $9 a month for 500 people, then each extra person costs less the bigger your audience',
+      'A small share of the Telegram Stars your bots earn: 5% on Free, 2% on Grow',
+      'Sliders on the pricing section show your exact monthly bill, and your account page shows the last 30 days',
     ],
   },
   {

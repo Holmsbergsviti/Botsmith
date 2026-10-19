@@ -11,7 +11,7 @@ import Input from '../components/ui/Input';
 import Spinner from '../components/ui/Spinner';
 import { cn } from '../lib/utils';
 import PricingPlans from '../components/pricing/PricingPlans';
-import { PLANS, formatPeople, planForPeople } from '@hob/flow';
+import { PLANS, formatPeople, formatUsd, type Bill } from '@hob/flow';
 
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
@@ -70,26 +70,33 @@ export default function AccountPage() {
 
         <div id="plan">
           <Card icon={<CreditCard className="w-5 h-5" />} title="Plan and usage">
-            <PeopleUsage plan={user.plan ?? 'FREE'} used={user.peopleCount ?? 0} limit={user.peopleLimit ?? PLANS.FREE.people} />
+            <PeopleUsage
+              plan={user.plan ?? 'FREE'}
+              used={user.peopleCount ?? 0}
+              limit={user.peopleLimit === undefined ? PLANS.FREE.peopleLimit : user.peopleLimit}
+              stars={user.starsEarned ?? 0}
+              bill={user.bill}
+              growBill={user.growBill}
+            />
             <div className="mt-6">
               <PricingPlans
-                narrow
                 current={user.plan ?? 'FREE'}
-                initialPeople={Math.max(user.peopleCount ?? 0, 100)}
+                initialPeople={Math.max(user.peopleCount ?? 0, 50)}
+                initialStars={user.starsEarned ?? 0}
                 action={(plan) =>
                   plan === (user.plan ?? 'FREE') ? (
                     <span className="block text-center text-xs font-semibold text-hob-indigo py-2">Current plan</span>
                   ) : (
                     <Button size="sm" className="w-full" disabled title="Online payments are being set up">
-                      {PLANS[plan].price > PLANS[user.plan ?? 'FREE'].price ? 'Upgrade' : 'Switch'}, coming soon
+                      {plan === 'GROW' ? 'Switch to Grow' : 'Switch to Free'}, coming soon
                     </Button>
                   )
                 }
               />
             </div>
             <p className="text-xs text-gray-400 mt-4">
-              Online payments for plans are being set up. Until then nobody is cut off: your bots keep answering everyone, and you'll get a
-              message in Telegram if you pass your plan's people.
+              Online payments for plans are being set up. Until then nothing is charged and nobody is cut off: your bots keep answering
+              everyone, and you'll get a message in Telegram if you pass the Free plan's people.
             </p>
           </Card>
         </div>
@@ -107,40 +114,68 @@ export default function AccountPage() {
   );
 }
 
-/** How many people used your bots in the last 30 days, against the plan's allowance. */
-function PeopleUsage({ plan, used, limit }: { plan: Plan; used: number; limit: number }) {
-  const share = Math.min(1, used / limit);
-  const over = used > limit;
-  const fit = planForPeople(used);
+/** The last 30 days: people, Stars earned, and what that costs on your plan. */
+function PeopleUsage({
+  plan,
+  used,
+  limit,
+  stars,
+  bill,
+  growBill,
+}: {
+  plan: Plan;
+  used: number;
+  limit: number | null;
+  stars: number;
+  bill?: Bill;
+  growBill?: Bill;
+}) {
+  const over = limit !== null && used > limit;
+  const share = limit ? Math.min(1, used / limit) : 0;
   return (
-    <div>
-      <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-        <span className="text-gray-600">
-          You're on <strong className="text-hob-charcoal">{PLANS[plan].name}</strong>. People who used your bots in the last 30 days:
-        </span>
-        <span className={cn('font-semibold tabular-nums', over ? 'text-red-600' : 'text-hob-charcoal')}>
-          {formatPeople(used)} of {formatPeople(limit)}
-        </span>
+    <div className="space-y-4">
+      <p className="text-sm text-gray-600">
+        You're on <strong className="text-hob-charcoal">{PLANS[plan].name}</strong>. In the last 30 days:
+      </p>
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <Figure label="People" value={limit === null ? formatPeople(used) : `${formatPeople(used)} / ${formatPeople(limit)}`} warn={over} />
+        <Figure label="Stars earned" value={`${formatPeople(stars)} ⭐`} />
+        <Figure label="Would cost" value={bill ? formatUsd(bill.total) : '…'} />
       </div>
-      <div
-        className="mt-2 h-2.5 rounded-full bg-gray-100 overflow-hidden"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={limit}
-        aria-valuenow={used}
-        aria-label="People this month"
-      >
+      {limit !== null && (
         <div
-          className={cn('h-full rounded-full', over ? 'bg-red-500' : share >= 0.8 ? 'bg-hob-gold' : 'bg-hob-indigo')}
-          style={{ width: `${Math.max(share * 100, used ? 2 : 0)}%` }}
-        />
-      </div>
-      {over && (
-        <p className="text-xs text-red-600 mt-2">
-          You're over your plan.{' '}
-          {fit ? `${fit.name} covers up to ${formatPeople(fit.people)} people.` : "We'll set up a custom plan for an audience this size."}
+          className="h-2.5 rounded-full bg-gray-100 overflow-hidden"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={limit}
+          aria-valuenow={used}
+          aria-label="People this month"
+        >
+          <div
+            className={cn('h-full rounded-full', over ? 'bg-red-500' : share >= 0.8 ? 'bg-hob-gold' : 'bg-hob-indigo')}
+            style={{ width: `${Math.max(share * 100, used ? 2 : 0)}%` }}
+          />
+        </div>
+      )}
+      {bill && (
+        <p className="text-xs text-gray-500">
+          {plan === 'FREE' ? 'Free: ' : `Grow: ${formatUsd(bill.usage)} for people, `}
+          {bill.fee > 0 ? `${formatUsd(bill.fee)} for the ${Math.round(PLANS[plan].salesFee * 100)}% share of sales` : 'no sales share'}.
+          {plan === 'FREE' && growBill && (over || used > (limit ?? 0) * 0.8)
+            ? ` On Grow, the same month would cost ${formatUsd(growBill.total)} with no people limit.`
+            : ''}
         </p>
       )}
+      {over && <p className="text-xs text-red-600">You're over the Free plan's people. Grow has no limit.</p>}
+    </div>
+  );
+}
+
+function Figure({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
+  return (
+    <div className="rounded-xl bg-gray-50 px-2 py-3">
+      <p className={cn('text-base sm:text-lg font-bold tabular-nums', warn ? 'text-red-600' : 'text-hob-charcoal')}>{value}</p>
+      <p className="text-[11px] text-gray-500">{label}</p>
     </div>
   );
 }
