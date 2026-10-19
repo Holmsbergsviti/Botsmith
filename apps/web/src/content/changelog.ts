@@ -22,6 +22,12 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-10-19',
+    title: 'Templates page shows the right cards again',
+    tag: 'Fixed',
+    items: ['Filtering templates by category no longer shows repeated "Quiz with a score" cards'],
+  },
+  {
+    date: '2026-10-19',
     title: 'AI answers move to Grow',
     tag: 'Improved',
     items: [

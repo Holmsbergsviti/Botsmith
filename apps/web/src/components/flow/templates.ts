@@ -14,7 +14,7 @@ export interface FlowTemplate {
 // templates sell digital things; physical orders are collected and paid on delivery.
 export const FLOW_TEMPLATES: FlowTemplate[] = [
   {
-    id: 'quiz',
+    id: 'scored-quiz',
     name: 'Quiz with a score',
     emoji: '🧠',
     category: 'Fun',
