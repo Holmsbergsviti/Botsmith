@@ -28,7 +28,7 @@ export default function AnalyticsPage() {
   return (
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
         <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo">
           <ChevronLeft className="w-4 h-4" /> {bot?.name ?? 'Bot'}
         </Link>
@@ -70,7 +70,7 @@ export default function AnalyticsPage() {
               <DailyChart title="Stars earned" days={data.days} values={data.series.stars} unit="⭐" />
             </div>
 
-            <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-3">
+            <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 space-y-3">
               <h2 className="font-serif text-xl font-bold text-hob-indigo">Most used blocks</h2>
               <p className="text-sm text-gray-500">
                 How many times each block of your flow ran. A big drop between one block and the next shows where people stop.

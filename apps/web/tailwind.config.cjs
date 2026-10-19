@@ -11,6 +11,10 @@ export default {
         'hob-sage': '#A8C4A2',
         'hob-terracotta': '#D67D5C',
       },
+      keyframes: {
+        sheetUp: { from: { transform: 'translateY(100%)' }, to: { transform: 'translateY(0)' } },
+        fadeIn: { from: { opacity: '0' }, to: { opacity: '1' } },
+      },
       fontFamily: {
         serif: ['Fraunces', 'Georgia', 'serif'],
         sans: ['Inter', 'system-ui', 'sans-serif'],

@@ -1,12 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ChevronLeft, Undo2, Redo2, Plus, Pencil, X, Copy, LayoutTemplate, Rocket, Save, Smartphone } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronUp, ChevronDown, Undo2, Redo2, Plus, Pencil, Copy, LayoutTemplate, Rocket, Save, Settings, Smartphone, Trash2 } from 'lucide-react';
 import { appSchema, type AppBlock, type AppStats, type MiniApp } from '@hob/flow';
 import { appsApi, botsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
 import { isTyping, useHistory, type UpdateOptions } from '../lib/useHistory';
+import Sheet from '../components/mobile/Sheet';
+import MoreMenu from '../components/mobile/MoreMenu';
+import PickerGrid from '../components/mobile/PickerGrid';
 
 const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
 import HomeLogo from '../components/layout/HomeLogo';
@@ -58,8 +61,8 @@ export default function AppBuilderPage() {
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
-  // On narrow screens the palette and editor open as bottom sheets
-  const [mobileSheet, setMobileSheet] = useState<'add' | 'panel' | null>(null);
+  // On phones the preview fills the screen; adding and editing open as sheets
+  const [mobileSheet, setMobileSheet] = useState<'add' | 'edit' | null>(null);
 
   // ?template=<id> (from the Templates page) loads that template as an unsaved draft
   const [searchParams, setSearchParams] = useSearchParams();
@@ -87,6 +90,7 @@ export default function AppBuilderPage() {
     if (!selectedId) return;
     setBlocks((blocks) => blocks.filter((b) => b.id !== selectedId));
     setSelectedId(null);
+    setMobileSheet(null);
   };
 
   const duplicateSelected = () => {
@@ -249,24 +253,36 @@ export default function AppBuilderPage() {
 
   return (
     <div className="h-screen flex flex-col bg-hob-cream">
-      <header className="flex items-center gap-3 px-4 py-2.5 bg-white border-b border-gray-200">
-        <HomeLogo />
-        <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-hob-indigo">
-          <ChevronLeft className="w-4 h-4" /> {bot?.name ?? 'Bot'}
+      <header className="flex items-center gap-2 sm:gap-3 px-2 sm:px-4 py-2 bg-white border-b border-gray-200">
+        <span className="hidden sm:block">
+          <HomeLogo />
+        </span>
+        <Link
+          to={`/bots/${botId}`}
+          className="inline-flex items-center gap-1 min-w-0 text-sm text-gray-500 hover:text-hob-indigo"
+          title="Back to the bot"
+        >
+          <ChevronLeft className="w-5 h-5 sm:w-4 sm:h-4 shrink-0" />
+          <span className="truncate max-w-[30vw] sm:max-w-none">{bot?.name ?? 'Bot'}</span>
         </Link>
         <span className="hidden sm:inline text-gray-300">/</span>
         <h1 className="hidden sm:block font-serif font-bold text-hob-indigo">App builder</h1>
         <span className="hidden md:inline text-xs text-gray-400 ml-2">
           {dirty ? 'Unsaved changes' : remote?.publishedAt ? `Published ${new Date(remote.publishedAt).toLocaleString()}` : 'Not published yet'}
         </span>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          {problem && (
+            <button className="md:hidden p-2 text-red-600" aria-label="Show the problem" onClick={() => toast(problem.message, 'error')}>
+              <AlertTriangle className="w-5 h-5" />
+            </button>
+          )}
           {problem && (
             <span className="hidden md:inline-flex items-center gap-1 text-xs text-red-600 max-w-xs truncate" title={problem.message}>
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {problem.message}
             </span>
           )}
           <button
-            className="p-1.5 rounded-lg text-gray-600 hover:bg-gray-100 disabled:opacity-30"
+            className="p-2.5 lg:p-1.5 rounded-lg text-gray-600 hover:bg-gray-100 disabled:opacity-30"
             title={`Undo (${MOD}+Z)`}
             aria-label="Undo"
             disabled={!history.canUndo}
@@ -278,7 +294,7 @@ export default function AppBuilderPage() {
             <Undo2 className="w-4 h-4" />
           </button>
           <button
-            className="p-1.5 rounded-lg text-gray-600 hover:bg-gray-100 disabled:opacity-30"
+            className="p-2.5 lg:p-1.5 rounded-lg text-gray-600 hover:bg-gray-100 disabled:opacity-30"
             title={`Redo (${MOD}+Shift+Z)`}
             aria-label="Redo"
             disabled={!history.canRedo}
@@ -289,25 +305,33 @@ export default function AppBuilderPage() {
           >
             <Redo2 className="w-4 h-4" />
           </button>
-          <Button variant="ghost" size="sm" onClick={() => setShowTemplates(true)}>
+          <MoreMenu
+            className="lg:hidden"
+            items={[
+              { label: dirty ? 'Save draft' : 'Saved', icon: <Save className="w-4 h-4" />, onClick: () => void save(), disabled: !dirty || !!problem || saving },
+              { label: 'App settings', icon: <Settings className="w-4 h-4" />, onClick: () => { setSelectedId(null); setMobileSheet('edit'); } },
+              { label: 'Templates', icon: <LayoutTemplate className="w-4 h-4" />, onClick: () => setShowTemplates(true) },
+            ]}
+          />
+          <Button variant="ghost" size="sm" className="hidden lg:inline-flex" onClick={() => setShowTemplates(true)}>
             <LayoutTemplate className="w-4 h-4" /> <span className="hidden xl:inline">Templates</span>
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => void save()} loading={saving} disabled={!dirty || !!problem}>
-            <Save className="w-4 h-4" /> <span className="hidden sm:inline">Save</span>
+          <Button variant="ghost" size="sm" className="hidden lg:inline-flex" onClick={() => void save()} loading={saving} disabled={!dirty || !!problem}>
+            <Save className="w-4 h-4" /> Save
           </Button>
           <Button size="sm" onClick={publish} loading={publishing} disabled={!!problem}>
-            <Rocket className="w-4 h-4" /> <span className="hidden sm:inline">Publish</span>
+            <Rocket className="w-4 h-4" /> Publish
           </Button>
         </div>
       </header>
 
-      <div className="flex-1 flex min-h-0 pb-14 lg:pb-0">
+      <div className="flex-1 flex min-h-0 relative">
         <aside className="hidden lg:block w-52 shrink-0 bg-white border-r border-gray-200 p-3 space-y-1.5 overflow-y-auto">
           {paletteContent}
         </aside>
 
         {/* Phone preview */}
-        <div className="flex-1 min-w-0 overflow-y-auto flex justify-center py-4 sm:py-8 px-2" onClick={() => setSelectedId(null)}>
+        <div className="flex-1 min-w-0 overflow-y-auto flex justify-center pt-3 pb-24 lg:py-8 px-2" onClick={() => setSelectedId(null)}>
           <div className="w-full max-w-[375px]">
             <div className="rounded-[2rem] sm:rounded-[2.5rem] border-[6px] sm:border-[10px] border-hob-charcoal bg-white shadow-2xl overflow-hidden">
               <div className="flex items-center gap-2 px-4 py-2.5 border-b border-gray-100 text-sm" style={{ background: app.accent, color: 'white' }}>
@@ -326,7 +350,8 @@ export default function AppBuilderPage() {
               </div>
             </div>
             <p className="text-center text-xs text-gray-400 mt-3">
-              Preview with sample numbers. Click a block to edit it, drag its grip to move it, press Delete to remove it.
+              <span className="lg:hidden">Preview with sample numbers. Tap a block to edit it.</span>
+              <span className="hidden lg:inline">Preview with sample numbers. Click a block to edit it, drag its grip to move it, press Delete to remove it.</span>
             </p>
           </div>
         </div>
@@ -336,37 +361,57 @@ export default function AppBuilderPage() {
         </aside>
       </div>
 
-      {/* Phones and Telegram: palette and editor open as sheets from a bottom bar */}
-      {mobileSheet && (
-        <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 flex flex-col bg-white rounded-t-2xl shadow-[0_-8px_30px_rgba(0,0,0,0.15)] max-h-[70vh]" style={{ paddingBottom: 'calc(56px + env(safe-area-inset-bottom, 0px))' }}>
-          <div className="flex items-center justify-between px-4 py-2 border-b border-gray-100">
-            <span className="text-sm font-semibold text-hob-indigo">{mobileSheet === 'add' ? 'Add a block' : selected ? 'Edit block' : 'App settings'}</span>
-            <button className="p-2 text-gray-400" aria-label="Close" onClick={() => setMobileSheet(null)}>
-              <X className="w-4 h-4" />
-            </button>
+      {/* Phones: floating buttons over the preview */}
+      <div
+        className="lg:hidden fixed inset-x-0 bottom-0 z-30 p-3 flex items-end pointer-events-none"
+        style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
+      >
+        {selected ? (
+          <div className="pointer-events-auto flex-1 flex items-center gap-1 rounded-2xl bg-white shadow-lg border border-gray-200 p-1.5">
+            <span className="flex-1 min-w-0 px-2 text-sm font-medium text-hob-charcoal truncate">{APP_BLOCKS[selected.type].label}</span>
+            <Button size="sm" onClick={() => setMobileSheet('edit')}>
+              <Pencil className="w-4 h-4" /> Edit
+            </Button>
+            <MobileIcon label="Move up" onClick={() => move(selected.id, -1)}>
+              <ChevronUp className="w-5 h-5" />
+            </MobileIcon>
+            <MobileIcon label="Move down" onClick={() => move(selected.id, 1)}>
+              <ChevronDown className="w-5 h-5" />
+            </MobileIcon>
+            <MobileIcon label="Delete" danger onClick={removeSelected}>
+              <Trash2 className="w-5 h-5" />
+            </MobileIcon>
           </div>
-          <div className="overflow-y-auto p-4 space-y-1.5">{mobileSheet === 'add' ? paletteContent : panelContent}</div>
-        </div>
-      )}
-      <nav className="lg:hidden fixed inset-x-0 bottom-0 z-50 grid grid-cols-3 bg-white border-t border-gray-200 text-[11px] font-medium text-gray-600" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
-        {[
-          { key: 'add' as const, label: 'Add', icon: <Plus className="w-5 h-5" /> },
-          { key: 'panel' as const, label: selected ? 'Edit block' : 'Settings', icon: <Pencil className="w-5 h-5" /> },
-        ].map((tab) => (
+        ) : (
           <button
-            key={tab.key}
-            onClick={() => setMobileSheet(mobileSheet === tab.key ? null : tab.key)}
-            className={`flex flex-col items-center gap-0.5 py-2 ${mobileSheet === tab.key ? 'text-hob-indigo' : ''}`}
+            onClick={() => setMobileSheet('add')}
+            aria-label="Add a block"
+            className="pointer-events-auto ml-auto inline-flex items-center gap-2 rounded-full bg-hob-indigo text-white shadow-lg px-5 py-3 text-sm font-semibold"
           >
-            {tab.icon}
-            {tab.label}
+            <Plus className="w-5 h-5" /> Add
           </button>
-        ))}
-        <button onClick={() => setShowTemplates(true)} className="flex flex-col items-center gap-0.5 py-2">
-          <LayoutTemplate className="w-5 h-5" />
-          Templates
-        </button>
-      </nav>
+        )}
+      </div>
+
+      <Sheet open={mobileSheet === 'add'} title="Add a block" onClose={() => setMobileSheet(null)}>
+        <PickerGrid
+          groups={[{ items: APP_PALETTE.map((type) => ({ key: type, label: APP_BLOCKS[type].label, icon: APP_BLOCKS[type].icon })) }]}
+          onPick={(type) => addBlock(type as AppBlock['type'])}
+        />
+      </Sheet>
+      <Sheet
+        open={mobileSheet === 'edit'}
+        title={selected ? 'Edit block' : 'App settings'}
+        tall
+        onClose={() => setMobileSheet(null)}
+        footer={
+          <Button className="w-full" onClick={() => setMobileSheet(null)}>
+            Done
+          </Button>
+        }
+      >
+        <div className="p-4">{panelContent}</div>
+      </Sheet>
 
       {showTemplates && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setShowTemplates(false)}>
@@ -456,7 +501,21 @@ function AppSettings({
       <Button size="sm" variant="secondary" onClick={onTemplates}>
         <LayoutTemplate className="w-4 h-4" /> Start from a template
       </Button>
-      <p className="text-xs text-gray-400">Click a block in the preview to edit it, or add new ones from the left.</p>
+      <p className="text-xs text-gray-400">Click or tap a block in the preview to edit it. Add new ones with the Add button.</p>
     </div>
+  );
+}
+
+function MobileIcon({ label, onClick, danger, children }: { label: string; onClick: () => void; danger?: boolean; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className={`p-2.5 rounded-lg ${danger ? 'text-red-600 hover:bg-red-50' : 'text-gray-600 hover:bg-gray-100'}`}
+    >
+      {children}
+    </button>
   );
 }

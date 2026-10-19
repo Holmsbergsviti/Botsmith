@@ -134,21 +134,21 @@ export default function BotEditorPage() {
   return (
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
-      <main className="max-w-6xl mx-auto px-6 py-10">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
         {/* Breadcrumb */}
-        <Link to="/dashboard" className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo mb-6">
+        <Link to="/dashboard" className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo mb-4 sm:mb-6">
           <ChevronLeft className="w-4 h-4" /> Dashboard
         </Link>
 
         {/* Bot header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10">
-          <div className="flex items-center gap-4">
-            <div className="bg-hob-indigo/10 text-hob-indigo p-3 rounded-2xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-10">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <div className="hidden sm:block bg-hob-indigo/10 text-hob-indigo p-3 rounded-2xl">
               <Settings className="w-6 h-6" />
             </div>
-            <div>
-              <div className="flex items-center gap-3">
-                <h1 className="font-serif text-3xl font-bold text-hob-indigo">{botData.name}</h1>
+            <div className="min-w-0">
+              <div className="flex items-center gap-3 flex-wrap">
+                <h1 className="font-serif text-2xl sm:text-3xl font-bold text-hob-indigo break-words">{botData.name}</h1>
                 <Badge variant={botData.isActive ? 'active' : 'inactive'}>
                   {botData.isActive ? 'Active' : 'Paused'}
                 </Badge>
@@ -171,86 +171,9 @@ export default function BotEditorPage() {
           </div>
         </div>
 
-        {/* Stats */}
-        {stats && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-10">
-            <StatCard icon={<Users className="w-5 h-5" />} label="Total users" value={stats.totalUsers} />
-            <StatCard icon={<MessageSquare className="w-5 h-5" />} label="Messages today" value={stats.messagesToday} />
-            <StatCard icon={<MessageSquare className="w-5 h-5" />} label="This week" value={stats.messagesThisWeek} />
-          </div>
-        )}
-
-        {/* Day-to-day tools */}
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <QuickLink to={`/bots/${id}/analytics`} icon={<BarChart3 className="w-5 h-5" />} title="Analytics" text="New people, activity, Stars, top blocks" />
-          <QuickLink to={`/bots/${id}/inbox`} icon={<Inbox className="w-5 h-5" />} title="Inbox" text="Read chats and reply as a person" />
-          <QuickLink to={`/bots/${id}/broadcasts`} icon={<Megaphone className="w-5 h-5" />} title="Broadcasts" text="Message everyone, or one tag" />
-          <QuickLink to={`/bots/${id}/channels`} icon={<Radio className="w-5 h-5" />} title="Channels" text="Post and schedule to your channels" />
-          <QuickLink to={`/bots/${id}/groups`} icon={<Shield className="w-5 h-5" />} title="Groups" text="Welcome, captcha and anti-spam" />
-          <QuickLink to={`/bots/${id}/growth`} icon={<Gift className="w-5 h-5" />} title="Giveaways & referrals" text="Grow your audience" />
-          <QuickLink to={`/bots/${id}/ai`} icon={<Sparkles className="w-5 h-5" />} title="AI answers" text="Answer questions from your business info" />
-          <QuickLink to={`/bots/${id}/members`} icon={<Crown className="w-5 h-5" />} title="Paid members" text="Monthly Stars subscriptions" />
-          <QuickLink to={`/bots/${id}/inline`} icon={<AtSign className="w-5 h-5" />} title="Inline answers" text="Answers people send by typing @your bot" />
-          <QuickLink to={`/bots/${id}/submissions`} icon={<ClipboardList className="w-5 h-5" />} title="Submissions" text="Leads, orders and payments" />
-        </div>
-
-        <NotificationsCard
-          linked={!!botData.adminLinked}
-          code={botData.adminLinkCode}
-          username={botData.username}
-          onUnlink={async () => {
-            await botsApi.unlinkAdmin(id!);
-            qc.invalidateQueries({ queryKey: ['bot', id] });
-            toast('Notifications turned off', 'info');
-          }}
-        />
-
-        {/* Flow builder */}
-        <div className="bg-hob-indigo text-white rounded-2xl p-6 mb-8 flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="bg-white/10 p-3 rounded-xl self-start">
-            <Workflow className="w-6 h-6" />
-          </div>
-          <div className="flex-1">
-            <h2 className="font-serif text-xl font-bold">Flow builder</h2>
-            <p className="text-sm text-white/70">
-              Design menus, questions, forms and payments visually. A published flow takes priority over the commands below.
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <Link to={`/bots/${id}/submissions`}>
-              <Button size="sm" variant="ghost" className="border-white/40 text-white">
-                <ClipboardList className="w-4 h-4" /> Submissions
-              </Button>
-            </Link>
-            <Link to={`/bots/${id}/flow`}>
-              <Button size="sm" variant="secondary">
-                <Workflow className="w-4 h-4" /> Open builder
-              </Button>
-            </Link>
-          </div>
-        </div>
-
-        {/* Mini App builder */}
-        <div className="bg-white border border-gray-100 shadow-sm rounded-2xl p-6 mb-8 flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="bg-hob-gold/20 text-hob-indigo p-3 rounded-xl self-start">
-            <Smartphone className="w-6 h-6" />
-          </div>
-          <div className="flex-1">
-            <h2 className="font-serif text-xl font-bold text-hob-indigo">Mini App</h2>
-            <p className="text-sm text-gray-500">
-              Build a page that opens inside Telegram, like an app: products, forms, a goal bar and a leaderboard.
-            </p>
-          </div>
-          <Link to={`/bots/${id}/app`}>
-            <Button size="sm">
-              <Smartphone className="w-4 h-4" /> Open app builder
-            </Button>
-          </Link>
-        </div>
-
         {/* Settings panel (inline) */}
         {editSettings && (
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-8">
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 mb-8">
             <h2 className="font-serif text-xl font-bold text-hob-indigo mb-5">Bot Settings</h2>
             <div className="space-y-4">
               <Input
@@ -281,9 +204,78 @@ export default function BotEditorPage() {
           </div>
         )}
 
+        {/* Stats */}
+        {stats && (
+          <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6 sm:mb-10">
+            <StatCard icon={<Users className="w-5 h-5" />} label="People" value={stats.totalUsers} />
+            <StatCard icon={<MessageSquare className="w-5 h-5" />} label="Messages today" value={stats.messagesToday} />
+            <StatCard icon={<MessageSquare className="w-5 h-5" />} label="This week" value={stats.messagesThisWeek} />
+          </div>
+        )}
+
+        {/* Builders: the main things you do with a bot */}
+        <div className="grid md:grid-cols-2 gap-3 sm:gap-4 mb-6 sm:mb-8">
+          <div className="bg-hob-indigo text-white rounded-2xl p-5 flex flex-col gap-3">
+            <div className="flex items-center gap-3">
+              <div className="bg-white/10 p-2.5 rounded-xl">
+                <Workflow className="w-5 h-5" />
+              </div>
+              <h2 className="font-serif text-xl font-bold">Flow builder</h2>
+            </div>
+            <p className="text-sm text-white/70 flex-1">
+              Menus, questions, quizzes, forms and payments. A published flow takes priority over the commands below.
+            </p>
+            <Link to={`/bots/${id}/flow`}>
+              <Button size="sm" variant="secondary" className="w-full sm:w-auto">
+                <Workflow className="w-4 h-4" /> Open flow builder
+              </Button>
+            </Link>
+          </div>
+          <div className="bg-white border border-gray-100 shadow-sm rounded-2xl p-5 flex flex-col gap-3">
+            <div className="flex items-center gap-3">
+              <div className="bg-hob-gold/20 text-hob-indigo p-2.5 rounded-xl">
+                <Smartphone className="w-5 h-5" />
+              </div>
+              <h2 className="font-serif text-xl font-bold text-hob-indigo">Mini App</h2>
+            </div>
+            <p className="text-sm text-gray-500 flex-1">A page that opens inside Telegram: products, forms, a goal bar and a leaderboard.</p>
+            <Link to={`/bots/${id}/app`}>
+              <Button size="sm" className="w-full sm:w-auto">
+                <Smartphone className="w-4 h-4" /> Open app builder
+              </Button>
+            </Link>
+          </div>
+        </div>
+
+        {/* Day-to-day tools */}
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">Tools</h2>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 mb-6 sm:mb-8">
+          <QuickLink to={`/bots/${id}/analytics`} icon={<BarChart3 className="w-5 h-5" />} title="Analytics" text="New people, activity, Stars, top blocks" />
+          <QuickLink to={`/bots/${id}/inbox`} icon={<Inbox className="w-5 h-5" />} title="Inbox" text="Read chats and reply as a person" />
+          <QuickLink to={`/bots/${id}/broadcasts`} icon={<Megaphone className="w-5 h-5" />} title="Broadcasts" text="Message everyone, or one tag" />
+          <QuickLink to={`/bots/${id}/channels`} icon={<Radio className="w-5 h-5" />} title="Channels" text="Post and schedule to your channels" />
+          <QuickLink to={`/bots/${id}/groups`} icon={<Shield className="w-5 h-5" />} title="Groups" text="Welcome, captcha and anti-spam" />
+          <QuickLink to={`/bots/${id}/growth`} icon={<Gift className="w-5 h-5" />} title="Giveaways & referrals" text="Grow your audience" />
+          <QuickLink to={`/bots/${id}/ai`} icon={<Sparkles className="w-5 h-5" />} title="AI answers" text="Answer questions from your business info" />
+          <QuickLink to={`/bots/${id}/members`} icon={<Crown className="w-5 h-5" />} title="Paid members" text="Monthly Stars subscriptions" />
+          <QuickLink to={`/bots/${id}/inline`} icon={<AtSign className="w-5 h-5" />} title="Inline answers" text="Answers people send by typing @your bot" />
+          <QuickLink to={`/bots/${id}/submissions`} icon={<ClipboardList className="w-5 h-5" />} title="Submissions" text="Leads, orders and payments" />
+        </div>
+
+        <NotificationsCard
+          linked={!!botData.adminLinked}
+          code={botData.adminLinkCode}
+          username={botData.username}
+          onUnlink={async () => {
+            await botsApi.unlinkAdmin(id!);
+            qc.invalidateQueries({ queryKey: ['bot', id] });
+            toast('Notifications turned off', 'info');
+          }}
+        />
+
         {/* Commands */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
-          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+          <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-gray-100">
             <h2 className="font-serif text-xl font-bold text-hob-indigo">Commands</h2>
             <Link to={`/bots/${id}/commands/new`}>
               <Button size="sm" variant="secondary">
@@ -326,11 +318,11 @@ export default function BotEditorPage() {
 
 function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex items-center gap-3">
-      <div className="bg-hob-indigo/10 text-hob-indigo p-2 rounded-lg">{icon}</div>
-      <div>
-        <p className="text-2xl font-bold text-hob-charcoal">{value}</p>
-        <p className="text-xs text-gray-500">{label}</p>
+    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-3 sm:p-4 flex items-center gap-3">
+      <div className="hidden sm:block bg-hob-indigo/10 text-hob-indigo p-2 rounded-lg">{icon}</div>
+      <div className="min-w-0">
+        <p className="text-xl sm:text-2xl font-bold text-hob-charcoal tabular-nums">{value}</p>
+        <p className="text-[11px] sm:text-xs text-gray-500 leading-tight">{label}</p>
       </div>
     </div>
   );
@@ -338,11 +330,15 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string
 
 function QuickLink({ to, icon, title, text }: { to: string; icon: React.ReactNode; title: string; text: string }) {
   return (
-    <Link to={to} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-3 hover:border-hob-indigo transition-colors">
-      <div className="bg-hob-indigo/10 text-hob-indigo p-2.5 rounded-xl">{icon}</div>
-      <div>
-        <p className="font-semibold text-hob-charcoal">{title}</p>
-        <p className="text-xs text-gray-500">{text}</p>
+    <Link
+      to={to}
+      className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 hover:border-hob-indigo transition-colors"
+    >
+      <div className="self-start sm:self-auto bg-hob-indigo/10 text-hob-indigo p-2 sm:p-2.5 rounded-xl">{icon}</div>
+      <div className="min-w-0">
+        <p className="font-semibold text-sm sm:text-base text-hob-charcoal leading-tight">{title}</p>
+        {/* On phones the title says enough */}
+        <p className="hidden sm:block text-xs text-gray-500">{text}</p>
       </div>
     </Link>
   );
@@ -476,7 +472,7 @@ function CommandList({
           </div>
         )}
       />
-      <p className="px-6 py-3 text-xs text-gray-400 border-t border-gray-50">
+      <p className="px-4 sm:px-6 py-3 text-xs text-gray-400 border-t border-gray-50">
         Drag the grip to change the order. Click a command, then press Delete to remove it or Enter to edit it.
       </p>
     </>

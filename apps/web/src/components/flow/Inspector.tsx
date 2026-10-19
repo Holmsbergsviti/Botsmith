@@ -715,7 +715,7 @@ function TranslationFields({ block, languages, onChange }: { block: Translatable
     else if (block.type === 'message') onChange({ ...block, buttons: update(block.buttons ?? []) });
   };
   return (
-    <details className="rounded-xl border border-gray-200 p-3 space-y-3" open>
+    <details className="rounded-xl border border-gray-200 p-3 space-y-3">
       <summary className="text-sm font-medium text-hob-charcoal cursor-pointer">Translations</summary>
       {languages.map((lang) => (
         <div key={lang} className="space-y-2 pt-2">

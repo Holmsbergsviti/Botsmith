@@ -53,13 +53,13 @@ export default function SubmissionsPage() {
   return (
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
-      <main className="max-w-6xl mx-auto px-6 py-10 space-y-8">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
         <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo">
           <ChevronLeft className="w-4 h-4" /> {bot?.name ?? 'Bot'}
         </Link>
 
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm">
-          <div className="flex flex-wrap items-center gap-3 px-6 py-4 border-b border-gray-100">
+          <div className="flex flex-wrap items-center gap-3 px-4 sm:px-6 py-4 border-b border-gray-100">
             <h1 className="font-serif text-xl font-bold text-hob-indigo mr-auto">Form submissions</h1>
             <div className="flex flex-wrap gap-1.5">
               <FilterChip active={!form} onClick={() => setForm(undefined)}>All</FilterChip>
@@ -85,7 +85,7 @@ export default function SubmissionsPage() {
               <table className="w-full text-sm">
                 <thead className="text-left text-xs uppercase tracking-wide text-gray-400">
                   <tr>
-                    <th className="px-6 py-3 font-medium">When</th>
+                    <th className="px-4 sm:px-6 py-3 font-medium">When</th>
                     <th className="px-3 py-3 font-medium">Form</th>
                     <th className="px-3 py-3 font-medium">User</th>
                     {columns.map((c) => (
@@ -96,7 +96,7 @@ export default function SubmissionsPage() {
                 <tbody className="divide-y divide-gray-50">
                   {submissions.map((s) => (
                     <tr key={s.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-3 whitespace-nowrap text-gray-500">{new Date(s.createdAt).toLocaleString()}</td>
+                      <td className="px-4 sm:px-6 py-3 whitespace-nowrap text-gray-500">{new Date(s.createdAt).toLocaleString()}</td>
                       <td className="px-3 py-3">{s.formName}</td>
                       <td className="px-3 py-3 text-gray-600">
                         {s.botUser?.username ? `@${s.botUser.username}` : s.botUser?.firstName ?? '—'}
@@ -113,7 +113,7 @@ export default function SubmissionsPage() {
         </section>
 
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm">
-          <div className="flex items-center gap-2 px-6 py-4 border-b border-gray-100">
+          <div className="flex items-center gap-2 px-4 sm:px-6 py-4 border-b border-gray-100">
             <Star className="w-5 h-5 text-hob-gold" />
             <h2 className="font-serif text-xl font-bold text-hob-indigo">Payments</h2>
             <span className="ml-auto text-sm text-gray-500">
@@ -125,7 +125,7 @@ export default function SubmissionsPage() {
           ) : (
             <div className="divide-y divide-gray-50">
               {payments.map((p) => (
-                <div key={p.id} className="flex items-center gap-4 px-6 py-3 text-sm">
+                <div key={p.id} className="flex items-center gap-4 px-4 sm:px-6 py-3 text-sm">
                   <span className="text-gray-500 w-44">{new Date(p.createdAt).toLocaleString()}</span>
                   <span className="flex-1">{p.botUser?.username ? `@${p.botUser.username}` : p.botUser?.firstName ?? '—'}</span>
                   <span className="font-semibold">{p.amount} ⭐</span>

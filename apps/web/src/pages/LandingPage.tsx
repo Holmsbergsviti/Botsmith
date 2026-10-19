@@ -99,7 +99,7 @@ export default function LandingPage() {
       {/* Hero */}
       <section className="relative overflow-hidden bg-hob-indigo text-white">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(245,185,71,0.15),_transparent_60%)]" />
-        <div className="max-w-5xl mx-auto px-6 py-24 text-center relative">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-24 text-center relative">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
@@ -138,7 +138,7 @@ export default function LandingPage() {
       </section>
 
       {/* How it works */}
-      <section className="max-w-5xl mx-auto px-6 py-24">
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
         <div className="text-center mb-16">
           <h2 className="font-serif text-4xl font-bold text-hob-indigo mb-4">
             Up and running in 3 steps
@@ -225,7 +225,7 @@ export default function LandingPage() {
       </section>
 
       {/* Pricing */}
-      <section className="max-w-5xl mx-auto px-6 py-24">
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
         <div className="text-center mb-16">
           <h2 className="font-serif text-4xl font-bold text-hob-indigo mb-4">Simple, honest pricing</h2>
           <p className="text-gray-500 text-lg">Start free. Upgrade when you grow.</p>

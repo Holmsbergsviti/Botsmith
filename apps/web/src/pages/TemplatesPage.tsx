@@ -119,7 +119,7 @@ export default function TemplatesPage() {
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {shown.map((t) => (
-            <div key={t.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 flex flex-col gap-3 hover:shadow-md transition-shadow">
+            <div key={t.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 flex flex-col gap-3 hover:shadow-md transition-shadow">
               <div className="flex items-start justify-between gap-2">
                 <span className="text-3xl">{t.emoji}</span>
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-hob-indigo/70 bg-hob-indigo/5 rounded-full px-2.5 py-1">

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ReactFlow,
@@ -31,7 +31,7 @@ import {
   Trash2,
   Wand2,
   Plus,
-  X,
+  Play,
 } from 'lucide-react';
 import { flowSchema, type Flow, type FlowNode, type NodeType } from '@hob/flow';
 import { botsApi, flowsApi } from '../lib/api';
@@ -45,6 +45,9 @@ import TestChat from '../components/flow/TestChat';
 import { FLOW_TEMPLATES, type FlowTemplate } from '../components/flow/templates';
 import { BLOCKS, PALETTE_GROUPS, connect, createBlock, layout, newId, outHandles } from '../components/flow/blocks';
 import { isTyping, useHistory, type UpdateOptions } from '../lib/useHistory';
+import Sheet from '../components/mobile/Sheet';
+import MoreMenu from '../components/mobile/MoreMenu';
+import PickerGrid from '../components/mobile/PickerGrid';
 
 const DRAG_TYPE = 'application/x-botsmith-block';
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -67,7 +70,8 @@ function FlowEditor() {
   const { id: botId } = useParams<{ id: string }>();
   const { toast } = useToast();
   const qc = useQueryClient();
-  const { screenToFlowPosition, fitView } = useReactFlow();
+  const { screenToFlowPosition, fitView, setCenter, getZoom } = useReactFlow();
+  const navigate = useNavigate();
 
   const { data: bot } = useQuery({
     queryKey: ['bot', botId],
@@ -92,8 +96,8 @@ function FlowEditor() {
   const [panel, setPanel] = useState<'edit' | 'test'>('edit');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
-  // On narrow screens the palette and side panel open as bottom sheets
-  const [mobileSheet, setMobileSheet] = useState<'add' | 'panel' | null>(null);
+  // On phones the canvas fills the screen; adding, editing and testing open as sheets
+  const [mobileSheet, setMobileSheet] = useState<'add' | 'edit' | 'test' | null>(null);
   // Bumped to restart the test chat when the whole flow is replaced
   const [chatKey, setChatKey] = useState(0);
   // Copied blocks for Ctrl/Cmd+V
@@ -228,13 +232,24 @@ function FlowEditor() {
   );
 
   const addBlock = (type: NodeType, at?: { x: number; y: number }) => {
-    const center = at ?? screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
-    const position = at ? { x: center.x - 120, y: center.y - 30 } : { x: center.x - 120 + Math.random() * 40, y: center.y - 60 + Math.random() * 40 };
-    const block = createBlock(type, position, blocks ?? []);
-    update((prev) => [...prev, block]);
+    const all = blocks ?? [];
+    // Dropped: where it was dropped. Clicked or tapped: under the selected block (and linked
+    // to it when it has a free arrow), else under the lowest block, so it never lands on top of another.
+    const after = selectedIds.size === 1 ? all.find((b) => selectedIds.has(b.id)) : undefined;
+    const lowest = all.reduce<FlowNode | undefined>((low, b) => ((b.position?.y ?? 0) > (low?.position?.y ?? -Infinity) ? b : low), undefined);
+    const anchor = after ?? lowest;
+    const position = at
+      ? { x: at.x - 120, y: at.y - 30 }
+      : anchor?.position
+        ? { x: anchor.position.x, y: anchor.position.y + 190 }
+        : screenToFlowPosition({ x: window.innerWidth / 2 - 120, y: window.innerHeight / 3 });
+    const block = createBlock(type, position, all);
+    const freeHandle = !at && after && type !== 'start' ? outHandles(after).find((h) => !h.target) : undefined;
+    update((prev) => [...prev.map((b) => (freeHandle && b.id === after!.id ? connect(b, freeHandle.id, block.id) : b)), block]);
     selectOnly([block.id]);
     setPanel('edit');
     setMobileSheet((sheet) => (sheet === 'add' ? null : sheet));
+    if (!at) setTimeout(() => setCenter(position.x + 120, position.y + 40, { zoom: getZoom(), duration: 300 }), 50);
   };
 
   // Drag a block from the palette and drop it where you want it
@@ -479,21 +494,37 @@ function FlowEditor() {
   return (
     <div className="h-screen flex flex-col bg-hob-cream">
       {/* Toolbar */}
-      <header className="flex items-center gap-3 px-4 py-2.5 bg-white border-b border-gray-200">
-        <HomeLogo />
-        <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-hob-indigo">
-          <ChevronLeft className="w-4 h-4" /> {bot?.name ?? 'Bot'}
+      <header className="flex items-center gap-2 sm:gap-3 px-2 sm:px-4 py-2 bg-white border-b border-gray-200">
+        <span className="hidden sm:block">
+          <HomeLogo />
+        </span>
+        <Link
+          to={`/bots/${botId}`}
+          className="inline-flex items-center gap-1 min-w-0 text-sm text-gray-500 hover:text-hob-indigo"
+          title="Back to the bot"
+        >
+          <ChevronLeft className="w-5 h-5 sm:w-4 sm:h-4 shrink-0" />
+          <span className="truncate max-w-[30vw] sm:max-w-none">{bot?.name ?? 'Bot'}</span>
         </Link>
         <span className="hidden sm:inline text-gray-300">/</span>
         <h1 className="hidden sm:block font-serif font-bold text-hob-indigo">Flow builder</h1>
         <span className="hidden md:inline text-xs text-gray-400 ml-2">
           {dirty ? 'Unsaved changes' : remote?.publishedAt ? `Published ${new Date(remote.publishedAt).toLocaleString()}` : 'Not published yet'}
         </span>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
           {problem && (
             <span className="hidden md:inline-flex items-center gap-1 text-xs text-red-600 max-w-xs truncate" title={problem.message}>
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {problem.message}
             </span>
+          )}
+          {problem && (
+            <button
+              className="md:hidden p-2 text-red-600"
+              aria-label="Show the problem"
+              onClick={() => toast(problem.message, 'error')}
+            >
+              <AlertTriangle className="w-5 h-5" />
+            </button>
           )}
           <div className="flex items-center">
             <IconButton title={`Undo (${MOD}+Z)`} disabled={!history.canUndo} onClick={() => { history.undo(); setDirty(true); }}>
@@ -502,28 +533,41 @@ function FlowEditor() {
             <IconButton title={`Redo (${MOD}+Shift+Z)`} disabled={!history.canRedo} onClick={() => { history.redo(); setDirty(true); }}>
               <Redo2 className="w-4 h-4" />
             </IconButton>
-            <IconButton title="Tidy up: arrange all blocks neatly" onClick={tidyUp}>
-              <Wand2 className="w-4 h-4" />
-            </IconButton>
+            <span className="hidden lg:inline-flex">
+              <IconButton title="Tidy up: arrange all blocks neatly" onClick={tidyUp}>
+                <Wand2 className="w-4 h-4" />
+              </IconButton>
+            </span>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => setShowTemplates(true)}>
+          {/* Phones: the less common actions live in a menu */}
+          <MoreMenu
+            className="lg:hidden"
+            items={[
+              { label: dirty ? 'Save draft' : 'Saved', icon: <Save className="w-4 h-4" />, onClick: () => void save(), disabled: !dirty || !!problem || saving },
+              { label: 'Templates', icon: <LayoutTemplate className="w-4 h-4" />, onClick: () => setShowTemplates(true) },
+              { label: 'Tidy up the blocks', icon: <Wand2 className="w-4 h-4" />, onClick: tidyUp },
+              { label: 'How it works', icon: <Pencil className="w-4 h-4" />, onClick: () => { selectOnly([]); setMobileSheet('edit'); } },
+              { label: 'Submissions', icon: <ClipboardList className="w-4 h-4" />, onClick: () => navigate(`/bots/${botId}/submissions`) },
+            ]}
+          />
+          <Button variant="ghost" size="sm" className="hidden lg:inline-flex" onClick={() => setShowTemplates(true)}>
             <LayoutTemplate className="w-4 h-4" /> <span className="hidden xl:inline">Templates</span>
           </Button>
-          <Link to={`/bots/${botId}/submissions`} className="hidden md:block">
+          <Link to={`/bots/${botId}/submissions`} className="hidden lg:block">
             <Button variant="ghost" size="sm">
               <ClipboardList className="w-4 h-4" /> <span className="hidden xl:inline">Submissions</span>
             </Button>
           </Link>
-          <Button variant="ghost" size="sm" onClick={() => void save()} loading={saving} disabled={!dirty || !!problem}>
-            <Save className="w-4 h-4" /> <span className="hidden sm:inline">Save</span>
+          <Button variant="ghost" size="sm" className="hidden lg:inline-flex" onClick={() => void save()} loading={saving} disabled={!dirty || !!problem}>
+            <Save className="w-4 h-4" /> Save
           </Button>
           <Button size="sm" onClick={publish} loading={publishing} disabled={!!problem}>
-            <Rocket className="w-4 h-4" /> <span className="hidden sm:inline">Publish</span>
+            <Rocket className="w-4 h-4" /> Publish
           </Button>
         </div>
       </header>
 
-      <div className="flex-1 flex min-h-0 pb-14 lg:pb-0">
+      <div className="flex-1 flex min-h-0 relative">
         {/* Palette */}
         <aside className="hidden lg:block w-52 shrink-0 bg-white border-r border-gray-200 p-3 space-y-1.5 overflow-y-auto">
           {paletteContent}
@@ -560,12 +604,13 @@ function FlowEditor() {
             proOptions={{ hideAttribution: true }}
           >
             <Background gap={20} color="#e5e1d8" />
-            <Controls showInteractive={false} />
+            {/* Phones zoom with two fingers, so the zoom buttons only show on bigger screens */}
+            <Controls showInteractive={false} className="!hidden lg:!flex" />
             <MiniMap pannable zoomable className="!bg-white !hidden xl:!block" />
             {/* Quick actions next to the selected block */}
             {selected && (
               <NodeToolbar nodeId={selected.id} isVisible position={Position.Top} offset={8}>
-                <div className="flex gap-1 bg-white rounded-lg shadow-md border border-gray-200 p-1">
+                <div className="hidden lg:flex gap-1 bg-white rounded-lg shadow-md border border-gray-200 p-1">
                   <IconButton title={`Duplicate (${MOD}+D)`} onClick={() => pasteBlocks([selected])}>
                     <Copy className="w-3.5 h-3.5" />
                   </IconButton>
@@ -576,6 +621,56 @@ function FlowEditor() {
               </NodeToolbar>
             )}
           </ReactFlow>
+
+          {/* Phones: floating buttons over the canvas */}
+          <div
+            className="lg:hidden absolute inset-x-0 bottom-0 z-10 p-3 flex items-end gap-2 pointer-events-none"
+            style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
+          >
+            {selected || selectedIds.size > 1 ? (
+              // Something is selected: what you can do with it
+              <div className="pointer-events-auto flex-1 flex items-center gap-1 rounded-2xl bg-white shadow-lg border border-gray-200 p-1.5">
+                <span className="flex-1 min-w-0 px-2 text-sm font-medium text-hob-charcoal truncate">
+                  {selected ? BLOCKS[selected.type].label : `${selectedIds.size} blocks`}
+                </span>
+                {selected && (
+                  <Button size="sm" onClick={() => setMobileSheet('edit')}>
+                    <Pencil className="w-4 h-4" /> Edit
+                  </Button>
+                )}
+                {selected && (
+                  <IconButton title="Add a block after this one" onClick={() => setMobileSheet('add')}>
+                    <Plus className="w-5 h-5" />
+                  </IconButton>
+                )}
+                <IconButton title="Duplicate" onClick={() => pasteBlocks((blocks ?? []).filter((b) => selectedIds.has(b.id)))}>
+                  <Copy className="w-5 h-5" />
+                </IconButton>
+                <IconButton title="Delete" onClick={deleteSelection} danger>
+                  <Trash2 className="w-5 h-5" />
+                </IconButton>
+              </div>
+            ) : (
+              <>
+                <button
+                  onClick={() => {
+                    setPanel('test');
+                    setMobileSheet('test');
+                  }}
+                  className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-white shadow-lg border border-gray-200 px-4 py-3 text-sm font-medium text-hob-indigo"
+                >
+                  <Play className="w-4 h-4" /> Test the bot
+                </button>
+                <button
+                  onClick={() => setMobileSheet('add')}
+                  aria-label="Add a block"
+                  className="pointer-events-auto ml-auto inline-flex items-center gap-2 rounded-full bg-hob-indigo text-white shadow-lg px-5 py-3 text-sm font-semibold"
+                >
+                  <Plus className="w-5 h-5" /> Add
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Right panel: edit the selected block, or try the bot */}
@@ -584,45 +679,55 @@ function FlowEditor() {
         </aside>
       </div>
 
-      {/* Phones and Telegram: the side panels become sheets opened from a bottom bar */}
-      {mobileSheet && (
-        <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 flex flex-col bg-white rounded-t-2xl shadow-[0_-8px_30px_rgba(0,0,0,0.15)] max-h-[70vh]" style={{ paddingBottom: 'calc(56px + env(safe-area-inset-bottom, 0px))' }}>
-          <div className="flex items-center justify-between px-4 py-2 border-b border-gray-100">
-            <span className="text-sm font-semibold text-hob-indigo">{mobileSheet === 'add' ? 'Add a block' : panel === 'test' ? 'Test chat' : 'Edit'}</span>
-            <button className="p-2 text-gray-400" aria-label="Close" onClick={() => setMobileSheet(null)}>
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-          <div className={mobileSheet === 'add' ? 'overflow-y-auto p-3 space-y-1.5' : 'flex flex-col min-h-[50vh]'}>
-            {mobileSheet === 'add' ? paletteContent : panelContent}
-          </div>
-        </div>
-      )}
-      <nav
-        className="lg:hidden fixed inset-x-0 bottom-0 z-50 grid grid-cols-4 bg-white border-t border-gray-200 text-[11px] font-medium text-gray-600"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      {/* Phones: pick a block, and the menu closes */}
+      <Sheet open={mobileSheet === 'add'} title="Add a block" onClose={() => setMobileSheet(null)}>
+        <PickerGrid
+          groups={PALETTE_GROUPS.map((g) => ({
+            title: g.title,
+            items: g.types.map((type) => ({ key: type, label: BLOCKS[type].label, icon: BLOCKS[type].icon, accent: BLOCKS[type].accent })),
+          }))}
+          onPick={(type) => addBlock(type as NodeType)}
+        />
+      </Sheet>
+      <Sheet
+        open={mobileSheet === 'edit'}
+        title={selected ? 'Edit block' : 'How your bot works'}
+        tall
+        onClose={() => setMobileSheet(null)}
+        footer={
+          <Button className="w-full" onClick={() => setMobileSheet(null)}>
+            Done
+          </Button>
+        }
       >
-        <MobileTab icon={<Plus className="w-5 h-5" />} label="Add" active={mobileSheet === 'add'} onClick={() => setMobileSheet(mobileSheet === 'add' ? null : 'add')} />
-        <MobileTab
-          icon={<Pencil className="w-5 h-5" />}
-          label={selected ? 'Edit block' : 'Help'}
-          active={mobileSheet === 'panel' && panel === 'edit'}
-          onClick={() => {
-            setPanel('edit');
-            setMobileSheet(mobileSheet === 'panel' && panel === 'edit' ? null : 'panel');
-          }}
-        />
-        <MobileTab
-          icon={<MessageCircle className="w-5 h-5" />}
-          label="Test"
-          active={mobileSheet === 'panel' && panel === 'test'}
-          onClick={() => {
-            setPanel('test');
-            setMobileSheet(mobileSheet === 'panel' && panel === 'test' ? null : 'panel');
-          }}
-        />
-        <MobileTab icon={<LayoutTemplate className="w-5 h-5" />} label="Templates" active={false} onClick={() => setShowTemplates(true)} />
-      </nav>
+        <div className="p-4">
+          {selected ? (
+            <Inspector
+              key={selected.id}
+              block={selected}
+              blocks={blocks}
+              onChange={(next) => update((prev) => prev.map((b) => (b.id === next.id ? next : b)), { coalesce: `edit:${next.id}` })}
+              onDelete={() => {
+                deleteSelection();
+                setMobileSheet(null);
+              }}
+            />
+          ) : (
+            <HowItWorks
+              onTemplates={() => {
+                setMobileSheet(null);
+                setShowTemplates(true);
+              }}
+              onTest={() => setMobileSheet('test')}
+            />
+          )}
+        </div>
+      </Sheet>
+      <Sheet open={mobileSheet === 'test'} title="Test chat" tall onClose={() => setMobileSheet(null)}>
+        <div className="h-full flex flex-col p-3">
+          <TestChat key={chatKey} flow={validFlow} onActiveChange={setActiveId} hideTitle />
+        </div>
+      </Sheet>
 
       {showTemplates && (
         <TemplatePicker replaces={(blocks?.length ?? 0) > 2} onPick={applyTemplate} onClose={() => setShowTemplates(false)} />
@@ -708,15 +813,6 @@ function TemplatePicker({
   );
 }
 
-function MobileTab({ icon, label, active, onClick }: { icon: React.ReactNode; label: string; active: boolean; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className={`flex flex-col items-center gap-0.5 py-2 ${active ? 'text-hob-indigo' : ''}`}>
-      {icon}
-      {label}
-    </button>
-  );
-}
-
 function IconButton({
   title,
   onClick,
@@ -737,7 +833,7 @@ function IconButton({
       aria-label={title}
       onClick={onClick}
       disabled={disabled}
-      className={`p-1.5 rounded-lg disabled:opacity-30 ${danger ? 'text-red-600 hover:bg-red-50' : 'text-gray-600 hover:bg-gray-100'}`}
+      className={`p-2.5 lg:p-1.5 rounded-lg disabled:opacity-30 ${danger ? 'text-red-600 hover:bg-red-50' : 'text-gray-600 hover:bg-gray-100'}`}
     >
       {children}
     </button>
