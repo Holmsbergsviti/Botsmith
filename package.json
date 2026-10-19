@@ -12,5 +12,10 @@
     "turbo": "^2.0.0",
     "typescript": "^5.4.0"
   },
-  "packageManager": "pnpm@10.34.7"
+  "packageManager": "pnpm@10.34.7",
+  "pnpm": {
+    "overrides": {
+      "postcss-selector-parser": "^7.1.6"
+    }
+  }
 }

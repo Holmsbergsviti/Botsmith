@@ -5,7 +5,7 @@ import { decryptToken, adminLinkCode } from '../lib/crypto.js';
 import { BotError, activateBot, createBotForUser, pauseBot } from '../lib/botService.js';
 
 const createBotSchema = z.object({
-  token: z.string().min(1, 'Bot token is required'),
+  token: z.string().trim().min(1, 'Bot token is required'),
   name: z.string().optional(),
 });
 
