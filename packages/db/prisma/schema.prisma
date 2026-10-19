@@ -45,6 +45,8 @@ model Bot {
   aiInstructions String         @default("")
   // Owner's own Anthropic API key (encrypted); without one the platform key and daily limit apply
   aiApiKey       String?
+  // Inline mode: answers people can send from any chat by typing @bot (see InlineItem in @hob/flow)
+  inlineItems    Json?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
   commands       Command[]

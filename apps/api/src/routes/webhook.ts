@@ -9,6 +9,7 @@ import { loadPublishedApp } from '../lib/app.js';
 import { recordVote } from '../lib/channels.js';
 import { aiAnswer } from '../lib/ai.js';
 import { recordMembershipPayment } from '../lib/memberships.js';
+import { answerInline } from '../lib/inline.js';
 import { joinGiveaway } from '../lib/giveaways.js';
 import { handleGroupMessage, handleJoinRequest, passCaptcha, type GroupMessage } from '../lib/groups.js';
 
@@ -65,6 +66,7 @@ interface TelegramUpdate {
   pre_checkout_query?: TelegramPreCheckoutQuery;
   my_chat_member?: TelegramChatMemberUpdated;
   chat_join_request?: { chat: { id: number; title?: string }; from: TelegramFrom; user_chat_id: number };
+  inline_query?: { id: string; from: TelegramFrom; query: string };
 }
 
 const POWERED_BY = '\n\n_Powered by Botsmith_';
@@ -168,6 +170,12 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
               create: { botId: bot.id, chatId: String(chat.id), title: chat.title ?? String(chat.id), username: chat.username, type: chat.type, isAdmin },
             });
           }
+          return;
+        }
+
+        // Someone typed @bot in a chat: offer the owner's inline answers
+        if (update.inline_query) {
+          await answerInline(rawToken, bot, update.inline_query.id, update.inline_query.query);
           return;
         }
 
