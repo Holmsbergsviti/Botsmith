@@ -38,6 +38,7 @@ import { botsApi, flowsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
 import HomeLogo from '../components/layout/HomeLogo';
+import DraftStatus from '../components/layout/DraftStatus';
 import Spinner from '../components/ui/Spinner';
 import BlockNode, { type BlockNodeType } from '../components/flow/BlockNode';
 import Inspector from '../components/flow/Inspector';
@@ -508,9 +509,7 @@ function FlowEditor() {
         </Link>
         <span className="hidden sm:inline text-gray-300">/</span>
         <h1 className="hidden sm:block font-serif font-bold text-hob-indigo">Flow builder</h1>
-        <span className="hidden md:inline text-xs text-gray-400 ml-2">
-          {dirty ? 'Unsaved changes' : remote?.publishedAt ? `Published ${new Date(remote.publishedAt).toLocaleString()}` : 'Not published yet'}
-        </span>
+        <DraftStatus className="hidden md:inline-flex ml-2" dirty={dirty} unpublished={!!remote?.hasUnpublishedChanges} publishedAt={remote?.publishedAt} />
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           {problem && (
             <span className="hidden md:inline-flex items-center gap-1 text-xs text-red-600 max-w-xs truncate" title={problem.message}>
@@ -543,7 +542,7 @@ function FlowEditor() {
           <MoreMenu
             className="lg:hidden"
             items={[
-              { label: dirty ? 'Save draft' : 'Saved', icon: <Save className="w-4 h-4" />, onClick: () => void save(), disabled: !dirty || !!problem || saving },
+              { label: dirty ? 'Save draft (not live yet)' : 'Draft saved', icon: <Save className="w-4 h-4" />, onClick: () => void save(), disabled: !dirty || !!problem || saving },
               { label: 'Templates', icon: <LayoutTemplate className="w-4 h-4" />, onClick: () => setShowTemplates(true) },
               { label: 'Tidy up the blocks', icon: <Wand2 className="w-4 h-4" />, onClick: tidyUp },
               { label: 'How it works', icon: <Pencil className="w-4 h-4" />, onClick: () => { selectOnly([]); setMobileSheet('edit'); } },
@@ -558,10 +557,24 @@ function FlowEditor() {
               <ClipboardList className="w-4 h-4" /> <span className="hidden xl:inline">Submissions</span>
             </Button>
           </Link>
-          <Button variant="ghost" size="sm" className="hidden lg:inline-flex" onClick={() => void save()} loading={saving} disabled={!dirty || !!problem}>
-            <Save className="w-4 h-4" /> Save
+          <Button
+            variant="ghost"
+            size="sm"
+            className="hidden lg:inline-flex"
+            onClick={() => void save()}
+            loading={saving}
+            disabled={!dirty || !!problem}
+            title="Keeps your changes as a draft. People in Telegram still see the published version until you Publish."
+          >
+            <Save className="w-4 h-4" /> Save draft
           </Button>
-          <Button size="sm" onClick={publish} loading={publishing} disabled={!!problem}>
+          <Button
+            size="sm"
+            onClick={publish}
+            loading={publishing}
+            disabled={!!problem}
+            title="Saves your changes and makes them live in Telegram"
+          >
             <Rocket className="w-4 h-4" /> Publish
           </Button>
         </div>

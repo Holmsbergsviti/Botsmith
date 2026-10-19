@@ -24,6 +24,8 @@ export const appRoutes: FastifyPluginAsync = async (fastify) => {
     return reply.send({
       draft: page?.draft ?? emptyApp,
       publishedAt: page?.publishedAt ?? null,
+      // The saved draft differs from what people see in Telegram
+      hasUnpublishedChanges: !!page && (!page.published || JSON.stringify(page.draft) !== JSON.stringify(page.published)),
       url: miniAppUrl(bot.id),
     });
   });

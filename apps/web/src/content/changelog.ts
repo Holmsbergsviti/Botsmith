@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-19',
+    title: 'Mini App builder: 8 new blocks and 13 new templates',
+    tag: 'New',
+    items: [
+      'New blocks: FAQ, gallery, countdown, contact card, video, feature list, reviews and price list',
+      'New templates: café menu, gym, apartment rental, webinar, product launch, wedding, portfolio, clinic, tours, help center, language school, charity and newsletter',
+      'The template picker in the builder can filter by category',
+      'Clearer saving: "Save draft" keeps changes for you, Publish makes them live, and a status shows which is which',
+    ],
+  },
+  {
+    date: '2026-10-19',
     title: 'Card on file and online billing',
     tag: 'New',
     items: [

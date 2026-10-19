@@ -13,11 +13,12 @@ import PickerGrid from '../components/mobile/PickerGrid';
 
 const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
 import HomeLogo from '../components/layout/HomeLogo';
+import DraftStatus from '../components/layout/DraftStatus';
 import Input from '../components/ui/Input';
 import Spinner from '../components/ui/Spinner';
 import AppRenderer from '../components/miniapp/AppRenderer';
 import AppBlockInspector from '../components/miniapp/AppBlockInspector';
-import { APP_BLOCKS, APP_PALETTE, APP_TEMPLATES, createAppBlock, type AppTemplate } from '../components/miniapp/appBlocks';
+import { APP_BLOCKS, APP_CATEGORIES, APP_PALETTE_GROUPS, APP_TEMPLATES, createAppBlock, type AppTemplate } from '../components/miniapp/appBlocks';
 
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
@@ -61,6 +62,7 @@ export default function AppBuilderPage() {
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
+  const [templateCategory, setTemplateCategory] = useState('All');
   // On phones the preview fills the screen; adding and editing open as sheets
   const [mobileSheet, setMobileSheet] = useState<'add' | 'edit' | null>(null);
 
@@ -142,6 +144,7 @@ export default function AppBuilderPage() {
     try {
       await appsApi.save(botId!, app);
       setDirty(false);
+      qc.invalidateQueries({ queryKey: ['app', botId] });
       return true;
     } catch (err) {
       toast(errorMessage(err, 'Failed to save the app'), 'error');
@@ -213,26 +216,30 @@ export default function AppBuilderPage() {
 
   const paletteContent = (
     <>
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 px-1 mb-2">Add block</p>
-          {APP_PALETTE.map((type) => {
-            const meta = APP_BLOCKS[type];
-            const Icon = meta.icon;
-            return (
-              <button
-                key={type}
-                onClick={() => addBlock(type)}
-                className="w-full flex items-start gap-2.5 p-2 rounded-xl text-left hover:bg-hob-cream transition-colors"
-              >
-                <span className="p-1.5 rounded-lg bg-hob-indigo/10 text-hob-indigo">
-                  <Icon className="w-3.5 h-3.5" />
-                </span>
-                <span>
-                  <span className="block text-sm font-medium text-hob-charcoal">{meta.label}</span>
-                  <span className="block text-[11px] text-gray-500 leading-tight">{meta.hint}</span>
-                </span>
-              </button>
-            );
-          })}
+          {APP_PALETTE_GROUPS.map((group) => (
+            <div key={group.title} className="space-y-1 pb-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 px-1 pt-1">{group.title}</p>
+              {group.types.map((type) => {
+                const meta = APP_BLOCKS[type];
+                const Icon = meta.icon;
+                return (
+                  <button
+                    key={type}
+                    onClick={() => addBlock(type)}
+                    className="w-full flex items-start gap-2.5 p-2 rounded-xl text-left hover:bg-hob-cream transition-colors"
+                  >
+                    <span className="p-1.5 rounded-lg bg-hob-indigo/10 text-hob-indigo">
+                      <Icon className="w-3.5 h-3.5" />
+                    </span>
+                    <span>
+                      <span className="block text-sm font-medium text-hob-charcoal">{meta.label}</span>
+                      <span className="block text-[11px] text-gray-500 leading-tight">{meta.hint}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
     </>
   );
   const panelContent = (
@@ -267,9 +274,7 @@ export default function AppBuilderPage() {
         </Link>
         <span className="hidden sm:inline text-gray-300">/</span>
         <h1 className="hidden sm:block font-serif font-bold text-hob-indigo">App builder</h1>
-        <span className="hidden md:inline text-xs text-gray-400 ml-2">
-          {dirty ? 'Unsaved changes' : remote?.publishedAt ? `Published ${new Date(remote.publishedAt).toLocaleString()}` : 'Not published yet'}
-        </span>
+        <DraftStatus className="hidden md:inline-flex ml-2" dirty={dirty} unpublished={!!remote?.hasUnpublishedChanges} publishedAt={remote?.publishedAt} />
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           {problem && (
             <button className="md:hidden p-2 text-red-600" aria-label="Show the problem" onClick={() => toast(problem.message, 'error')}>
@@ -308,7 +313,7 @@ export default function AppBuilderPage() {
           <MoreMenu
             className="lg:hidden"
             items={[
-              { label: dirty ? 'Save draft' : 'Saved', icon: <Save className="w-4 h-4" />, onClick: () => void save(), disabled: !dirty || !!problem || saving },
+              { label: dirty ? 'Save draft (not live yet)' : 'Draft saved', icon: <Save className="w-4 h-4" />, onClick: () => void save(), disabled: !dirty || !!problem || saving },
               { label: 'App settings', icon: <Settings className="w-4 h-4" />, onClick: () => { setSelectedId(null); setMobileSheet('edit'); } },
               { label: 'Templates', icon: <LayoutTemplate className="w-4 h-4" />, onClick: () => setShowTemplates(true) },
             ]}
@@ -316,10 +321,24 @@ export default function AppBuilderPage() {
           <Button variant="ghost" size="sm" className="hidden lg:inline-flex" onClick={() => setShowTemplates(true)}>
             <LayoutTemplate className="w-4 h-4" /> <span className="hidden xl:inline">Templates</span>
           </Button>
-          <Button variant="ghost" size="sm" className="hidden lg:inline-flex" onClick={() => void save()} loading={saving} disabled={!dirty || !!problem}>
-            <Save className="w-4 h-4" /> Save
+          <Button
+            variant="ghost"
+            size="sm"
+            className="hidden lg:inline-flex"
+            onClick={() => void save()}
+            loading={saving}
+            disabled={!dirty || !!problem}
+            title="Keeps your changes as a draft. People in Telegram still see the published version until you Publish."
+          >
+            <Save className="w-4 h-4" /> Save draft
           </Button>
-          <Button size="sm" onClick={publish} loading={publishing} disabled={!!problem}>
+          <Button
+            size="sm"
+            onClick={publish}
+            loading={publishing}
+            disabled={!!problem}
+            title="Saves your changes and makes them live in Telegram"
+          >
             <Rocket className="w-4 h-4" /> Publish
           </Button>
         </div>
@@ -395,7 +414,10 @@ export default function AppBuilderPage() {
 
       <Sheet open={mobileSheet === 'add'} title="Add a block" onClose={() => setMobileSheet(null)}>
         <PickerGrid
-          groups={[{ items: APP_PALETTE.map((type) => ({ key: type, label: APP_BLOCKS[type].label, icon: APP_BLOCKS[type].icon })) }]}
+          groups={APP_PALETTE_GROUPS.map((g) => ({
+            title: g.title,
+            items: g.types.map((type) => ({ key: type, label: APP_BLOCKS[type].label, icon: APP_BLOCKS[type].icon })),
+          }))}
           onPick={(type) => addBlock(type as AppBlock['type'])}
         />
       </Sheet>
@@ -420,8 +442,19 @@ export default function AppBuilderPage() {
             <p className="text-sm text-gray-500 mb-5">
               This replaces the blocks in the builder. Your live app doesn't change until you publish.
             </p>
+            <div className="flex flex-wrap gap-1.5 mb-4">
+              {['All', ...APP_CATEGORIES].map((c) => (
+                <button
+                  key={c}
+                  onClick={() => setTemplateCategory(c)}
+                  className={`px-3 py-1 rounded-full text-sm border ${templateCategory === c ? 'bg-hob-indigo text-white border-hob-indigo' : 'border-gray-200 text-gray-600 hover:border-hob-indigo'}`}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
             <div className="grid sm:grid-cols-3 gap-3">
-              {APP_TEMPLATES.map((t) => (
+              {APP_TEMPLATES.filter((t) => templateCategory === 'All' || t.category === templateCategory).map((t) => (
                 <button
                   key={t.id}
                   onClick={() => applyTemplate(t)}

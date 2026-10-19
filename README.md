@@ -105,8 +105,11 @@ Add the bot to a group as an admin (with "Delete messages" and "Ban users") and 
 ## Mini App builder
 
 Each bot can also have a **Mini App** (`/bots/:id/app`): a page that opens inside Telegram,
-built from blocks: header, text, picture, button, product (paid in Telegram Stars), form,
-goal bar and leaderboard. Botsmith serves it at `/app/:botId`; publishing adds a button next
+built from blocks: header, text, picture, gallery, video (YouTube, Vimeo or a file), feature
+list, FAQ, divider, product (paid in Telegram Stars), form, price list / hours, contact card,
+reviews, button, countdown, goal bar and leaderboard. 21 templates cover shops, cafés, events,
+courses, rentals and more. **Save draft** keeps changes in the builder; **Publish** makes them
+live. Botsmith serves it at `/app/:botId`; publishing adds a button next
 to the bot's message box that opens it. Form posts and purchases are only accepted with
 Telegram-signed `initData`. Goal bars and leaderboards count Stars paid inside the app.
 
