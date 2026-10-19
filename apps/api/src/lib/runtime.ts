@@ -3,6 +3,7 @@ import { Prisma } from '@hob/db';
 import { flowSchema, newSession, step, type Flow, type FlowEvent, type Session } from '@hob/flow';
 import { botApi, sendFlowMessage, sendInvoice } from './telegram.js';
 import { sendMembershipOffer } from './memberships.js';
+import { PAYMENTS_OFF_TEXT, noteBlockedSale, ownerCanSell } from './billing.js';
 
 interface RunContext {
   botId: string;
@@ -112,6 +113,14 @@ export async function runFlow(
     botName: ctx.botName,
   };
 
+  let ownerId: string | null | undefined;
+  const sellingAllowed = async () => {
+    if (ownerId === undefined) ownerId = (await fastify.prisma.bot.findUnique({ where: { id: ctx.botId }, select: { userId: true } }))?.userId ?? null;
+    if (!ownerId || (await ownerCanSell(fastify, ownerId))) return true;
+    await noteBlockedSale(fastify, ownerId, (text) => notifyOwner(owner, text));
+    return false;
+  };
+
   const who = () => {
     const name = [ctx.profile.first_name, ctx.profile.last_name].filter(Boolean).join(' ') || 'Someone';
     return ctx.profile.username ? `${name} (@${ctx.profile.username})` : name;
@@ -132,10 +141,14 @@ export async function runFlow(
           });
           break;
         case 'invoice':
-          await sendInvoice(ctx.token, ctx.chatId, action);
-          break;
         case 'membershipInvoice':
-          await sendMembershipOffer(ctx.token, ctx.chatId, action);
+          // Selling needs a card on file (Botsmith charges a share of sales)
+          if (!(await sellingAllowed())) {
+            await sendFlowMessage(ctx.token, ctx.chatId, { text: PAYMENTS_OFF_TEXT });
+            break;
+          }
+          if (action.type === 'invoice') await sendInvoice(ctx.token, ctx.chatId, action);
+          else await sendMembershipOffer(ctx.token, ctx.chatId, action);
           break;
         case 'submit':
           await fastify.prisma.submission.create({

@@ -1,6 +1,7 @@
 import { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { Prisma } from '@hob/db';
 import { commandMenu, emptyFlow, flowSchema } from '@hob/flow';
+import { NO_CARD_WARNING, ownerCanSell } from '../lib/billing.js';
 import { decryptToken } from '../lib/crypto.js';
 import { setMyCommands } from '../lib/telegram.js';
 
@@ -71,6 +72,9 @@ const flowRoutes: FastifyPluginAsync = async (fastify) => {
     } catch (err) {
       fastify.log.warn({ err }, 'setMyCommands failed');
       warning = "Published! The bot's / command menu couldn't be updated in Telegram, but your flow is live.";
+    }
+    if (result.data.nodes.some((n) => n.type === 'payment' || n.type === 'membership') && !(await ownerCanSell(fastify, bot.userId))) {
+      warning = `Published. ${NO_CARD_WARNING}`;
     }
     return reply.send({ publishedAt: updated.publishedAt, warning });
   });

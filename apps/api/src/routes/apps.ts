@@ -5,6 +5,7 @@ import { appInvoicePayload, appSchema, emptyApp } from '@hob/flow';
 import { decryptToken } from '../lib/crypto.js';
 import { appStats, loadPublishedApp, miniAppUrl } from '../lib/app.js';
 import { createInvoiceLink, setMenuButtonWebApp } from '../lib/telegram.js';
+import { NO_CARD_WARNING, PAYMENTS_OFF_TEXT, noteBlockedSale, ownerCanSell } from '../lib/billing.js';
 import { verifyInitData, type WebAppUser } from '../lib/webapp.js';
 import { notifyOwner } from '../lib/runtime.js';
 
@@ -66,6 +67,9 @@ export const appRoutes: FastifyPluginAsync = async (fastify) => {
     } catch (err) {
       fastify.log.warn({ err }, 'setChatMenuButton failed');
       warning = "Published! The bot's menu button couldn't be set in Telegram, but the app is live at its link.";
+    }
+    if (result.data.blocks.some((b) => b.type === 'product') && !(await ownerCanSell(fastify, bot.userId))) {
+      warning = `Published. ${NO_CARD_WARNING}`;
     }
     return reply.send({ publishedAt: updated.publishedAt, url, warning });
   });
@@ -158,6 +162,14 @@ export const publicAppRoutes: FastifyPluginAsync = async (fastify) => {
 
     const product = found.app.blocks.find((b) => b.id === body.data.productId);
     if (product?.type !== 'product') return reply.status(400).send({ error: 'Product not found' });
+
+    // Selling needs a card on file (Botsmith charges a share of sales)
+    if (!(await ownerCanSell(fastify, found.bot.userId))) {
+      await noteBlockedSale(fastify, found.bot.userId, (text) =>
+        notifyOwner({ token, adminChatId: found.bot.adminChatId, ownerTelegramId: found.bot.user.telegramId, botName: found.bot.name }, text),
+      );
+      return reply.status(403).send({ error: PAYMENTS_OFF_TEXT });
+    }
 
     // Make sure the buyer exists so the payment can be credited to them on the leaderboard
     await botUserFor(found.bot.id, user);
