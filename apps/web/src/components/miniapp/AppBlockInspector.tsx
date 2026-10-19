@@ -6,6 +6,7 @@ import Textarea from '../ui/Textarea';
 import Button from '../ui/Button';
 import SortableList from '../ui/SortableList';
 import { APP_BLOCKS } from './appBlocks';
+import ItemsEditor from './ItemsEditor';
 
 interface Props {
   block: AppBlock;
@@ -266,6 +267,141 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove }:
       )}
 
       {block.type === 'divider' && <p className="text-sm text-gray-500">A thin line to separate sections.</p>}
+
+      {(block.type === 'faq' || block.type === 'list' || block.type === 'reviews' || block.type === 'rows') && (
+        <Input label="Title (optional)" value={block.title ?? ''} onChange={(e) => onChange({ ...block, title: e.target.value || undefined })} />
+      )}
+
+      {block.type === 'faq' && (
+        <ItemsEditor
+          label="Questions"
+          items={block.items}
+          fields={[
+            { key: 'q', label: 'Question' },
+            { key: 'a', label: 'Answer', kind: 'longtext' },
+          ]}
+          onChange={(items) => onChange({ ...block, items })}
+          newItem={() => ({ q: 'New question?', a: 'The answer.' })}
+          addLabel="Question"
+          max={20}
+        />
+      )}
+
+      {block.type === 'gallery' && (
+        <ItemsEditor
+          label="Pictures"
+          items={block.images}
+          fields={[
+            { key: 'url', label: 'Picture link', kind: 'url', placeholder: 'https://… .jpg or .png' },
+            { key: 'caption', label: 'Caption (optional)', optional: true },
+          ]}
+          onChange={(images) => onChange({ ...block, images })}
+          newItem={(): (typeof block.images)[number] => ({ url: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800' })}
+          addLabel="Picture"
+          max={12}
+        />
+      )}
+
+      {block.type === 'countdown' && (
+        <>
+          <Input label="Text above the clock" value={block.label} onChange={(e) => onChange({ ...block, label: e.target.value })} />
+          <Input
+            label="Counts down to"
+            type="datetime-local"
+            value={toLocalInput(new Date(block.until))}
+            onChange={(e) => e.target.value && onChange({ ...block, until: new Date(e.target.value).toISOString() })}
+          />
+          <Input
+            label="Shown when the time is up (optional)"
+            value={block.doneText ?? ''}
+            onChange={(e) => onChange({ ...block, doneText: e.target.value || undefined })}
+          />
+        </>
+      )}
+
+      {block.type === 'contact' && (
+        <>
+          <Input label="Phone" type="tel" value={block.phone ?? ''} onChange={(e) => onChange({ ...block, phone: e.target.value || undefined })} />
+          <Input label="Email" type="email" value={block.email ?? ''} onChange={(e) => onChange({ ...block, email: e.target.value || undefined })} />
+          <Input label="Address" value={block.address ?? ''} onChange={(e) => onChange({ ...block, address: e.target.value || undefined })} />
+          <Input
+            label="Map link (optional)"
+            type="url"
+            placeholder="https://maps.google.com/…"
+            hint="Without one, the address opens in Google Maps"
+            value={block.mapUrl ?? ''}
+            onChange={(e) => onChange({ ...block, mapUrl: optionalUrl(e.target.value) })}
+          />
+          <Textarea label="Opening hours" rows={2} value={block.hours ?? ''} onChange={(e) => onChange({ ...block, hours: e.target.value || undefined })} />
+          <p className="text-xs text-gray-500">Leave out what you don't need. People tap a line to call, write or open the map.</p>
+        </>
+      )}
+
+      {block.type === 'video' && (
+        <>
+          <Input
+            label="Video link"
+            type="url"
+            placeholder="https://www.youtube.com/watch?v=…"
+            hint="YouTube, Vimeo, or a direct .mp4 link"
+            value={block.url}
+            onChange={(e) => onChange({ ...block, url: e.target.value })}
+          />
+          <Input label="Caption (optional)" value={block.caption ?? ''} onChange={(e) => onChange({ ...block, caption: e.target.value || undefined })} />
+        </>
+      )}
+
+      {block.type === 'list' && (
+        <ItemsEditor
+          label="Points"
+          items={block.items}
+          fields={[
+            { key: 'emoji', label: 'Emoji', placeholder: 'Emoji, e.g. ⚡', optional: true },
+            { key: 'title', label: 'Title' },
+            { key: 'text', label: 'Details (optional)', optional: true },
+          ]}
+          onChange={(items) => onChange({ ...block, items })}
+          newItem={(): (typeof block.items)[number] => ({ emoji: '✅', title: 'Another point' })}
+          addLabel="Point"
+          max={20}
+        />
+      )}
+
+      {block.type === 'reviews' && (
+        <ItemsEditor
+          label="Reviews"
+          items={block.items}
+          fields={[
+            { key: 'name', label: 'Name' },
+            { key: 'text', label: 'What they said', kind: 'longtext' },
+            { key: 'rating', label: 'Rating', kind: 'rating' },
+          ]}
+          onChange={(items) => onChange({ ...block, items })}
+          newItem={() => ({ name: 'Customer', text: 'Great service!', rating: 5 })}
+          addLabel="Review"
+          max={12}
+        />
+      )}
+
+      {block.type === 'rows' && (
+        <ItemsEditor
+          label="Rows"
+          items={block.rows}
+          fields={[
+            { key: 'label', label: 'Left, e.g. Haircut or Monday' },
+            { key: 'value', label: 'Right, e.g. 25 € or 9:00–18:00' },
+          ]}
+          onChange={(rows) => onChange({ ...block, rows })}
+          newItem={() => ({ label: 'Item', value: '10 €' })}
+          addLabel="Row"
+          max={30}
+        />
+      )}
     </div>
   );
+}
+
+function toLocalInput(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }

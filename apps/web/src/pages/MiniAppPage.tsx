@@ -64,6 +64,8 @@ export default function MiniAppPage() {
       }
     },
     onLink: (url) => {
+      // Phone and email links open the phone's own app (Telegram's openLink only takes web pages)
+      if (/^(tel|mailto):/.test(url)) return void (window.location.href = url);
       if (!tg) return void window.open(url, '_blank', 'noopener');
       if (url.startsWith('https://t.me/')) tg.openTelegramLink(url);
       else tg.openLink(url);

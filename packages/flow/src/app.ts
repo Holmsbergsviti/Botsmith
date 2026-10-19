@@ -86,6 +86,73 @@ const leaderboard = z.object({
 
 const divider = z.object({ id, type: z.literal('divider') });
 
+// Questions people can tap to open
+const faq = z.object({
+  id,
+  type: z.literal('faq'),
+  title: z.string().max(80).optional(),
+  items: z.array(z.object({ q: z.string().min(1).max(200), a: z.string().min(1).max(1000) })).min(1).max(20),
+});
+
+// Pictures in a two-column grid
+const gallery = z.object({
+  id,
+  type: z.literal('gallery'),
+  images: z.array(z.object({ url, caption: z.string().max(80).optional() })).min(1).max(12),
+});
+
+// Live countdown to a date, e.g. a launch or an event
+const countdown = z.object({
+  id,
+  type: z.literal('countdown'),
+  label: z.string().min(1).max(80),
+  until: z.string().datetime(),
+  doneText: z.string().max(120).optional(),
+});
+
+// Tap to call, email, or open the map
+const contact = z.object({
+  id,
+  type: z.literal('contact'),
+  phone: z.string().max(30).optional(),
+  email: z.string().email().max(120).optional(),
+  address: z.string().max(200).optional(),
+  mapUrl: url.optional(),
+  hours: z.string().max(200).optional(),
+});
+
+// A YouTube or Vimeo video, or a direct .mp4 link
+const video = z.object({
+  id,
+  type: z.literal('video'),
+  url,
+  caption: z.string().max(200).optional(),
+});
+
+// Features, benefits or steps, each with an emoji
+const list = z.object({
+  id,
+  type: z.literal('list'),
+  title: z.string().max(80).optional(),
+  items: z.array(z.object({ emoji: z.string().max(8).optional(), title: z.string().min(1).max(80), text: z.string().max(300).optional() })).min(1).max(20),
+});
+
+// What customers say
+const reviews = z.object({
+  id,
+  type: z.literal('reviews'),
+  title: z.string().max(80).optional(),
+  items: z.array(z.object({ name: z.string().min(1).max(60), text: z.string().min(1).max(500), rating: z.number().int().min(1).max(5) })).min(1).max(12),
+});
+
+// Two columns: a price list, opening hours, a schedule
+const rows = z.object({
+  id,
+  type: z.literal('rows'),
+  title: z.string().max(80).optional(),
+  rows: z.array(z.object({ label: z.string().min(1).max(80), value: z.string().min(1).max(80) })).min(1).max(30),
+});
+
 export const appBlockSchema = z.discriminatedUnion('type', [
   header,
   text,
@@ -96,6 +163,14 @@ export const appBlockSchema = z.discriminatedUnion('type', [
   progress,
   leaderboard,
   divider,
+  faq,
+  gallery,
+  countdown,
+  contact,
+  video,
+  list,
+  reviews,
+  rows,
 ]);
 
 export const appSchema = z
@@ -114,6 +189,9 @@ export const appSchema = z
       if (b.type === 'button' && b.action === 'link' && !b.url) {
         ctx.addIssue({ code: 'custom', message: `Button "${b.label}" needs a link` });
       }
+      if (b.type === 'contact' && !(b.phone || b.email || b.address || b.mapUrl || b.hours)) {
+        ctx.addIssue({ code: 'custom', message: 'The contact card needs at least one detail' });
+      }
     }
   });
 
@@ -128,6 +206,26 @@ export interface AppStats {
   progress: Record<string, number>;
   /** Top payers by Stars spent in this app */
   leaderboard: { name: string; stars: number }[];
+}
+
+/** An embeddable player address for a YouTube or Vimeo link, or null for a direct video file. */
+export function videoEmbedUrl(raw: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return null;
+  }
+  const host = u.hostname.replace(/^www\.|^m\./, '');
+  if (host === 'youtu.be') return `https://www.youtube.com/embed/${u.pathname.slice(1)}`;
+  if (host === 'youtube.com') {
+    const v = u.searchParams.get('v') ?? (u.pathname.startsWith('/shorts/') ? u.pathname.split('/')[2] : null);
+    if (v) return `https://www.youtube.com/embed/${v}`;
+    if (u.pathname.startsWith('/embed/')) return u.toString();
+  }
+  if (host === 'vimeo.com' && /^\/\d+/.test(u.pathname)) return `https://player.vimeo.com/video${u.pathname.match(/^\/\d+/)![0]}`;
+  if (host === 'player.vimeo.com') return u.toString();
+  return null;
 }
 
 export const appInvoicePayload = (productId: string) => `a:${productId}`;

@@ -88,7 +88,7 @@ export const flowsApi = {
 // Mini App (owner)
 export const appsApi = {
   get: (botId: string) =>
-    api.get<{ draft: MiniApp; publishedAt: string | null; url: string | null }>(`/bots/${botId}/app`),
+    api.get<{ draft: MiniApp; publishedAt: string | null; hasUnpublishedChanges: boolean; url: string | null }>(`/bots/${botId}/app`),
   save: (botId: string, app: MiniApp) => api.put(`/bots/${botId}/app`, app),
   publish: (botId: string) =>
     api.post<{ publishedAt: string; url: string | null; warning?: string }>(`/bots/${botId}/app/publish`),

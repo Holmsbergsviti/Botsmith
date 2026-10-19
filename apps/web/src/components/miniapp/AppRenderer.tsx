@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import type { AppBlock, AppStats, MiniApp } from '@hob/flow';
+import React, { useEffect, useState } from 'react';
+import { videoEmbedUrl, type AppBlock, type AppStats, type MiniApp } from '@hob/flow';
 import SortableList from '../ui/SortableList';
 
 // Renders a Mini App page. Used both inside Telegram (the real app) and as the
@@ -161,7 +161,159 @@ function Block({ block, app, stats, handlers }: { block: AppBlock; app: MiniApp;
     }
     case 'divider':
       return <hr style={{ borderColor: 'rgba(127,127,127,0.25)' }} />;
+    case 'faq':
+      return (
+        <div className="space-y-2">
+          {block.title && <h2 className="font-semibold text-lg">{block.title}</h2>}
+          {block.items.map((item, i) => (
+            <details key={i} className="rounded-xl px-4 py-3" style={{ background: T.card }}>
+              <summary className="font-medium cursor-pointer">{item.q}</summary>
+              <p className="mt-2 text-sm whitespace-pre-wrap" style={{ color: T.hint }}>{item.a}</p>
+            </details>
+          ))}
+        </div>
+      );
+    case 'gallery':
+      return (
+        <div className="grid grid-cols-2 gap-2">
+          {block.images.map((image, i) => (
+            <figure key={i}>
+              <img src={image.url} alt={image.caption ?? ''} className="w-full aspect-square rounded-xl object-cover" />
+              {image.caption && <figcaption style={{ color: T.hint }} className="text-xs mt-1 text-center">{image.caption}</figcaption>}
+            </figure>
+          ))}
+        </div>
+      );
+    case 'countdown':
+      return <Countdown block={block} accent={accent} />;
+    case 'contact':
+      return (
+        <div className="rounded-xl p-4 space-y-2 text-sm" style={{ background: T.card }}>
+          {block.phone && (
+            <ContactRow icon="📞" label={block.phone} onClick={() => handlers.onLink(`tel:${block.phone!.replace(/[^+\d]/g, '')}`)} />
+          )}
+          {block.email && <ContactRow icon="✉️" label={block.email} onClick={() => handlers.onLink(`mailto:${block.email}`)} />}
+          {block.address && (
+            <ContactRow
+              icon="📍"
+              label={block.address}
+              onClick={() => handlers.onLink(block.mapUrl ?? `https://maps.google.com/?q=${encodeURIComponent(block.address!)}`)}
+            />
+          )}
+          {!block.address && block.mapUrl && <ContactRow icon="📍" label="Open the map" onClick={() => handlers.onLink(block.mapUrl!)} />}
+          {block.hours && <p className="flex gap-3"><span>🕒</span><span className="whitespace-pre-wrap">{block.hours}</span></p>}
+        </div>
+      );
+    case 'video': {
+      const embed = videoEmbedUrl(block.url);
+      return (
+        <figure>
+          {embed ? (
+            <iframe
+              src={embed}
+              title={block.caption ?? 'Video'}
+              className="w-full aspect-video rounded-xl"
+              allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+              allowFullScreen
+            />
+          ) : (
+            <video src={block.url} controls playsInline className="w-full rounded-xl" />
+          )}
+          {block.caption && <figcaption style={{ color: T.hint }} className="text-xs mt-1 text-center">{block.caption}</figcaption>}
+        </figure>
+      );
+    }
+    case 'list':
+      return (
+        <div className="space-y-3">
+          {block.title && <h2 className="font-semibold text-lg">{block.title}</h2>}
+          {block.items.map((item, i) => (
+            <div key={i} className="flex gap-3">
+              <span className="text-xl leading-6 w-7 text-center shrink-0">{item.emoji || '•'}</span>
+              <div>
+                <p className="font-medium">{item.title}</p>
+                {item.text && <p className="text-sm" style={{ color: T.hint }}>{item.text}</p>}
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    case 'reviews':
+      return (
+        <div className="space-y-2">
+          {block.title && <h2 className="font-semibold text-lg">{block.title}</h2>}
+          {block.items.map((item, i) => (
+            <div key={i} className="rounded-xl p-4" style={{ background: T.card }}>
+              <p className="text-sm" aria-label={`${item.rating} out of 5`}>
+                {'★'.repeat(item.rating)}
+                <span style={{ opacity: 0.3 }}>{'★'.repeat(5 - item.rating)}</span>
+              </p>
+              <p className="mt-1 whitespace-pre-wrap">{item.text}</p>
+              <p className="text-sm mt-1" style={{ color: T.hint }}>— {item.name}</p>
+            </div>
+          ))}
+        </div>
+      );
+    case 'rows':
+      return (
+        <div className="rounded-xl p-4" style={{ background: T.card }}>
+          {block.title && <h2 className="font-semibold mb-2">{block.title}</h2>}
+          <dl className="space-y-1.5 text-sm">
+            {block.rows.map((row, i) => (
+              <div key={i} className="flex justify-between gap-4">
+                <dt>{row.label}</dt>
+                <dd className="font-semibold text-right">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      );
   }
+}
+
+function ContactRow({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="flex gap-3 w-full text-left">
+      <span>{icon}</span>
+      <span className="underline underline-offset-2 break-all">{label}</span>
+    </button>
+  );
+}
+
+/** Days, hours, minutes and seconds to go, ticking every second. */
+function Countdown({ block, accent }: { block: Extract<AppBlock, { type: 'countdown' }>; accent: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const left = Math.max(0, new Date(block.until).getTime() - now);
+  if (!left) {
+    return (
+      <div className="rounded-xl p-4 text-center font-semibold" style={{ background: T.card }}>
+        {block.doneText || "It's started! 🎉"}
+      </div>
+    );
+  }
+  const parts = [
+    [Math.floor(left / 86_400_000), 'days'],
+    [Math.floor(left / 3_600_000) % 24, 'hours'],
+    [Math.floor(left / 60_000) % 60, 'min'],
+    [Math.floor(left / 1000) % 60, 'sec'],
+  ] as const;
+  return (
+    <div className="rounded-xl p-4 text-center space-y-2" style={{ background: T.card }}>
+      <p className="font-semibold">{block.label}</p>
+      <div className="flex justify-center gap-2" aria-live="off">
+        {parts.map(([n, unit]) => (
+          <div key={unit} className="rounded-lg px-3 py-2 min-w-[3.5rem] text-white" style={{ background: accent }}>
+            <p className="text-xl font-bold tabular-nums">{String(n).padStart(2, '0')}</p>
+            <p className="text-[10px] uppercase tracking-wide opacity-80">{unit}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function Product({

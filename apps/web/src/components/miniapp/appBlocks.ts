@@ -8,6 +8,14 @@ import {
   Target,
   Trophy,
   Minus,
+  HelpCircle,
+  LayoutGrid,
+  Timer,
+  Phone,
+  PlayCircle,
+  ListChecks,
+  Star,
+  Rows3,
   type LucideIcon,
 } from 'lucide-react';
 import type { AppBlock, AppBlockType, MiniApp } from '@hob/flow';
@@ -22,9 +30,24 @@ export const APP_BLOCKS: Record<AppBlockType, { label: string; hint: string; ico
   progress: { label: 'Goal bar', hint: 'Progress toward a target', icon: Target },
   leaderboard: { label: 'Leaderboard', hint: 'Top supporters by Stars', icon: Trophy },
   divider: { label: 'Divider', hint: 'A thin line', icon: Minus },
+  faq: { label: 'FAQ', hint: 'Questions people tap to open', icon: HelpCircle },
+  gallery: { label: 'Gallery', hint: 'Pictures in a grid', icon: LayoutGrid },
+  countdown: { label: 'Countdown', hint: 'Time left until a date', icon: Timer },
+  contact: { label: 'Contact', hint: 'Tap to call, email or open the map', icon: Phone },
+  video: { label: 'Video', hint: 'YouTube, Vimeo or a video file', icon: PlayCircle },
+  list: { label: 'Feature list', hint: 'Points with an emoji each', icon: ListChecks },
+  reviews: { label: 'Reviews', hint: 'What customers say, with stars', icon: Star },
+  rows: { label: 'Price list', hint: 'Two columns: prices, hours, a schedule', icon: Rows3 },
 };
 
-export const APP_PALETTE: AppBlockType[] = ['header', 'text', 'image', 'button', 'product', 'form', 'progress', 'leaderboard', 'divider'];
+/** The builder's Add menu, in groups. */
+export const APP_PALETTE_GROUPS: { title: string; types: AppBlockType[] }[] = [
+  { title: 'Content', types: ['header', 'text', 'image', 'gallery', 'video', 'list', 'faq', 'divider'] },
+  { title: 'Business', types: ['product', 'form', 'rows', 'contact', 'reviews', 'button'] },
+  { title: 'Live', types: ['countdown', 'progress', 'leaderboard'] },
+];
+
+export const APP_PALETTE: AppBlockType[] = APP_PALETTE_GROUPS.flatMap((g) => g.types);
 
 const newId = () => Math.random().toString(36).slice(2, 8);
 
@@ -59,6 +82,53 @@ export function createAppBlock(type: AppBlockType): AppBlock {
       return { id, type, title: 'Top supporters', limit: 10 };
     case 'divider':
       return { id, type };
+    case 'faq':
+      return {
+        id,
+        type,
+        title: 'Questions',
+        items: [
+          { q: 'How do I order?', a: 'Pick what you like and pay in Telegram Stars.' },
+          { q: 'When do I get it?', a: 'Right away, in this chat.' },
+        ],
+      };
+    case 'gallery':
+      return {
+        id,
+        type,
+        images: [
+          { url: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=800' },
+          { url: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=800' },
+        ],
+      };
+    case 'countdown':
+      return { id, type, label: 'Starts in', until: new Date(Date.now() + 7 * 86_400_000).toISOString(), doneText: "We're live! 🎉" };
+    case 'contact':
+      return { id, type, phone: '+381 11 123 4567', email: 'hello@example.com', address: 'Main Street 1, Belgrade', hours: 'Mon–Fri 9:00–18:00' };
+    case 'video':
+      return { id, type, url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', caption: 'Watch our story' };
+    case 'list':
+      return {
+        id,
+        type,
+        title: 'Why us',
+        items: [
+          { emoji: '⚡', title: 'Fast', text: 'Done in minutes' },
+          { emoji: '💛', title: 'Friendly', text: 'Real people answer' },
+        ],
+      };
+    case 'reviews':
+      return { id, type, title: 'What people say', items: [{ name: 'Ana', text: 'Loved it, would recommend!', rating: 5 }] };
+    case 'rows':
+      return {
+        id,
+        type,
+        title: 'Prices',
+        rows: [
+          { label: 'Espresso', value: '2 €' },
+          { label: 'Cappuccino', value: '3 €' },
+        ],
+      };
   }
 }
 
@@ -269,6 +339,263 @@ export const APP_TEMPLATES: AppTemplate[] = [
           ],
         },
         { id: 'c', type: 'progress', label: 'Responses this season', goal: 100, source: 'submissions', formName: 'Feedback' },
+      ],
+    },
+  },
+  {
+    id: 'coffee_shop',
+    name: 'Café menu',
+    emoji: '☕',
+    category: 'Restaurants',
+    description: 'Photos, a price list, opening hours and reviews for a café or bakery.',
+    app: {
+      version: 1,
+      buttonText: 'Menu',
+      accent: '#7C4A2D',
+      blocks: [
+        { id: 'h', type: 'header', title: 'Bean & Leaf', subtitle: 'Specialty coffee · fresh pastries every morning' },
+        { id: 'g', type: 'gallery', images: [{ url: img('photo-1495474472287-4d71bcdd2085'), caption: 'Flat white' }, { url: img('photo-1509042239860-f550ce710b93'), caption: 'Pour-over' }] },
+        { id: 'r1', type: 'rows', title: '☕ Coffee', rows: [{ label: 'Espresso', value: '2.00 €' }, { label: 'Cappuccino', value: '3.00 €' }, { label: 'Flat white', value: '3.50 €' }, { label: 'Iced latte', value: '3.80 €' }] },
+        { id: 'r2', type: 'rows', title: '🥐 Bakery', rows: [{ label: 'Croissant', value: '2.20 €' }, { label: 'Cinnamon roll', value: '2.80 €' }, { label: 'Banana bread', value: '3.00 €' }] },
+        { id: 'rv', type: 'reviews', title: 'Regulars say', items: [{ name: 'Mila', text: 'Best flat white in town, and the staff remember your order.', rating: 5 }, { name: 'Jovan', text: 'Cozy spot to work for a few hours.', rating: 4 }] },
+        { id: 'c', type: 'contact', address: 'Kralja Petra 12, Belgrade', hours: 'Every day 7:30–20:00', phone: '+381 11 123 4567' },
+      ],
+    },
+  },
+  {
+    id: 'gym',
+    name: 'Gym and classes',
+    emoji: '💪',
+    category: 'Fitness',
+    description: 'Class timetable, a monthly pass for Stars and a free trial sign-up.',
+    app: {
+      version: 1,
+      buttonText: 'Timetable',
+      accent: '#DC2626',
+      blocks: [
+        { id: 'h', type: 'header', title: 'Iron House Gym', subtitle: 'Strength · HIIT · Yoga', imageUrl: img('photo-1534438327276-14e5300c3a48') },
+        { id: 's', type: 'rows', title: '🗓 This week', rows: [{ label: 'Mon 18:00', value: 'HIIT' }, { label: 'Tue 19:00', value: 'Yoga' }, { label: 'Wed 18:00', value: 'Strength' }, { label: 'Thu 19:00', value: 'Boxing' }, { label: 'Sat 10:00', value: 'Open gym' }] },
+        { id: 'l', type: 'list', title: 'Why train with us', items: [{ emoji: '🏋️', title: 'New equipment', text: 'Racks, plates and machines for every level' }, { emoji: '👟', title: 'Small groups', text: 'At most 12 people per class' }, { emoji: '🕖', title: 'Open early', text: 'From 6:00 on weekdays' }] },
+        { id: 'p', type: 'product', title: 'Monthly pass', description: 'Unlimited classes for 30 days', price: 800 },
+        { id: 'f', type: 'form', formName: 'Free trial', submitLabel: 'Book a free class', successText: "Booked! We'll confirm your time in the chat.", fields: [{ name: 'name', label: 'Name', type: 'text', required: true }, { name: 'class', label: 'Which class?', type: 'text', required: true }, { name: 'phone', label: 'Phone', type: 'phone' }] },
+      ],
+    },
+  },
+  {
+    id: 'apartment',
+    name: 'Apartment rental',
+    emoji: '🏠',
+    category: 'Real estate',
+    description: 'Photo gallery, amenities, nightly prices and a booking request form.',
+    app: {
+      version: 1,
+      buttonText: 'See the flat',
+      accent: '#0F766E',
+      blocks: [
+        { id: 'h', type: 'header', title: 'Sunny loft by the river', subtitle: '2 guests · 1 bedroom · free Wi-Fi' },
+        { id: 'g', type: 'gallery', images: [{ url: img('photo-1502672260266-1c1ef2d93688'), caption: 'Living room' }, { url: img('photo-1505691938895-1758d7feb511'), caption: 'Bedroom' }, { url: img('photo-1522708323590-d24dbb6b0267'), caption: 'Kitchen' }, { url: img('photo-1560448204-e02f11c3d0e2'), caption: 'View' }] },
+        { id: 'l', type: 'list', title: 'What you get', items: [{ emoji: '📶', title: 'Fast Wi-Fi' }, { emoji: '❄️', title: 'Air conditioning' }, { emoji: '🅿️', title: 'Free parking' }, { emoji: '🧺', title: 'Washing machine' }] },
+        { id: 'r', type: 'rows', title: 'Prices per night', rows: [{ label: 'Sun–Thu', value: '45 €' }, { label: 'Fri–Sat', value: '60 €' }, { label: '7+ nights', value: '-15%' }] },
+        { id: 'f', type: 'form', formName: 'Booking requests', submitLabel: 'Request dates', successText: "Thanks! We'll confirm availability in the chat.", fields: [{ name: 'dates', label: 'Dates', type: 'text', required: true }, { name: 'guests', label: 'Guests', type: 'number', required: true }, { name: 'name', label: 'Name', type: 'text', required: true }] },
+        { id: 'c', type: 'contact', address: 'Karađorđeva 40, Belgrade', phone: '+381 64 111 2233' },
+      ],
+    },
+  },
+  {
+    id: 'webinar',
+    name: 'Webinar sign-up',
+    emoji: '🎥',
+    category: 'Education',
+    description: 'A countdown to your live session, what people will learn and a registration form.',
+    app: {
+      version: 1,
+      buttonText: 'Register',
+      accent: '#2563EB',
+      blocks: [
+        { id: 'h', type: 'header', title: 'Grow on Telegram: live workshop', subtitle: 'Free · 60 minutes · Q&A at the end' },
+        { id: 'cd', type: 'countdown', label: 'We go live in', until: '2027-02-04T18:00:00.000Z', doneText: "We're live now, join from the chat! 🎉" },
+        { id: 'v', type: 'video', url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', caption: 'A 1-minute teaser' },
+        { id: 'l', type: 'list', title: "You'll learn", items: [{ emoji: '📈', title: 'How to grow a channel from zero' }, { emoji: '🤖', title: 'Bots that answer customers for you' }, { emoji: '⭐', title: 'Selling with Telegram Stars' }] },
+        { id: 'f', type: 'form', formName: 'Webinar', submitLabel: 'Save my seat', successText: "You're registered! We'll send the link here.", fields: [{ name: 'name', label: 'Name', type: 'text', required: true }, { name: 'email', label: 'Email', type: 'email', required: true }] },
+        { id: 'q', type: 'faq', title: 'Questions', items: [{ q: 'Is it free?', a: 'Yes, completely.' }, { q: 'Will there be a recording?', a: 'Yes, everyone who registers gets it.' }] },
+      ],
+    },
+  },
+  {
+    id: 'launch',
+    name: 'Product launch waitlist',
+    emoji: '🚀',
+    category: 'Marketing',
+    description: 'Countdown, video and features, with a waitlist and a live sign-up counter.',
+    app: {
+      version: 1,
+      buttonText: 'Join the waitlist',
+      accent: '#7C3AED',
+      blocks: [
+        { id: 'h', type: 'header', title: 'Nova is coming', subtitle: 'The planner that plans for you' },
+        { id: 'cd', type: 'countdown', label: 'Launching in', until: '2027-03-01T09:00:00.000Z', doneText: "It's out! Open the chat to get it." },
+        { id: 'v', type: 'video', url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' },
+        { id: 'l', type: 'list', items: [{ emoji: '🧠', title: 'Smart scheduling', text: 'Fits your tasks around your meetings' }, { emoji: '🔔', title: 'Gentle reminders', text: 'In Telegram, where you already are' }, { emoji: '🔒', title: 'Private', text: 'Your data stays yours' }] },
+        { id: 'f', type: 'form', formName: 'Waitlist', submitLabel: 'Get early access', successText: "You're on the list! Early birds get 50% off.", fields: [{ name: 'email', label: 'Email', type: 'email', required: true }] },
+        { id: 'p', type: 'progress', label: 'Early-access spots taken', goal: 500, source: 'submissions', formName: 'Waitlist' },
+      ],
+    },
+  },
+  {
+    id: 'wedding',
+    name: 'Wedding invitation',
+    emoji: '💍',
+    category: 'Events',
+    description: 'Countdown, the day\'s schedule, the venue and an RSVP form for guests.',
+    app: {
+      version: 1,
+      buttonText: 'Our wedding',
+      accent: '#BE185D',
+      blocks: [
+        { id: 'h', type: 'header', title: 'Ana & Marko', subtitle: 'We are getting married! 💛', imageUrl: img('photo-1519741497674-611481863552') },
+        { id: 'cd', type: 'countdown', label: 'The big day is in', until: '2027-06-12T15:00:00.000Z', doneText: 'Today is the day! 🥂' },
+        { id: 's', type: 'rows', title: 'The day', rows: [{ label: '15:00', value: 'Ceremony' }, { label: '17:00', value: 'Drinks & photos' }, { label: '19:00', value: 'Dinner' }, { label: '21:00', value: 'Party' }] },
+        { id: 'c', type: 'contact', address: 'Villa Maria, Novi Sad', hours: 'Free parking at the venue' },
+        { id: 'f', type: 'form', formName: 'RSVP', submitLabel: 'Send RSVP', successText: "Thank you! We can't wait to see you.", fields: [{ name: 'name', label: 'Your name(s)', type: 'text', required: true }, { name: 'guests', label: 'How many of you?', type: 'number', required: true }, { name: 'food', label: 'Any food allergies?', type: 'longtext' }] },
+      ],
+    },
+  },
+  {
+    id: 'portfolio',
+    name: 'Portfolio',
+    emoji: '🎨',
+    category: 'Creators',
+    description: 'Show your work, what clients say and take project inquiries.',
+    app: {
+      version: 1,
+      buttonText: 'My work',
+      accent: '#0F172A',
+      blocks: [
+        { id: 'h', type: 'header', title: 'Lena Novak', subtitle: 'Brand & web designer', imageUrl: img('photo-1544005313-94ddf0286df2') },
+        { id: 'g', type: 'gallery', images: [{ url: img('photo-1561070791-2526d30994b5') }, { url: img('photo-1558655146-9f40138edfeb') }, { url: img('photo-1586717791821-3f44a563fa4c') }, { url: img('photo-1600132806370-bf17e65e942f') }] },
+        { id: 'l', type: 'list', title: 'What I do', items: [{ emoji: '✏️', title: 'Logos and brand identity' }, { emoji: '🖥', title: 'Websites and landing pages' }, { emoji: '📱', title: 'Telegram Mini Apps' }] },
+        { id: 'rv', type: 'reviews', title: 'Clients say', items: [{ name: 'Marko, café owner', text: 'Our new logo doubled our Instagram follows in a month.', rating: 5 }, { name: 'Iva, startup founder', text: 'Fast, thoughtful and easy to work with.', rating: 5 }] },
+        { id: 'f', type: 'form', formName: 'Inquiries', submitLabel: 'Start a project', successText: "Thanks! I'll reply in the chat within a day.", fields: [{ name: 'name', label: 'Name', type: 'text', required: true }, { name: 'project', label: 'What do you need?', type: 'longtext', required: true }, { name: 'budget', label: 'Budget', type: 'text' }] },
+      ],
+    },
+  },
+  {
+    id: 'clinic',
+    name: 'Clinic appointments',
+    emoji: '🩺',
+    category: 'Services',
+    description: 'Services and prices, answers to common questions and an appointment form.',
+    app: {
+      version: 1,
+      buttonText: 'Book a visit',
+      accent: '#0891B2',
+      blocks: [
+        { id: 'h', type: 'header', title: 'Smile Dental', subtitle: 'Gentle care for the whole family', imageUrl: img('photo-1576091160399-112ba8d25d1d') },
+        { id: 'r', type: 'rows', title: 'Services', rows: [{ label: 'Check-up', value: '25 €' }, { label: 'Cleaning', value: '40 €' }, { label: 'Filling', value: 'from 50 €' }, { label: 'Whitening', value: '150 €' }] },
+        { id: 'l', type: 'list', items: [{ emoji: '🕐', title: 'Evening appointments', text: 'Open until 20:00 on weekdays' }, { emoji: '👶', title: 'Kids welcome' }, { emoji: '💳', title: 'Pay by card or cash' }] },
+        { id: 'q', type: 'faq', title: 'Good to know', items: [{ q: 'Do I need a referral?', a: 'No, just book a visit.' }, { q: 'Can I cancel?', a: 'Yes, up to 24 hours before, free of charge.' }] },
+        { id: 'f', type: 'form', formName: 'Appointments', submitLabel: 'Request a visit', successText: "Thanks! We'll confirm the time in the chat.", fields: [{ name: 'name', label: 'Name', type: 'text', required: true }, { name: 'phone', label: 'Phone', type: 'phone', required: true }, { name: 'when', label: 'Preferred day and time', type: 'text' }] },
+        { id: 'c', type: 'contact', address: 'Bulevar Oslobođenja 10, Novi Sad', phone: '+381 21 555 010', hours: 'Mon–Fri 8:00–20:00 · Sat 9:00–14:00' },
+      ],
+    },
+  },
+  {
+    id: 'tour',
+    name: 'Tours and trips',
+    emoji: '🗺️',
+    category: 'Travel',
+    description: 'A trip page with photos, the itinerary, prices, a deposit and reviews.',
+    app: {
+      version: 1,
+      buttonText: 'See the trip',
+      accent: '#EA580C',
+      blocks: [
+        { id: 'h', type: 'header', title: 'Tara Mountain weekend', subtitle: '2 days · small group · guide included' },
+        { id: 'g', type: 'gallery', images: [{ url: img('photo-1519681393784-d120267933ba') }, { url: img('photo-1469854523086-cc02fe5d8800') }] },
+        { id: 'l', type: 'list', title: 'Itinerary', items: [{ emoji: '🚌', title: 'Day 1', text: 'Bus from Belgrade, canyon viewpoint, cabin dinner' }, { emoji: '🥾', title: 'Day 2', text: 'Hike to Banjska stena, lunch by the lake, back by 20:00' }] },
+        { id: 'r', type: 'rows', title: 'Prices', rows: [{ label: 'Adult', value: '120 €' }, { label: 'Student', value: '95 €' }, { label: 'Child under 12', value: '60 €' }] },
+        { id: 'p', type: 'product', title: 'Booking deposit', description: 'Holds your seat; the rest is paid on the day', price: 500 },
+        { id: 'rv', type: 'reviews', items: [{ name: 'Petra', text: 'Amazing views and a great guide. Already booked the next one!', rating: 5 }] },
+        { id: 'q', type: 'faq', items: [{ q: 'What should I bring?', a: 'Hiking shoes, a warm layer and a water bottle.' }] },
+      ],
+    },
+  },
+  {
+    id: 'help_center',
+    name: 'Help center',
+    emoji: '🛟',
+    category: 'Support',
+    description: 'Answers to common questions, a support ticket form and ways to reach you.',
+    app: {
+      version: 1,
+      buttonText: 'Help',
+      accent: '#334155',
+      blocks: [
+        { id: 'h', type: 'header', title: 'How can we help?', subtitle: 'Most answers are right here' },
+        { id: 'q', type: 'faq', items: [{ q: 'Where is my order?', a: 'Orders ship within 2 working days. You get a tracking link in this chat.' }, { q: 'How do I return something?', a: 'Send us the order number within 14 days and we will arrange a pickup.' }, { q: 'Can I change my address?', a: 'Yes, before the order ships. Write to us below.' }] },
+        { id: 'f', type: 'form', formName: 'Support tickets', submitLabel: 'Send', successText: 'Got it! A person will reply in the chat.', fields: [{ name: 'order', label: 'Order number (if any)', type: 'text' }, { name: 'message', label: 'How can we help?', type: 'longtext', required: true }] },
+        { id: 'c', type: 'contact', email: 'support@example.com', hours: 'We answer every day 9:00–21:00' },
+      ],
+    },
+  },
+  {
+    id: 'language_school',
+    name: 'Language school',
+    emoji: '🗣️',
+    category: 'Education',
+    description: 'Courses, a weekly timetable, a paid trial lesson and student reviews.',
+    app: {
+      version: 1,
+      buttonText: 'Courses',
+      accent: '#16A34A',
+      blocks: [
+        { id: 'h', type: 'header', title: 'Lingo Club', subtitle: 'English · German · Spanish' },
+        { id: 'l', type: 'list', title: 'Courses', items: [{ emoji: '🇬🇧', title: 'English B1–C1', text: 'Speaking-first, 2× a week' }, { emoji: '🇩🇪', title: 'German A1–B1', text: 'Grammar made friendly' }, { emoji: '🇪🇸', title: 'Spanish for travel', text: '8-week crash course' }] },
+        { id: 'r', type: 'rows', title: 'Timetable', rows: [{ label: 'Mon & Wed 18:00', value: 'English' }, { label: 'Tue & Thu 18:00', value: 'German' }, { label: 'Sat 11:00', value: 'Spanish' }] },
+        { id: 'p', type: 'product', title: 'Trial lesson', description: 'One 60-minute group lesson', price: 100 },
+        { id: 'rv', type: 'reviews', items: [{ name: 'Nikola', text: 'Passed my B2 exam after one term!', rating: 5 }, { name: 'Sara', text: 'Small groups and lots of speaking.', rating: 5 }] },
+        { id: 'f', type: 'form', formName: 'Level test', submitLabel: 'Book a free level test', successText: "Thanks! We'll pick a time in the chat.", fields: [{ name: 'name', label: 'Name', type: 'text', required: true }, { name: 'language', label: 'Language', type: 'text', required: true }] },
+      ],
+    },
+  },
+  {
+    id: 'charity',
+    name: 'Charity campaign',
+    emoji: '🤝',
+    category: 'Community',
+    description: 'A video, a live donation goal, donation amounts and answers for donors.',
+    app: {
+      version: 1,
+      buttonText: 'Donate',
+      accent: '#059669',
+      blocks: [
+        { id: 'h', type: 'header', title: 'Warm Winter', subtitle: 'Coats and blankets for 300 families' },
+        { id: 'v', type: 'video', url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', caption: 'Where your help goes' },
+        { id: 'g', type: 'progress', label: 'Donated so far', goal: 20000, source: 'stars' },
+        { id: 'p1', type: 'product', title: 'A blanket', description: 'Keeps one person warm', price: 150 },
+        { id: 'p2', type: 'product', title: 'A winter coat', description: 'For a child or an adult', price: 500 },
+        { id: 'p3', type: 'product', title: 'A family pack', description: 'Coats and blankets for a family of four', price: 2000 },
+        { id: 'q', type: 'faq', items: [{ q: 'Where does the money go?', a: 'All of it buys coats and blankets, bought from local shops.' }, { q: 'Will I see the results?', a: 'Yes, we post photos and receipts in our channel.' }] },
+        { id: 'l', type: 'leaderboard', title: '💚 Top donors', limit: 10 },
+      ],
+    },
+  },
+  {
+    id: 'newsletter',
+    name: 'Newsletter sign-up',
+    emoji: '📬',
+    category: 'Marketing',
+    description: 'What subscribers get, what readers say, and an email sign-up form.',
+    app: {
+      version: 1,
+      buttonText: 'Subscribe',
+      accent: '#B45309',
+      blocks: [
+        { id: 'h', type: 'header', title: 'The Sunday Brief', subtitle: 'The 5 best things in tech, every Sunday' },
+        { id: 'l', type: 'list', items: [{ emoji: '⏱', title: '5-minute read', text: 'No fluff, just the good stuff' }, { emoji: '🎁', title: 'Free forever', text: 'No spam, unsubscribe any time' }] },
+        { id: 'rv', type: 'reviews', items: [{ name: 'Dejan', text: 'The only newsletter I actually read.', rating: 5 }] },
+        { id: 'f', type: 'form', formName: 'Newsletter', submitLabel: 'Subscribe', successText: "You're in! The next issue lands on Sunday.", fields: [{ name: 'email', label: 'Email', type: 'email', required: true }] },
+        { id: 'c', type: 'progress', label: 'Readers', goal: 10000, source: 'submissions', formName: 'Newsletter' },
       ],
     },
   },
