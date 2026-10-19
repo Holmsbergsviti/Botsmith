@@ -222,6 +222,17 @@ export const membershipsApi = {
   cancel: (botId: string, membershipId: string) => api.post(`/bots/${botId}/memberships/${membershipId}/cancel`),
 };
 
+// Analytics
+export interface Analytics {
+  days: string[];
+  totalPeople: number;
+  series: { newPeople: number[]; activePeople: number[]; messagesIn: number[]; messagesOut: number[]; stars: number[] };
+  blocks: { nodeId: string; visits: number }[];
+}
+export const analyticsApi = {
+  get: (botId: string, days: number) => api.get<Analytics>(`/bots/${botId}/analytics`, { params: { days } }),
+};
+
 // Templates
 export const templatesApi = {
   list: () => api.get<{ templates: Template[] }>('/templates'),

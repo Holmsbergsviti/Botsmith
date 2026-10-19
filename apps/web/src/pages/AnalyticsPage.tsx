@@ -1,0 +1,178 @@
+import React, { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { BarChart3, ChevronLeft } from 'lucide-react';
+import { analyticsApi, botsApi, flowsApi } from '../lib/api';
+import Navbar from '../components/layout/Navbar';
+import Spinner from '../components/ui/Spinner';
+import { BLOCKS, summary } from '../components/flow/blocks';
+import { cn } from '../lib/utils';
+
+const RANGES = [7, 30, 90] as const;
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+const shortDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+
+export default function AnalyticsPage() {
+  const { id: botId } = useParams<{ id: string }>();
+  const [days, setDays] = useState<(typeof RANGES)[number]>(30);
+  const { data: bot } = useQuery({ queryKey: ['bot', botId], queryFn: () => botsApi.get(botId!).then((r) => r.data.bot), enabled: !!botId });
+  const { data, isLoading } = useQuery({
+    queryKey: ['analytics', botId, days],
+    queryFn: () => analyticsApi.get(botId!, days).then((r) => r.data),
+    enabled: !!botId,
+  });
+  const { data: flow } = useQuery({ queryKey: ['flow', botId], queryFn: () => flowsApi.get(botId!).then((r) => r.data.draft), enabled: !!botId });
+  const nodes = new Map((flow?.nodes ?? []).map((n) => [n.id, n]));
+  const maxVisits = Math.max(1, ...(data?.blocks.map((b) => b.visits) ?? []));
+
+  return (
+    <div className="min-h-screen bg-hob-cream">
+      <Navbar />
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+        <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo">
+          <ChevronLeft className="w-4 h-4" /> {bot?.name ?? 'Bot'}
+        </Link>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <BarChart3 className="w-5 h-5 text-hob-indigo" />
+            <h1 className="font-serif text-2xl font-bold text-hob-indigo">Analytics</h1>
+          </div>
+          <div className="inline-flex rounded-xl border border-gray-200 bg-white p-0.5" role="group" aria-label="Time range">
+            {RANGES.map((r) => (
+              <button
+                key={r}
+                onClick={() => setDays(r)}
+                aria-pressed={days === r}
+                className={cn('px-3 py-1.5 text-sm rounded-lg', days === r ? 'bg-hob-indigo text-white' : 'text-gray-600 hover:text-hob-indigo')}
+              >
+                {r} days
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {isLoading || !data ? (
+          <Spinner />
+        ) : (
+          <>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <Tile label="People in total" value={data.totalPeople} />
+              <Tile label={`New in ${days} days`} value={sum(data.series.newPeople)} />
+              <Tile label={`Messages received in ${days} days`} value={sum(data.series.messagesIn)} />
+              <Tile label={`Stars earned in ${days} days`} value={`${sum(data.series.stars)} ⭐`} />
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-4">
+              <DailyChart title="New people" days={data.days} values={data.series.newPeople} />
+              <DailyChart title="Active people (sent a message)" days={data.days} values={data.series.activePeople} />
+              <DailyChart title="Messages received" days={data.days} values={data.series.messagesIn} />
+              <DailyChart title="Stars earned" days={data.days} values={data.series.stars} unit="⭐" />
+            </div>
+
+            <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-3">
+              <h2 className="font-serif text-xl font-bold text-hob-indigo">Most used blocks</h2>
+              <p className="text-sm text-gray-500">
+                How many times each block of your flow ran. A big drop between one block and the next shows where people stop.
+              </p>
+              {!data.blocks.length ? (
+                <p className="text-sm text-gray-400 py-6 text-center">No flow activity in this period yet.</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead className="sr-only">
+                    <tr>
+                      <th>Block</th>
+                      <th>Times run</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.blocks.map((b) => {
+                      const node = nodes.get(b.nodeId);
+                      return (
+                        <tr key={b.nodeId} className="border-t border-gray-50">
+                          <td className="py-2 pr-4 w-1/2">
+                            <span className="text-xs text-gray-400 block">{node ? BLOCKS[node.type].label : 'Deleted block'}</span>
+                            <span className="line-clamp-1 text-hob-charcoal">{node ? summary(node) : b.nodeId}</span>
+                          </td>
+                          <td className="py-2">
+                            <div className="flex items-center gap-2">
+                              <div className="flex-1 h-2 rounded-full bg-gray-100">
+                                <div className="h-2 rounded-full bg-hob-indigo" style={{ width: `${(b.visits / maxVisits) * 100}%` }} />
+                              </div>
+                              <span className="w-12 text-right tabular-nums text-gray-600">{b.visits}</span>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </section>
+            <p className="text-xs text-gray-400">Days are counted in UTC. Block counts start from when this page was added.</p>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function Tile({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
+      <p className="text-2xl font-bold text-hob-indigo tabular-nums">{value}</p>
+      <p className="text-xs text-gray-500 mt-1">{label}</p>
+    </div>
+  );
+}
+
+/** One series of daily bars with a hover readout. */
+function DailyChart({ title, days, values, unit = '' }: { title: string; days: string[]; values: number[]; unit?: string }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const max = Math.max(1, ...values);
+  const W = 600;
+  const H = 120;
+  const gap = days.length > 40 ? 1 : 2;
+  const bw = W / days.length;
+  const shown = hover ?? values.length - 1;
+  return (
+    <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
+      <div className="flex items-baseline justify-between gap-2 mb-2">
+        <h3 className="text-sm font-medium text-hob-charcoal">{title}</h3>
+        <p className="text-xs text-gray-500 tabular-nums" aria-live="polite">
+          {shortDay(days[shown]!)}: <span className="font-semibold text-hob-charcoal">{values[shown]}{unit && ` ${unit}`}</span>
+        </p>
+      </div>
+      <svg
+        viewBox={`0 0 ${W} ${H + 18}`}
+        className="w-full h-auto"
+        role="img"
+        aria-label={`${title}, ${days.length} days, ${sum(values)} in total`}
+        onMouseLeave={() => setHover(null)}
+      >
+        <line x1={0} x2={W} y1={H} y2={H} stroke="currentColor" className="text-gray-200" strokeWidth={1} />
+        {values.map((v, i) => {
+          const h = v ? Math.max(3, (v / max) * (H - 6)) : 0;
+          return (
+            <g key={days[i]} onMouseEnter={() => setHover(i)}>
+              {/* Full-height hit area, wider than the bar */}
+              <rect x={i * bw} y={0} width={bw} height={H} fill="transparent" />
+              {h > 0 && (
+                <rect
+                  x={i * bw + gap / 2}
+                  y={H - h}
+                  width={Math.max(1, bw - gap)}
+                  height={h}
+                  rx={Math.min(4, (bw - gap) / 2)}
+                  className={cn('fill-hob-indigo', hover !== null && hover !== i && 'opacity-50')}
+                />
+              )}
+            </g>
+          );
+        })}
+        <text x={0} y={H + 14} className="fill-gray-400" fontSize={11}>{shortDay(days[0]!)}</text>
+        <text x={W} y={H + 14} textAnchor="end" className="fill-gray-400" fontSize={11}>{shortDay(days[days.length - 1]!)}</text>
+      </svg>
+    </section>
+  );
+}

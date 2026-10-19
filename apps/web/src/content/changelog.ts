@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-19',
+    title: 'Analytics',
+    tag: 'New',
+    items: [
+      'New Analytics page for each bot: new people, active people, messages and Stars earned per day',
+      'See which blocks of your flow run most, to spot where people stop',
+      'Switch between the last 7, 30 and 90 days',
+    ],
+  },
+  {
+    date: '2026-10-19',
     title: 'Bots in several languages',
     tag: 'New',
     items: [
