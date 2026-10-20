@@ -44,60 +44,41 @@ export default function Navbar() {
             </div>
           )}
           {user ? (
-            <nav className="hidden md:flex items-center gap-4">
-              <Link
-                to="/dashboard"
-                title="Dashboard"
-                className="flex items-center gap-1.5 text-sm hover:text-hob-gold transition-colors"
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                <span className="hidden md:inline">Dashboard</span>
+            <nav className="hidden md:flex items-center gap-5">
+              <Link to="/dashboard" className="flex items-center gap-1.5 text-sm hover:text-hob-gold transition-colors">
+                <LayoutDashboard className="w-4 h-4" /> Your bots
               </Link>
-              <Link
-                to="/templates"
-                title="Templates"
-                className="flex items-center gap-1.5 text-sm hover:text-hob-gold transition-colors"
-              >
-                <BookTemplate className="w-4 h-4" />
-                <span className="hidden md:inline">Templates</span>
-              </Link>
-              <Link
-                to="/whats-new"
-                title="What's new"
-                className="flex items-center gap-1.5 text-sm hover:text-hob-gold transition-colors"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span className="hidden md:inline">What's new</span>
+              <Link to="/templates" className="flex items-center gap-1.5 text-sm hover:text-hob-gold transition-colors">
+                <BookTemplate className="w-4 h-4" /> Templates
               </Link>
               <Link
                 to="/bots/new"
-                title="New bot"
                 className="flex items-center gap-1.5 bg-hob-gold text-hob-charcoal text-sm font-semibold px-3 py-1.5 rounded-lg hover:bg-yellow-400 transition-colors"
               >
-                <Plus className="w-4 h-4" />
-                <span className="hidden md:inline">New Bot</span>
+                <Plus className="w-4 h-4" /> New bot
               </Link>
-              <Link
-                to="/account"
-                className="flex items-center gap-1.5 text-sm hover:text-hob-gold transition-colors"
-                title={user.email ?? user.telegramName ?? undefined}
-              >
-                <UserCircle className="w-4 h-4" />
-                <span className="hidden md:inline">Account</span>
-              </Link>
-              <button
-                onClick={handleLogout}
-                title="Log out"
-                className="flex items-center gap-1.5 text-sm text-white/70 hover:text-white transition-colors"
-              >
-                <LogOut className="w-4 h-4" />
-                <span className="hidden md:inline">Logout</span>
-              </button>
+              {/* Less used: icons with tooltips */}
+              <span className="flex items-center gap-1 pl-2 border-l border-white/15">
+                <Link to="/whats-new" title="What's new" aria-label="What's new" className="p-2 rounded-lg text-white/70 hover:text-hob-gold hover:bg-white/10">
+                  <Sparkles className="w-4 h-4" />
+                </Link>
+                <Link
+                  to="/account"
+                  title={`Account${user.email || user.telegramName ? ` (${user.email ?? user.telegramName})` : ''}`}
+                  aria-label="Account"
+                  className="p-2 rounded-lg text-white/70 hover:text-hob-gold hover:bg-white/10"
+                >
+                  <UserCircle className="w-5 h-5" />
+                </Link>
+                <button onClick={handleLogout} title="Log out" aria-label="Log out" className="p-2 rounded-lg text-white/70 hover:text-white hover:bg-white/10">
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </span>
             </nav>
           ) : (
             <nav className="flex items-center gap-3">
-              <Link to="/whats-new" className="hidden sm:inline text-sm hover:text-hob-gold transition-colors">
-                What's new
+              <Link to="/#pricing" className="hidden sm:inline text-sm hover:text-hob-gold transition-colors">
+                Pricing
               </Link>
               <Link to="/login" className="text-sm hover:text-hob-gold transition-colors">
                 Log in

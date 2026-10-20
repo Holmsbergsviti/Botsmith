@@ -19,6 +19,18 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
+    date: '2026-10-20',
+    title: 'Safer sign-in and a tidier site',
+    tag: 'Improved',
+    items: [
+      'After 5 wrong passwords, sign-in for that email pauses for 15 minutes; sign-ups are limited per address too',
+      'Sign-ins now last 30 days, and emails are no longer case-sensitive',
+      'Cleaner top menu: What\'s new, Account and Log out are icons',
+      'Pricing explains sales in plain words',
+      'Fixed buttons breaking onto two lines on phones and landing sections showing up blank while scrolling',
+    ],
+  },
+  {
     date: '2026-10-19',
     title: 'Share a bot between accounts',
     tag: 'Fixed',

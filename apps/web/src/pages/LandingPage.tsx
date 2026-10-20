@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Bot, Zap, Shield, Star, Check, ArrowRight, MessageSquare, Users, Globe } from 'lucide-react';
 import Button from '../components/ui/Button';
@@ -38,6 +38,11 @@ const HOW_IT_WORKS = [
 
 export default function LandingPage() {
   const { user } = useAuth();
+  const location = useLocation();
+  // Links like /#pricing scroll to their section
+  useEffect(() => {
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'smooth' });
+  }, [location.hash]);
   const [email, setEmail] = useState('');
   const [joined, setJoined] = useState(false);
 
@@ -68,9 +73,9 @@ export default function LandingPage() {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(245,185,71,0.15),_transparent_60%)]" />
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-24 text-center relative">
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0.6, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
+            transition={{ duration: 0.35 }}
           >
             <div className="inline-flex items-center gap-2 bg-white/10 text-hob-gold text-sm font-medium px-4 py-1.5 rounded-full mb-8">
               <Star className="w-4 h-4" /> Now in public beta
@@ -113,13 +118,9 @@ export default function LandingPage() {
           <p className="text-gray-500 text-lg">No DevOps, no servers, no surprises.</p>
         </div>
         <div className="grid md:grid-cols-3 gap-8">
-          {HOW_IT_WORKS.map((item, i) => (
-            <motion.div
+          {HOW_IT_WORKS.map((item) => (
+            <div
               key={item.step}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.15 }}
-              viewport={{ once: true }}
               className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100"
             >
               <div className="flex items-center gap-3 mb-4">
@@ -128,7 +129,7 @@ export default function LandingPage() {
               </div>
               <h3 className="font-serif text-xl font-semibold text-hob-indigo mb-2">{item.title}</h3>
               <p className="text-gray-500 text-sm leading-relaxed">{item.description}</p>
-            </motion.div>
+            </div>
           ))}
         </div>
       </section>
@@ -223,7 +224,7 @@ export default function LandingPage() {
               <p className="text-white/60 text-sm mt-1">We'll email you when there's news.</p>
             </div>
           ) : (
-            <form onSubmit={handleWaitlist} className="flex gap-3">
+            <form onSubmit={handleWaitlist} className="flex flex-col sm:flex-row gap-3">
               <input
                 type="email"
                 required
