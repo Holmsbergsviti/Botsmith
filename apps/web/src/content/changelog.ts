@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'A simpler bot page',
+    tag: 'Improved',
+    items: [
+      'Tools are grouped into Build, Talk, Grow and Results, and a draft shows only what it can use',
+      'A Next step card shows the one thing to do now: test, publish, then share the link',
+      'Adding a bot with a key from @BotFather is now 2 steps; pick a template in the flow builder',
+      'Text commands moved under Advanced',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Build first, connect Telegram last',
     tag: 'New',
     items: [
