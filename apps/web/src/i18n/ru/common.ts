@@ -34,11 +34,7 @@ const ru: Record<string, string> = {
   People: 'Люди',
   All: 'Все',
   Custom: 'Свой',
-  Practice: 'Тренировочный',
   'Try without a bot': 'Попробовать без бота',
-  'Practice bot ready. Build and test everything; connect Telegram when you want to go live.':
-    'Тренировочный бот готов. Собирайте и проверяйте что угодно, а Telegram подключите, когда захотите запуститься.',
-  'Could not create a practice bot': 'Не удалось создать тренировочного бота',
   'Page not found': 'Страница не найдена',
   "This bot couldn't find the page you were looking for. It might have been moved or deleted.":
     'Этот бот не нашёл нужную страницу. Возможно, её перенесли или удалили.',

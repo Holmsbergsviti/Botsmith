@@ -36,7 +36,7 @@ export default function RegisterPage() {
       const res = await authApi.register(email, password, agreed);
       login(res.data.token, res.data.user);
       toast(t('Account created! Welcome to Botsmith 🎉'), 'success');
-      navigate('/bots/new', { replace: true });
+      navigate('/welcome', { replace: true });
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? t('Registration failed');
       setErrors({ form: msg });

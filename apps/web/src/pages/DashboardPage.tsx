@@ -7,7 +7,6 @@ import { botsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
-import PracticeButton from '../components/PracticeButton';
 import Spinner from '../components/ui/Spinner';
 import Navbar from '../components/layout/Navbar';
 import { useT } from '../i18n';
@@ -107,7 +106,7 @@ function BotCard({ bot, onToggle }: BotCardProps) {
         </div>
         <div className="flex flex-col items-end gap-1">
           {bot.practice ? (
-            <Badge variant="category">{t('Practice')}</Badge>
+            <Badge variant="category">{t('Draft, not live yet')}</Badge>
           ) : (
             <Badge variant={bot.isActive ? 'active' : 'inactive'}>
               {bot.isActive ? t('Active') : t('Paused')}
@@ -139,9 +138,9 @@ function BotCard({ bot, onToggle }: BotCardProps) {
           </Button>
         </Link>
         {bot.practice ? (
-          <Link to={`/bots/${bot.id}`}>
+          <Link to={`/bots/${bot.id}?publish=1`}>
             <Button variant="primary" size="sm">
-              <Zap className="w-4 h-4" /> {t('Connect')}
+              <Zap className="w-4 h-4" /> {t('Publish')}
             </Button>
           </Link>
         ) : (
@@ -178,14 +177,18 @@ function EmptyState() {
         {t('Create your first Telegram bot in under 5 minutes. No code required.')}
       </p>
       <div className="flex flex-col sm:flex-row gap-3 justify-center">
-        <Link to="/bots/new">
+        <Link to="/welcome">
           <Button variant="secondary" size="lg" className="w-full">
             <Plus className="w-5 h-5" /> {t('Create your first bot')}
           </Button>
         </Link>
-        <PracticeButton size="lg" />
       </div>
-      <p className="text-xs text-gray-400 mt-4">{t('No Telegram bot yet? Try everything with a practice bot and connect it later.')}</p>
+      <p className="text-sm text-gray-500 mt-4">
+        {t('Already have a bot key from @BotFather?')}{' '}
+        <Link to="/bots/new" className="font-semibold text-hob-indigo underline">
+          {t('Add it now')}
+        </Link>
+      </p>
     </div>
   );
 }

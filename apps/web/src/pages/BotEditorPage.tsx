@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Pencil, Trash2, Zap, ZapOff, Settings, ChevronLeft, Users, MessageSquare, Workflow, ClipboardList, Smartphone, Inbox, Megaphone, Bell, Copy, Radio, Shield, Gift, Sparkles, Crown, BarChart3, AtSign } from 'lucide-react';
 import { botsApi, commandsApi, type Command } from '../lib/api';
@@ -7,6 +7,7 @@ import SortableList from '../components/ui/SortableList';
 import { isTyping } from '../lib/useHistory';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
+import PublishDialog from '../components/PublishDialog';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import Input from '../components/ui/Input';
@@ -39,6 +40,9 @@ export default function BotEditorPage() {
     enabled: !!id,
   });
 
+  // The dashboard's Publish button arrives here as ?publish=1
+  const [searchParams] = useSearchParams();
+  const [publishing, setPublishing] = useState(searchParams.get('publish') === '1');
   const [editSettings, setEditSettings] = useState(false);
   const [settingsForm, setSettingsForm] = useState({ name: '', welcomeMessage: '', avatarUrl: '' });
   const [savingSettings, setSavingSettings] = useState(false);
@@ -160,7 +164,7 @@ export default function BotEditorPage() {
               <div className="flex items-center gap-3 flex-wrap">
                 <h1 className="font-serif text-2xl sm:text-3xl font-bold text-hob-indigo break-words">{botData.name}</h1>
                 {botData.practice ? (
-                  <Badge variant="category">{t('Practice')}</Badge>
+                  <Badge variant="category">{t('Draft')}</Badge>
                 ) : (
                   <Badge variant={botData.isActive ? 'active' : 'inactive'}>
                     {botData.isActive ? t('Active') : t('Paused')}
@@ -187,16 +191,8 @@ export default function BotEditorPage() {
           </div>
         </div>
 
-        {botData.practice && (
-          <ConnectTelegram
-            onConnect={async (token) => {
-              const { data } = await botsApi.connect(id!, token);
-              toast(data.bot.username ? t('Connected to @{bot}. Your bot is live! 🚀', { bot: data.bot.username }) : t('Connected. Your bot is live! 🚀'), 'success');
-              qc.invalidateQueries({ queryKey: ['bot', id] });
-              qc.invalidateQueries({ queryKey: ['bots'] });
-            }}
-          />
-        )}
+        {botData.practice && <DraftBanner onPublish={() => setPublishing(true)} />}
+        {publishing && <PublishDialog botId={id!} onClose={() => setPublishing(false)} />}
 
         {botData.duplicateOf && (
           <DuplicateBanner
@@ -371,50 +367,18 @@ export default function BotEditorPage() {
   );
 }
 
-/** A practice bot: explain it, and connect a Telegram bot token to go live. */
-function ConnectTelegram({ onConnect }: { onConnect: (token: string) => Promise<void> }) {
-  const [token, setToken] = React.useState('');
-  const [busy, setBusy] = React.useState(false);
-  const [error, setError] = React.useState('');
+/** A draft bot: build and test freely; the bot key is only asked for when publishing. */
+function DraftBanner({ onPublish }: { onPublish: () => void }) {
   const { t } = useT();
   return (
-    <div className="mb-6 rounded-2xl border border-hob-gold/40 bg-hob-gold/10 p-4 sm:p-5 space-y-3">
-      <p className="font-semibold text-hob-charcoal">{t('This is a practice bot')}</p>
-      <p className="text-sm text-gray-600">
-        {withNodes(
-          t(
-            "Build flows and Mini Apps and try them in the test chat. Nothing reaches Telegram yet. When you're ready, make a bot in @BotFather (send {command}), copy its token and paste it here. Everything you built goes live right away.",
-          ),
-          { command: <code className="bg-white/70 rounded px-1">/newbot</code> },
-        )}
-      </p>
-      <form
-        className="flex flex-col sm:flex-row gap-2"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setBusy(true);
-          setError('');
-          try {
-            await onConnect(token.trim());
-          } catch (err) {
-            setError((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? t('Could not connect'));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <input
-          aria-label={t('Bot token')}
-          value={token}
-          onChange={(e) => setToken(e.target.value)}
-          placeholder="1234567890:ABCdef…"
-          className="flex-1 px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white outline-none focus:border-hob-indigo"
-        />
-        <Button size="sm" type="submit" loading={busy} disabled={!token.trim()}>
-          <Zap className="w-4 h-4" /> {t('Connect and go live')}
-        </Button>
-      </form>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+    <div className="mb-6 rounded-2xl border border-hob-gold/40 bg-hob-gold/10 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3">
+      <div className="flex-1">
+        <p className="font-semibold text-hob-charcoal">{t('This bot is a draft')}</p>
+        <p className="text-sm text-gray-600">{t('Build it and try it in the test chat. Nothing reaches Telegram until you publish.')}</p>
+      </div>
+      <Button size="sm" onClick={onPublish}>
+        <Zap className="w-4 h-4" /> {t('Publish to Telegram')}
+      </Button>
     </div>
   );
 }
