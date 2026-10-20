@@ -30,8 +30,8 @@ export default api;
 
 // Auth
 export const authApi = {
-  register: (email: string, password: string) =>
-    api.post<{ token: string; user: User }>('/auth/register', { email, password }),
+  register: (email: string, password: string, acceptTerms: boolean) =>
+    api.post<{ token: string; user: User }>('/auth/register', { email, password, acceptTerms }),
   login: (email: string, password: string) =>
     api.post<{ token: string; user: User }>('/auth/login', { email, password }),
   me: () => api.get<{ user: User }>('/auth/me'),

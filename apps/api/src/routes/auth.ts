@@ -12,6 +12,7 @@ import { aiAnswersThisMonth } from '../lib/ai.js';
 const registerSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8, 'Password must be at least 8 characters'),
+  acceptTerms: z.literal(true, { errorMap: () => ({ message: 'Please agree to the terms of service and privacy policy' }) }),
 });
 
 const loginSchema = z.object({
@@ -47,7 +48,7 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
 
     const passwordHash = await bcrypt.hash(password, 12);
     const user = await fastify.prisma.user.create({
-      data: { email, passwordHash },
+      data: { email, passwordHash, termsAcceptedAt: new Date() },
     });
 
     const token = fastify.jwt.sign({ userId: user.id, email: user.email });

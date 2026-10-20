@@ -15,8 +15,9 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string; confirm?: string; form?: string }>({});
+  const [errors, setErrors] = useState<{ email?: string; password?: string; confirm?: string; agreed?: string; form?: string }>({});
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,11 +26,12 @@ export default function RegisterPage() {
     if (!email) errs.email = 'Email is required';
     if (!password || password.length < 8) errs.password = 'Password must be at least 8 characters';
     if (password !== confirm) errs.confirm = 'Passwords do not match';
+    if (!agreed) errs.agreed = 'Please agree to the terms to continue';
     if (Object.keys(errs).length) { setErrors(errs); return; }
 
     setLoading(true);
     try {
-      const res = await authApi.register(email, password);
+      const res = await authApi.register(email, password, agreed);
       login(res.data.token, res.data.user);
       toast('Account created! Welcome to Botsmith 🎉', 'success');
       navigate('/bots/new', { replace: true });
@@ -88,6 +90,27 @@ export default function RegisterPage() {
               error={errors.confirm}
               autoComplete="new-password"
             />
+            <div>
+              <label className="flex items-start gap-2.5 text-sm text-gray-600 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={agreed}
+                  onChange={(e) => setAgreed(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 shrink-0 accent-hob-indigo"
+                />
+                <span>
+                  I agree to the{' '}
+                  <Link to="/terms" target="_blank" className="text-hob-indigo font-semibold hover:underline">
+                    Terms of service
+                  </Link>{' '}
+                  and{' '}
+                  <Link to="/privacy" target="_blank" className="text-hob-indigo font-semibold hover:underline">
+                    Privacy policy
+                  </Link>
+                </span>
+              </label>
+              {errors.agreed && <p className="text-xs text-red-600 mt-1.5">{errors.agreed}</p>}
+            </div>
             <Button type="submit" loading={loading} className="w-full" size="lg">
               Create account
             </Button>
