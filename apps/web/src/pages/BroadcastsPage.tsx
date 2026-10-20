@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useConfirm } from '../context/ConfirmContext';
 import ImageField from '../components/ImageField';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -18,6 +19,7 @@ const errorMessage = (err: unknown, fallback: string) =>
 export default function BroadcastsPage() {
   const { id: botId } = useParams<{ id: string }>();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const { t, locale } = useT();
   const qc = useQueryClient();
 
@@ -76,7 +78,7 @@ export default function BroadcastsPage() {
 
   const send = async () => {
     const later = when === 'later';
-    if (!later && !confirmSend(audience, t)) return;
+    if (!later && !(await confirm({ message: sendWarning(audience, t), confirmLabel: t('Send now') }))) return;
     try {
       const { data: created } = await broadcastsApi.create(botId!, {
         text,
@@ -281,12 +283,10 @@ export default function BroadcastsPage() {
   );
 }
 
-function confirmSend(count: number, t: TFn) {
-  return window.confirm(
-    count === 1
-      ? t("Send this message to 1 person? This can't be undone.")
-      : t("Send this message to {count} people? This can't be undone.", { count }),
-  );
+function sendWarning(count: number, t: TFn) {
+  return count === 1
+    ? t("Send this message to 1 person? This can't be undone.")
+    : t("Send this message to {count} people? This can't be undone.", { count });
 }
 
 function statusText(b: Broadcast, t: TFn): string {

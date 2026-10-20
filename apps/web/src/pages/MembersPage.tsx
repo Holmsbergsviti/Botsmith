@@ -1,4 +1,5 @@
 import React from 'react';
+import { useConfirm } from '../context/ConfirmContext';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, Crown } from 'lucide-react';
@@ -16,6 +17,7 @@ const errorMessage = (err: unknown, fallback: string) =>
 export default function MembersPage() {
   const { id: botId } = useParams<{ id: string }>();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const { t, locale } = useT();
   const qc = useQueryClient();
   const { data: bot } = useQuery({ queryKey: ['bot', botId], queryFn: () => botsApi.get(botId!).then((r) => r.data.bot), enabled: !!botId });
@@ -26,7 +28,12 @@ export default function MembersPage() {
   });
 
   const cancel = async (id: string, name: string) => {
-    if (!window.confirm(t("Stop {name}'s subscription? They keep access until the month they paid for ends.", { name }))) return;
+    const ok = await confirm({
+      message: t("Stop {name}'s subscription? They keep access until the month they paid for ends.", { name }),
+      confirmLabel: t('Stop subscription'),
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await membershipsApi.cancel(botId!, id);
       toast(t('Subscription canceled'), 'success');
