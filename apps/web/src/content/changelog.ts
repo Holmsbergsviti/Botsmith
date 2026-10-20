@@ -17,7 +17,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       'After you say what your bot is for, choose a chat bot or a Mini App, then a starting template',
       'The flow builder opens as a simple list: each command and what the bot does after it. The old map is one tap away',
-      'Add, remove and reorder steps without drawing arrows, and your older text commands move into the same list',
+      'Add and remove steps without drawing arrows, and your older text commands move into the same list',
     ],
   },
   {
