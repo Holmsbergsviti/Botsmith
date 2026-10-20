@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { activeLanguage, translateServerError } from '../i18n';
 import type { AppStats, Bill, Flow, GroupSettings, InlineItem, MiniApp, PlanId } from '@hob/flow';
 
 const api = axios.create({
@@ -18,6 +19,9 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
+    // Server messages are English; show them in the reader's language
+    const data = err.response?.data;
+    if (data && typeof data.error === 'string') data.error = translateServerError(activeLanguage(), data.error);
     if (err.response?.status === 401) {
       localStorage.removeItem('hob_token');
       window.location.href = '/login';

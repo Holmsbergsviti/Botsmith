@@ -14,6 +14,10 @@ export type Lang = (typeof LANGUAGES)[number]['id'];
 const DICTIONARIES: Record<Lang, Record<string, string> | null> = { en: null, ru: RU };
 const STORAGE_KEY = 'lang';
 
+// The language on screen, for code outside React (the API client translates server errors with it)
+let activeLang: Lang = 'en';
+export const activeLanguage = () => activeLang;
+
 type Vars = Record<string, string | number>;
 
 /** Russian picks one of three forms: 1 бот, 2 бота, 5 ботов (and 21 бот, 11 ботов) */
@@ -81,6 +85,7 @@ const I18nContext = createContext<I18n>({
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>(initialLang);
+  activeLang = lang;
 
   useEffect(() => {
     document.documentElement.lang = lang;
