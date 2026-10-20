@@ -1,6 +1,6 @@
 import React, { Suspense, lazy } from 'react';
 import { ConfirmProvider } from './context/ConfirmContext';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import ProtectedRoute from './components/layout/ProtectedRoute';
@@ -36,11 +36,22 @@ const AppBuilderPage = lazy(() => import('./pages/AppBuilderPage'));
 // The page Telegram opens as a bot's Mini App; public, no dashboard login
 const MiniAppPage = lazy(() => import('./pages/MiniAppPage'));
 
+/** Fades the new page in when the address changes, instead of snapping to it. */
+function Page({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
+  return (
+    <div key={pathname} className="animate-fade-in">
+      {children}
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <ToastProvider>
         <ConfirmProvider>
+        <Page>
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -219,6 +230,7 @@ export default function App() {
           <Route path="/tg" element={<TelegramEntryPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </Page>
         </ConfirmProvider>
       </ToastProvider>
     </AuthProvider>

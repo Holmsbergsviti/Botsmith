@@ -20,7 +20,7 @@ export default function LegalPage({ page }: { page: keyof typeof PAGES }) {
   return (
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-12">
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <h1 className="font-serif text-3xl sm:text-4xl font-bold text-hob-indigo mb-2">{title}</h1>
         <p className="text-sm text-gray-500 mb-8">
           {t('Last updated {date}', {

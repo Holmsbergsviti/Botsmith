@@ -198,7 +198,7 @@ export default function CommandFormPage() {
                     </button>
                   </div>
                   {row.buttons.map((btn, bi) => (
-                    <div key={bi} className="grid grid-cols-3 gap-2 items-end">
+                    <div key={bi} className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
                       <Input
                         label={bi === 0 ? t('Button text') : undefined}
                         value={btn.text}

@@ -6,9 +6,33 @@
   html {
     font-family: 'Inter', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
+    /* Keeps the page from jumping sideways when a scrollbar appears or goes */
+    scrollbar-gutter: stable;
+  }
+
+  /* Headings split evenly and paragraphs avoid a lone last word, so short texts don't end up in ragged strips */
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p, li {
+    text-wrap: pretty;
+  }
+
+  button:not(:disabled), [role='button'] {
+    cursor: pointer;
   }
 
   h1, h2, h3 {
     font-family: 'Fraunces', 'Lora', Georgia, serif;
+  }
+}
+
+/* People who ask their system for less motion get none */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

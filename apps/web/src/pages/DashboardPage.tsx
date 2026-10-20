@@ -91,7 +91,7 @@ interface BotCardProps {
 function BotCard({ bot, onToggle }: BotCardProps) {
   const { t } = useT();
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 flex flex-col gap-4 hover:shadow-md transition-shadow">
+    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 flex flex-col gap-4 hover:shadow-md transition-shadow animate-fade-up">
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-3">
           <div className="bg-hob-indigo/10 text-hob-indigo p-2.5 rounded-xl">

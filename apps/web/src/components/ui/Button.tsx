@@ -19,7 +19,7 @@ export default function Button({
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-2 font-semibold rounded-xl whitespace-nowrap transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed',
+        'relative inline-flex items-center justify-center gap-2 font-semibold rounded-xl whitespace-nowrap transition-all duration-150 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hob-indigo disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100',
         variant === 'primary' && 'bg-hob-indigo text-white hover:bg-indigo-900',
         variant === 'secondary' && 'bg-hob-gold text-hob-charcoal hover:bg-yellow-400',
         variant === 'ghost' && 'bg-transparent text-hob-indigo border border-hob-indigo hover:bg-hob-indigo hover:text-white',
@@ -32,10 +32,13 @@ export default function Button({
       disabled={disabled || loading}
       {...props}
     >
+      {/* The label stays (invisible) while loading, so the button keeps its width */}
       {loading && (
-        <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+        <span className="absolute inset-0 flex items-center justify-center">
+          <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+        </span>
       )}
-      {children}
+      <span className={cn('inline-flex items-center justify-center gap-2 transition-opacity', loading && 'opacity-0')}>{children}</span>
     </button>
   );
 }
