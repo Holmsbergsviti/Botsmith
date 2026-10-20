@@ -522,3 +522,14 @@ model BotMember {
   @@unique([botId, userId])
   @@index([userId])
 }
+
+// Failed sign-ins, sign-ups and password checks, to slow down guessing (see lib/throttle.ts).
+// Kept in the database so the limits hold across serverless instances.
+model AuthAttempt {
+  id        String   @id @default(cuid())
+  // "login:email:<address>", "login:ip:<ip>", "register:ip:<ip>", "password:user:<id>"
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+}

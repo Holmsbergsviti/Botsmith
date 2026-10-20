@@ -59,6 +59,8 @@ export async function buildServer() {
 
   await fastify.register(jwt, {
     secret,
+    // Sign-ins last 30 days, so a leaked token doesn't work forever
+    sign: { expiresIn: '30d' },
   });
 
   await fastify.register(multipart, {

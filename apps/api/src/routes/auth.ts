@@ -8,14 +8,15 @@ import { z } from 'zod';
 import { estimateBill } from '@hob/flow';
 import { botLimit, monthlyPeople, planInfo, starsEarned } from '../lib/plans.js';
 import { aiAnswersThisMonth } from '../lib/ai.js';
+import { LIMITS, blockedFor, clearAttempts, clientIp, recordAttempt, tooMany } from '../lib/throttle.js';
 
 const registerSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().toLowerCase().email(),
   password: z.string().min(8, 'Password must be at least 8 characters'),
 });
 
 const loginSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().email(),
   password: z.string().min(1),
 });
 
@@ -32,6 +33,9 @@ const deleteSchema = z.object({ password: z.string().optional(), confirm: z.stri
 
 const telegramSchema = z.object({ initData: z.string().min(1) });
 
+// Compared against when an email has no account, so the response takes as long as a real check
+const DUMMY_HASH = bcrypt.hashSync(Math.random().toString(36), 12);
+
 const authRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post('/register', async (request, reply) => {
     const result = registerSchema.safeParse(request.body);
@@ -40,7 +44,13 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
     }
     const { email, password } = result.data;
 
-    const existing = await fastify.prisma.user.findUnique({ where: { email } });
+    // A handful of sign-ups per address per hour stops scripted mass registration
+    const limits = [LIMITS.registerIp(clientIp(request))];
+    const wait = await blockedFor(fastify, limits);
+    if (wait) return reply.status(429).send({ error: tooMany(wait) });
+    await recordAttempt(fastify, limits);
+
+    const existing = await fastify.prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
     if (existing) {
       return reply.status(409).send({ error: 'Email already registered' });
     }
@@ -61,15 +71,19 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
     }
     const { email, password } = result.data;
 
-    const user = await fastify.prisma.user.findUnique({ where: { email } });
-    if (!user?.passwordHash) {
-      return reply.status(401).send({ error: 'Invalid email or password' });
-    }
+    // Limit wrong passwords per email (guessing one account) and per address (trying many)
+    const limits = [LIMITS.loginEmail(email), LIMITS.loginIp(clientIp(request))];
+    const wait = await blockedFor(fastify, limits);
+    if (wait) return reply.status(429).send({ error: tooMany(wait) });
 
-    const valid = await bcrypt.compare(password, user.passwordHash);
-    if (!valid) {
+    const user = await fastify.prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
+    // Compare against a dummy hash when there's no account, so timing doesn't reveal which emails exist
+    const valid = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
+    if (!user?.passwordHash || !valid) {
+      await recordAttempt(fastify, limits);
       return reply.status(401).send({ error: 'Invalid email or password' });
     }
+    await clearAttempts(fastify, [limits[0]!]);
 
     const token = fastify.jwt.sign({ userId: user.id, email: user.email });
     return reply.send({ token, user: { id: user.id, email: user.email, createdAt: user.createdAt } });
@@ -142,7 +156,11 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
     }
     const user = await fastify.prisma.user.findUnique({ where: { id: request.user.userId } });
     if (!user) return reply.status(404).send({ error: 'User not found' });
+    const limits = [LIMITS.password(user.id)];
+    const wait = await blockedFor(fastify, limits);
+    if (wait) return reply.status(429).send({ error: tooMany(wait) });
     if (user.passwordHash && !(await bcrypt.compare(result.data.currentPassword ?? '', user.passwordHash))) {
+      await recordAttempt(fastify, limits);
       return reply.status(400).send({ error: 'Your current password is not right' });
     }
     const email = result.data.email?.toLowerCase();
@@ -169,7 +187,11 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
     const user = await fastify.prisma.user.findUnique({ where: { id: request.user.userId }, include: { bots: true } });
     if (!user) return reply.status(404).send({ error: 'User not found' });
     if (user.passwordHash) {
+      const limits = [LIMITS.password(user.id)];
+      const wait = await blockedFor(fastify, limits);
+      if (wait) return reply.status(429).send({ error: tooMany(wait) });
       if (!(await bcrypt.compare(result.data.password ?? '', user.passwordHash))) {
+        await recordAttempt(fastify, limits);
         return reply.status(400).send({ error: 'Your password is not right' });
       }
     } else if (result.data.confirm !== 'DELETE') {
