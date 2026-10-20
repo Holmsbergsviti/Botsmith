@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'Stronger security',
+    tag: 'Improved',
+    items: [
+      'Changing your password now signs out every other device, and a new "Sign out everywhere" button on the Account page does it on demand',
+      'New passwords can no longer be a very common one, your email, or longer than 72 characters',
+      'Bot tokens are stored with stronger, tamper-proof encryption',
+      'Only Botsmith itself can call its API from a browser, and links in a Webhook block are checked more carefully',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Up to date: the new way to start',
     tag: 'Improved',
     items: [

@@ -1,5 +1,10 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Stronger security': 'Более надёжная защита',
+  'Changing your password now signs out every other device, and a new "Sign out everywhere" button on the Account page does it on demand': 'Смена пароля теперь выводит из аккаунта все остальные устройства, а новая кнопка «Выйти везде» на странице аккаунта делает это по требованию',
+  'New passwords can no longer be a very common one, your email, or longer than 72 characters': 'Новый пароль теперь не может быть слишком распространённым, совпадать с email или быть длиннее 72 символов',
+  'Bot tokens are stored with stronger, tamper-proof encryption': 'Токены ботов хранятся с более надёжным шифрованием, защищённым от подмены',
+  'Only Botsmith itself can call its API from a browser, and links in a Webhook block are checked more carefully': 'Обращаться к API из браузера может только сам Botsmith, а ссылки в блоке Webhook проверяются тщательнее',
   'Up to date: the new way to start': 'Всё актуально: новый способ начать',
   'The home page and the Botsmith bot in Telegram now describe the new start: say what your bot is for, build and test it, publish when ready': 'Главная страница и бот Botsmith в Telegram теперь описывают новый старт: скажите, для чего бот, соберите и проверьте его, опубликуйте, когда будете готовы',
   'In Telegram, /mybots shows drafts with a Publish button': 'В Telegram команда /mybots показывает черновики с кнопкой «Опубликовать»',
