@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
+import { isBucketName, storageOrigin, storageUrl } from '../lib/storage.js';
 import { LIMITS, blockedFor, recordAttempt, tooMany } from '../lib/throttle.js';
 
 // Photos go straight from the browser to Supabase Storage, so they never pass through the
@@ -17,10 +18,10 @@ const body = z.object({
 
 const uploadRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post('/sign', { preHandler: [fastify.authenticate] }, async (request, reply) => {
-    const base = process.env.SUPABASE_URL?.replace(/\/$/, '');
+    const base = storageOrigin(process.env.SUPABASE_URL);
     const key = process.env.SUPABASE_SERVICE_KEY;
     const bucket = process.env.SUPABASE_BUCKET ?? 'images';
-    if (!base || !key) return reply.status(503).send({ error: 'Photo uploads are not set up yet. Paste an image link instead.' });
+    if (!base || !key || !isBucketName(bucket)) return reply.status(503).send({ error: 'Photo uploads are not set up yet. Paste an image link instead.' });
 
     const parsed = body.safeParse(request.body);
     if (!parsed.success) return reply.status(400).send({ error: parsed.error.issues[0]?.message ?? 'Invalid photo' });
@@ -32,7 +33,7 @@ const uploadRoutes: FastifyPluginAsync = async (fastify) => {
     await recordAttempt(fastify, limits);
 
     const path = `${request.user.userId}/${crypto.randomBytes(12).toString('hex')}.${EXTENSIONS[parsed.data.contentType]}`;
-    const res = await fetch(`${base}/storage/v1/object/upload/sign/${bucket}/${path}`, {
+    const res = await fetch(storageUrl(base, `object/upload/sign/${bucket}/${path}`), {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, apikey: key, 'Content-Type': 'application/json' },
       body: '{}',
@@ -42,9 +43,12 @@ const uploadRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.status(502).send({ error: 'Could not start the upload. Try again.' });
     }
     const { url } = (await res.json()) as { url: string };
+    // The upload link is built here from the answer's path, so it can only ever point at our storage
+    const uploadUrl = new URL(`/storage/v1${url}`, base);
+    if (uploadUrl.origin !== base) return reply.status(502).send({ error: 'Could not start the upload. Try again.' });
     return reply.send({
-      uploadUrl: `${base}/storage/v1${url}`,
-      publicUrl: `${base}/storage/v1/object/public/${bucket}/${path}`,
+      uploadUrl: uploadUrl.toString(),
+      publicUrl: storageUrl(base, `object/public/${bucket}/${path}`),
     });
   });
 };
