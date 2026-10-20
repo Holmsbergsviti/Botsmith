@@ -1,63 +1,90 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Mail, Send } from 'lucide-react';
 import { authApi } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
-import { loadTelegramSdk } from '../lib/telegramSdk';
+import { loadTelegramSdk, type TelegramWebApp } from '../lib/telegramSdk';
+import GoogleButton from '../components/GoogleButton';
+import Button from '../components/ui/Button';
+import Spinner from '../components/ui/Spinner';
 import { useT } from '../i18n';
 
-// The Botsmith bot opens this page as a Mini App: Telegram vouches for the
-// person, we sign them in (creating an account on first visit), then show the page
-// the bot asked for, e.g. /tg?next=/bots/123/flow.
+// The Botsmith bot opens this page as a Mini App, e.g. /tg?next=/bots/123/flow.
+// Someone already signed in goes straight on. Everyone else chooses how to sign in:
+// their Telegram account (Telegram vouches for them, an account is made on first visit),
+// Google, or email.
 
 const safeNext = (next: string | null) => (next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard');
 
 export default function TelegramEntryPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { login } = useAuth();
-  const [error, setError] = useState<string | null>(null);
+  const { user, isLoading, login } = useAuth();
   const { t } = useT();
+  const next = safeNext(params.get('next'));
+  const [tg, setTg] = useState<TelegramWebApp | null | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      const tg = await loadTelegramSdk();
-      if (tg) {
-        tg.ready();
-        tg.expand();
+    void loadTelegramSdk().then((sdk) => {
+      if (sdk) {
+        sdk.ready();
+        sdk.expand();
       }
-      if (!tg?.initData) {
-        if (!cancelled) setError(t('Open this page from the Botsmith bot in Telegram.'));
-        return;
-      }
-      try {
-        const { data } = await authApi.telegram(tg.initData);
-        if (cancelled) return;
-        login(data.token, data.user);
-        navigate(safeNext(params.get('next')), { replace: true });
-      } catch (err) {
-        const message = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
-        if (!cancelled) setError(message ?? t('Could not sign you in. Close the app and open it again.'));
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [login, navigate, params]);
+      setTg(sdk);
+    });
+  }, []);
+
+  if (user) return <Navigate to={next} replace />;
+  if (isLoading || tg === undefined) {
+    return (
+      <div className="min-h-screen bg-hob-cream flex items-center justify-center">
+        <Spinner className="w-8 h-8" />
+      </div>
+    );
+  }
+
+  const withTelegram = async () => {
+    if (!tg?.initData) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const { data } = await authApi.telegram(tg.initData);
+      login(data.token, data.user);
+      navigate(next, { replace: true });
+    } catch (err) {
+      const message = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      setError(message ?? t('Could not sign you in. Close the app and open it again.'));
+      setBusy(false);
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-hob-cream flex flex-col items-center justify-center gap-4 p-6 text-center">
-      <img src="/favicon.svg" alt="" className="w-14 h-14" />
-      {error ? (
-        <>
-          <p className="text-gray-600 max-w-sm">{error}</p>
-          <Link to="/login" className="text-sm text-hob-indigo underline">
-            {t('Sign in with email instead')}
+    <div className="min-h-screen bg-hob-cream flex flex-col items-center justify-center px-4 py-10">
+      <div className="w-full max-w-sm animate-fade-up">
+        <div className="text-center mb-8">
+          <img src="/favicon.svg" alt="" className="w-14 h-14 mx-auto mb-4" />
+          <h1 className="font-serif text-2xl font-bold text-hob-indigo">{t('Choose how to continue')}</h1>
+          <p className="text-gray-500 text-sm mt-2">{t('Use the account you prefer. You can change it later.')}</p>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
+          {tg?.initData && (
+            <Button className="w-full" size="lg" loading={busy} onClick={withTelegram}>
+              <Send className="w-4 h-4" /> {t('Continue with Telegram')}
+            </Button>
+          )}
+          <GoogleButton divider={false} onDone={() => navigate(next, { replace: true })} />
+          <Link to="/login" state={{ from: { pathname: next } }} className="block">
+            <Button variant="ghost" className="w-full" size="lg">
+              <Mail className="w-4 h-4" /> {t('Log in with email')}
+            </Button>
           </Link>
-        </>
-      ) : (
-        <p className="text-gray-500">{t('Signing you in…')}</p>
-      )}
+          {!tg?.initData && <p className="text-xs text-gray-500 text-center pt-1">{t('Open this page from the Botsmith bot in Telegram to use your Telegram account.')}</p>}
+          {error && <p className="text-sm text-red-600 text-center" role="alert">{error}</p>}
+        </div>
+      </div>
     </div>
   );
 }
