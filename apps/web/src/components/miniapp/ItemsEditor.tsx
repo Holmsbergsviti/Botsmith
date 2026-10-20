@@ -4,6 +4,7 @@ import Input from '../ui/Input';
 import Textarea from '../ui/Textarea';
 import Button from '../ui/Button';
 import SortableList from '../ui/SortableList';
+import { useT } from '../../i18n';
 
 /** One editable property of a list item. */
 export interface ItemField<T> {
@@ -36,6 +37,7 @@ export default function ItemsEditor<T extends object>({
   addLabel: string;
   max: number;
 }) {
+  const { t } = useT();
   const [ids, setIds] = React.useState<string[]>(() => items.map(() => Math.random().toString(36).slice(2)));
   if (ids.length < items.length) setIds((prev) => [...prev, ...items.slice(prev.length).map(() => Math.random().toString(36).slice(2))]);
   const keyed = items.map((item, i) => ({ id: ids[i] ?? String(i), item }));
@@ -61,7 +63,7 @@ export default function ItemsEditor<T extends object>({
               <button
                 type="button"
                 className="p-1.5 text-gray-400 hover:text-red-600 disabled:opacity-30"
-                title="Remove"
+                title={t('Remove')}
                 disabled={items.length <= 1}
                 onClick={() => {
                   setIds((prev) => prev.filter((_, j) => j !== i));

@@ -686,7 +686,7 @@ function MembershipFields({
   const chats = (data?.chats ?? []).filter((c) => c.isAdmin);
   return (
     <>
-      <Input label={t('Name')} maxLength={32} value={block.title} onChange={(e) => onChange({ ...block, title: e.target.value })} />
+      <Input label={t('Membership name')} maxLength={32} value={block.title} onChange={(e) => onChange({ ...block, title: e.target.value })} />
       <Textarea label={t('What members get')} rows={3} value={block.description} onChange={(e) => onChange({ ...block, description: e.target.value })} />
       <Input
         label={t('Stars per month')}

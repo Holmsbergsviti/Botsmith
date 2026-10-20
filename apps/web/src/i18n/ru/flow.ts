@@ -184,7 +184,7 @@ const ru: Record<string, string> = {
   'Price in Telegram Stars': 'Цена в Telegram Stars',
   'After payment, go to': 'После оплаты перейти к',
   'Nothing (stop here)': 'Никуда (остановиться)',
-  Name: 'Название',
+  'Membership name': 'Название подписки',
   'What members get': 'Что получают подписчики',
   'Stars per month': 'Stars в месяц',
   'Members-only channel or group': 'Закрытый канал или группа',

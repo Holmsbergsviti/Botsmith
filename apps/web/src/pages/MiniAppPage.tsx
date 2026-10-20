@@ -4,14 +4,16 @@ import type { AppStats, MiniApp } from '@hob/flow';
 import { publicAppApi } from '../lib/api';
 import AppRenderer, { type AppHandlers } from '../components/miniapp/AppRenderer';
 import { loadTelegramSdk as loadSdk, type TelegramWebApp } from '../lib/telegramSdk';
+import { useT } from '../i18n';
 
 // The page Telegram opens as the bot's Mini App: /app/:botId
 
-const errorText = (err: unknown) =>
-  (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Something went wrong. Try again.';
+const errorText = (err: unknown, fallback: string) =>
+  (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
 
 export default function MiniAppPage() {
   const { botId } = useParams<{ botId: string }>();
+  const { t } = useT();
   const [tg, setTg] = useState<TelegramWebApp | null>(null);
   const [data, setData] = useState<{ app: MiniApp; stats: AppStats } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -21,9 +23,9 @@ export default function MiniAppPage() {
       const res = await publicAppApi.get(botId!);
       setData({ app: res.data.app, stats: res.data.stats });
     } catch (err) {
-      setError(errorText(err));
+      setError(errorText(err, t('Something went wrong. Please try again.')));
     }
-  }, [botId]);
+  }, [botId, t]);
 
   useEffect(() => {
     void loadSdk().then((webApp) => {
@@ -46,7 +48,7 @@ export default function MiniAppPage() {
         await publicAppApi.submit(botId!, initData, blockId, values);
         void refresh();
       } catch (err) {
-        throw new Error(errorText(err));
+        throw new Error(errorText(err, t('Something went wrong. Please try again.')));
       }
     },
     onBuy: async (productId) => {
@@ -54,13 +56,13 @@ export default function MiniAppPage() {
         const { data: res } = await publicAppApi.invoice(botId!, initData, productId);
         tg!.openInvoice(res.link, (status) => {
           if (status === 'paid') {
-            tg!.showAlert('Payment received, thank you! 🎉');
+            tg!.showAlert(t('Payment received, thank you! 🎉'));
             // The payment is recorded when Telegram notifies the bot; give it a moment
             setTimeout(() => void refresh(), 1500);
           }
         });
       } catch (err) {
-        notice(errorText(err));
+        notice(errorText(err, t('Something went wrong. Please try again.')));
       }
     },
     onLink: (url) => {
@@ -77,7 +79,7 @@ export default function MiniAppPage() {
     return <div className="min-h-screen flex items-center justify-center p-6 text-center text-gray-500">{error}</div>;
   }
   if (!data) {
-    return <div className="min-h-screen flex items-center justify-center text-gray-400">Loading…</div>;
+    return <div className="min-h-screen flex items-center justify-center text-gray-400">{t('Loading…')}</div>;
   }
   return (
     <div className="min-h-screen" style={{ background: 'var(--tg-theme-bg-color, #ffffff)' }}>

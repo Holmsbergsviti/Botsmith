@@ -105,6 +105,8 @@ const ru: Record<string, string> = {
   'People in Telegram still see the last published version. Publish to update it.': 'В Telegram люди видят последнюю опубликованную версию. Опубликуйте, чтобы обновить её.',
   'Live since {date}': 'Опубликовано {date}',
   'What you see here is what people see in Telegram.': 'Здесь вы видите то же, что люди видят в Telegram.',
+  Name: 'Имя',
+  'Loading…': 'Загрузка…',
 };
 
 export default ru;

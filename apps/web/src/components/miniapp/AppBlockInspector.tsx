@@ -7,6 +7,7 @@ import Button from '../ui/Button';
 import SortableList from '../ui/SortableList';
 import { APP_BLOCKS } from './appBlocks';
 import ItemsEditor from './ItemsEditor';
+import { useT } from '../../i18n';
 
 interface Props {
   block: AppBlock;
@@ -26,15 +27,23 @@ const FIELD_TYPE_LABEL: Record<string, string> = {
   phone: 'Phone',
 };
 
+// Russian letters in Latin, so a field labelled "Телефон" is saved as "telefon"
+const CYRILLIC: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p',
+  р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
+};
+
 const slug = (label: string) =>
   label
     .toLowerCase()
+    .replace(/[а-яё]/g, (c) => CYRILLIC[c] ?? '')
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '')
     .replace(/^(\d)/, '_$1')
     .slice(0, 32) || 'field';
 
 export default function AppBlockInspector({ block, onChange, onDelete, onMove }: Props) {
+  const { t } = useT();
   const meta = APP_BLOCKS[block.type];
   const optionalUrl = (v: string) => v.trim() || undefined;
   // Form fields have no ids of their own (their name follows the label), so keep
@@ -56,17 +65,17 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove }:
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="font-serif text-lg font-bold text-hob-indigo">{meta.label}</h2>
-          <p className="text-xs text-gray-500">{meta.hint}</p>
+          <h2 className="font-serif text-lg font-bold text-hob-indigo">{t(meta.label)}</h2>
+          <p className="text-xs text-gray-500">{t(meta.hint)}</p>
         </div>
         <div className="flex gap-1">
-          <button className="p-1.5 text-gray-400 hover:text-hob-indigo" title="Move up" onClick={() => onMove(-1)}>
+          <button className="p-1.5 text-gray-400 hover:text-hob-indigo" title={t('Move up')} onClick={() => onMove(-1)}>
             <ArrowUp className="w-4 h-4" />
           </button>
-          <button className="p-1.5 text-gray-400 hover:text-hob-indigo" title="Move down" onClick={() => onMove(1)}>
+          <button className="p-1.5 text-gray-400 hover:text-hob-indigo" title={t('Move down')} onClick={() => onMove(1)}>
             <ArrowDown className="w-4 h-4" />
           </button>
-          <Button variant="ghost" size="sm" onClick={onDelete} title="Delete block">
+          <Button variant="ghost" size="sm" onClick={onDelete} title={t('Delete block')}>
             <Trash2 className="w-3.5 h-3.5" />
           </Button>
         </div>
@@ -74,10 +83,10 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove }:
 
       {block.type === 'header' && (
         <>
-          <Input label="Title" value={block.title} onChange={(e) => onChange({ ...block, title: e.target.value })} />
-          <Input label="Subtitle" value={block.subtitle ?? ''} onChange={(e) => onChange({ ...block, subtitle: e.target.value || undefined })} />
+          <Input label={t('Title')} value={block.title} onChange={(e) => onChange({ ...block, title: e.target.value })} />
+          <Input label={t('Subtitle')} value={block.subtitle ?? ''} onChange={(e) => onChange({ ...block, subtitle: e.target.value || undefined })} />
           <Input
-            label="Round picture (optional)"
+            label={t('Round picture (optional)')}
             type="url"
             placeholder="https://…"
             value={block.imageUrl ?? ''}
@@ -87,33 +96,33 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove }:
       )}
 
       {block.type === 'text' && (
-        <Textarea label="Text" rows={6} value={block.text} onChange={(e) => onChange({ ...block, text: e.target.value })} />
+        <Textarea label={t('Text')} rows={6} value={block.text} onChange={(e) => onChange({ ...block, text: e.target.value })} />
       )}
 
       {block.type === 'image' && (
         <>
-          <Input label="Picture link" type="url" value={block.url} onChange={(e) => onChange({ ...block, url: e.target.value })} />
-          <Input label="Caption (optional)" value={block.caption ?? ''} onChange={(e) => onChange({ ...block, caption: e.target.value || undefined })} />
+          <Input label={t('Picture link')} type="url" value={block.url} onChange={(e) => onChange({ ...block, url: e.target.value })} />
+          <Input label={t('Caption (optional)')} value={block.caption ?? ''} onChange={(e) => onChange({ ...block, caption: e.target.value || undefined })} />
         </>
       )}
 
       {block.type === 'button' && (
         <>
-          <Input label="Label" value={block.label} onChange={(e) => onChange({ ...block, label: e.target.value })} />
+          <Input label={t('Label')} value={block.label} onChange={(e) => onChange({ ...block, label: e.target.value })} />
           <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
-            When pressed
+            {t('When pressed')}
             <select className={selectClass} value={block.action} onChange={(e) => onChange({ ...block, action: e.target.value as 'link' | 'close' })}>
-              <option value="link">Open a link</option>
-              <option value="close">Close the app (back to the chat)</option>
+              <option value="link">{t('Open a link')}</option>
+              <option value="close">{t('Close the app (back to the chat)')}</option>
             </select>
           </label>
           {block.action === 'link' && (
             <Input
-              label="Link"
+              label={t('Link')}
               type="url"
               placeholder="https://… or https://t.me/…"
               value={block.url ?? ''}
-              hint="t.me links open inside Telegram"
+              hint={t('t.me links open inside Telegram')}
               onChange={(e) => onChange({ ...block, url: optionalUrl(e.target.value) })}
             />
           )}
@@ -122,27 +131,27 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove }:
 
       {block.type === 'product' && (
         <>
-          <Input label="Name" value={block.title} onChange={(e) => onChange({ ...block, title: e.target.value })} />
+          <Input label={t('Name')} value={block.title} onChange={(e) => onChange({ ...block, title: e.target.value })} />
           <Textarea
-            label="Description"
+            label={t('Description')}
             rows={3}
             value={block.description ?? ''}
             onChange={(e) => onChange({ ...block, description: e.target.value || undefined })}
           />
           <Input
-            label="Picture (optional)"
+            label={t('Picture (optional)')}
             type="url"
             value={block.imageUrl ?? ''}
             onChange={(e) => onChange({ ...block, imageUrl: optionalUrl(e.target.value) })}
           />
           <Input
-            label="Price in Telegram Stars"
+            label={t('Price in Telegram Stars')}
             type="number"
             min={1}
             value={block.price}
             onChange={(e) => onChange({ ...block, price: Math.max(1, Math.floor(Number(e.target.value) || 0)) })}
           />
-          <p className="text-xs text-gray-500">Payments show up under Submissions → Payments, and count toward Goal bars and the Leaderboard.</p>
+          <p className="text-xs text-gray-500">{t('Payments show up under Submissions → Payments, and count toward Goal bars and the Leaderboard.')}</p>
         </>
       )}
 
@@ -150,13 +159,13 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove }:
         <>
           {/* Field names are the keys answers are saved under, so keep them unique */}
           <Input
-            label="Save into list"
+            label={t('Save into list')}
             value={block.formName}
-            hint="Shown under Submissions"
+            hint={t('Shown under Submissions')}
             onChange={(e) => onChange({ ...block, formName: e.target.value })}
           />
           <div className="space-y-2">
-            <p className="text-sm font-medium text-hob-charcoal">Fields</p>
+            <p className="text-sm font-medium text-hob-charcoal">{t('Fields')}</p>
             <SortableList
               className="space-y-2"
               items={block.fields.map((field, i) => ({ field, id: fieldIds[i]! }))}
@@ -172,10 +181,10 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove }:
                   <div className="rounded-xl border border-gray-200 bg-white p-2 space-y-1.5">
                     <div className="flex gap-1 items-center">
                       {handle}
-                      <Input aria-label="Field label" value={field.label} onChange={(e) => set({ label: e.target.value, name: uniqueName(slug(e.target.value), i) })} />
+                      <Input aria-label={t('Field label')} value={field.label} onChange={(e) => set({ label: e.target.value, name: uniqueName(slug(e.target.value), i) })} />
                       <button
                         className="p-2 text-gray-400 hover:text-red-600 disabled:opacity-30"
-                        title="Remove field"
+                        title={t('Remove field')}
                         disabled={block.fields.length === 1}
                         onClick={() => {
                           setFieldIds((ids) => ids.filter((_, j) => j !== i));
@@ -187,13 +196,13 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove }:
                   </div>
                   <div className="flex gap-2 items-center">
                     <select className={selectClass} value={field.type} onChange={(e) => set({ type: e.target.value as typeof field.type })}>
-                      {appFieldTypes.map((t) => (
-                        <option key={t} value={t}>{FIELD_TYPE_LABEL[t]}</option>
+                      {appFieldTypes.map((type) => (
+                        <option key={type} value={type}>{t(FIELD_TYPE_LABEL[type]!)}</option>
                       ))}
                     </select>
                     <label className="flex items-center gap-1 text-xs text-gray-600 whitespace-nowrap">
                       <input type="checkbox" checked={!!field.required} onChange={(e) => set({ required: e.target.checked || undefined })} />
-                      Required
+                      {t('Required')}
                     </label>
                   </div>
                 </div>
@@ -204,15 +213,15 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove }:
               size="sm"
               variant="ghost"
               onClick={() =>
-                onChange({ ...block, fields: [...block.fields, { name: `field_${block.fields.length + 1}`, label: 'New field', type: 'text' }] })
+                onChange({ ...block, fields: [...block.fields, { name: `field_${block.fields.length + 1}`, label: t('New field'), type: 'text' }] })
               }
             >
-              <Plus className="w-3.5 h-3.5" /> Field
+              <Plus className="w-3.5 h-3.5" /> {t('Field')}
             </Button>
           </div>
-          <Input label="Button text" value={block.submitLabel} onChange={(e) => onChange({ ...block, submitLabel: e.target.value })} />
+          <Input label={t('Button text')} value={block.submitLabel} onChange={(e) => onChange({ ...block, submitLabel: e.target.value })} />
           <Input
-            label="Message after sending"
+            label={t('Message after sending')}
             value={block.successText ?? ''}
             onChange={(e) => onChange({ ...block, successText: e.target.value || undefined })}
           />
@@ -221,28 +230,28 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove }:
 
       {block.type === 'progress' && (
         <>
-          <Input label="Label" value={block.label} onChange={(e) => onChange({ ...block, label: e.target.value })} />
+          <Input label={t('Label')} value={block.label} onChange={(e) => onChange({ ...block, label: e.target.value })} />
           <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
-            Count
+            {t('Count')}
             <select
               className={selectClass}
               value={block.source}
               onChange={(e) => onChange({ ...block, source: e.target.value as 'stars' | 'submissions' })}
             >
-              <option value="stars">Stars paid in this app</option>
-              <option value="submissions">Form submissions</option>
+              <option value="stars">{t('Stars paid in this app')}</option>
+              <option value="submissions">{t('Form submissions')}</option>
             </select>
           </label>
           {block.source === 'submissions' && (
             <Input
-              label="Only this list (optional)"
+              label={t('Only this list (optional)')}
               value={block.formName ?? ''}
-              hint="Leave empty to count every submission"
+              hint={t('Leave empty to count every submission')}
               onChange={(e) => onChange({ ...block, formName: e.target.value || undefined })}
             />
           )}
           <Input
-            label="Goal"
+            label={t('Goal')}
             type="number"
             min={1}
             value={block.goal}
@@ -253,66 +262,66 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove }:
 
       {block.type === 'leaderboard' && (
         <>
-          <Input label="Title" value={block.title} onChange={(e) => onChange({ ...block, title: e.target.value })} />
+          <Input label={t('Title')} value={block.title} onChange={(e) => onChange({ ...block, title: e.target.value })} />
           <Input
-            label="How many people to show"
+            label={t('How many people to show')}
             type="number"
             min={3}
             max={50}
             value={block.limit}
             onChange={(e) => onChange({ ...block, limit: Math.min(50, Math.max(3, Math.floor(Number(e.target.value) || 3))) })}
           />
-          <p className="text-xs text-gray-500">Ranks people by Stars paid in this app. Shows first names only.</p>
+          <p className="text-xs text-gray-500">{t('Ranks people by Stars paid in this app. Shows first names only.')}</p>
         </>
       )}
 
-      {block.type === 'divider' && <p className="text-sm text-gray-500">A thin line to separate sections.</p>}
+      {block.type === 'divider' && <p className="text-sm text-gray-500">{t('A thin line to separate sections.')}</p>}
 
       {(block.type === 'faq' || block.type === 'list' || block.type === 'reviews' || block.type === 'rows') && (
-        <Input label="Title (optional)" value={block.title ?? ''} onChange={(e) => onChange({ ...block, title: e.target.value || undefined })} />
+        <Input label={t('Title (optional)')} value={block.title ?? ''} onChange={(e) => onChange({ ...block, title: e.target.value || undefined })} />
       )}
 
       {block.type === 'faq' && (
         <ItemsEditor
-          label="Questions"
+          label={t('Questions')}
           items={block.items}
           fields={[
-            { key: 'q', label: 'Question' },
-            { key: 'a', label: 'Answer', kind: 'longtext' },
+            { key: 'q', label: t('Question') },
+            { key: 'a', label: t('Answer'), kind: 'longtext' },
           ]}
           onChange={(items) => onChange({ ...block, items })}
-          newItem={() => ({ q: 'New question?', a: 'The answer.' })}
-          addLabel="Question"
+          newItem={() => ({ q: t('New question?'), a: t('The answer.') })}
+          addLabel={t('Question')}
           max={20}
         />
       )}
 
       {block.type === 'gallery' && (
         <ItemsEditor
-          label="Pictures"
+          label={t('Pictures')}
           items={block.images}
           fields={[
-            { key: 'url', label: 'Picture link', kind: 'url', placeholder: 'https://… .jpg or .png' },
-            { key: 'caption', label: 'Caption (optional)', optional: true },
+            { key: 'url', label: t('Picture link'), kind: 'url', placeholder: 'https://… .jpg or .png' },
+            { key: 'caption', label: t('Caption (optional)'), optional: true },
           ]}
           onChange={(images) => onChange({ ...block, images })}
           newItem={(): (typeof block.images)[number] => ({ url: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800' })}
-          addLabel="Picture"
+          addLabel={t('Picture')}
           max={12}
         />
       )}
 
       {block.type === 'countdown' && (
         <>
-          <Input label="Text above the clock" value={block.label} onChange={(e) => onChange({ ...block, label: e.target.value })} />
+          <Input label={t('Text above the clock')} value={block.label} onChange={(e) => onChange({ ...block, label: e.target.value })} />
           <Input
-            label="Counts down to"
+            label={t('Counts down to')}
             type="datetime-local"
             value={toLocalInput(new Date(block.until))}
             onChange={(e) => e.target.value && onChange({ ...block, until: new Date(e.target.value).toISOString() })}
           />
           <Input
-            label="Shown when the time is up (optional)"
+            label={t('Shown when the time is up (optional)')}
             value={block.doneText ?? ''}
             onChange={(e) => onChange({ ...block, doneText: e.target.value || undefined })}
           />
@@ -321,79 +330,79 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove }:
 
       {block.type === 'contact' && (
         <>
-          <Input label="Phone" type="tel" value={block.phone ?? ''} onChange={(e) => onChange({ ...block, phone: e.target.value || undefined })} />
-          <Input label="Email" type="email" value={block.email ?? ''} onChange={(e) => onChange({ ...block, email: e.target.value || undefined })} />
-          <Input label="Address" value={block.address ?? ''} onChange={(e) => onChange({ ...block, address: e.target.value || undefined })} />
+          <Input label={t('Phone')} type="tel" value={block.phone ?? ''} onChange={(e) => onChange({ ...block, phone: e.target.value || undefined })} />
+          <Input label={t('Email')} type="email" value={block.email ?? ''} onChange={(e) => onChange({ ...block, email: e.target.value || undefined })} />
+          <Input label={t('Address')} value={block.address ?? ''} onChange={(e) => onChange({ ...block, address: e.target.value || undefined })} />
           <Input
-            label="Map link (optional)"
+            label={t('Map link (optional)')}
             type="url"
             placeholder="https://maps.google.com/…"
-            hint="Without one, the address opens in Google Maps"
+            hint={t('Without one, the address opens in Google Maps')}
             value={block.mapUrl ?? ''}
             onChange={(e) => onChange({ ...block, mapUrl: optionalUrl(e.target.value) })}
           />
-          <Textarea label="Opening hours" rows={2} value={block.hours ?? ''} onChange={(e) => onChange({ ...block, hours: e.target.value || undefined })} />
-          <p className="text-xs text-gray-500">Leave out what you don't need. People tap a line to call, write or open the map.</p>
+          <Textarea label={t('Opening hours')} rows={2} value={block.hours ?? ''} onChange={(e) => onChange({ ...block, hours: e.target.value || undefined })} />
+          <p className="text-xs text-gray-500">{t("Leave out what you don't need. People tap a line to call, write or open the map.")}</p>
         </>
       )}
 
       {block.type === 'video' && (
         <>
           <Input
-            label="Video link"
+            label={t('Video link')}
             type="url"
             placeholder="https://www.youtube.com/watch?v=…"
-            hint="YouTube, Vimeo, or a direct .mp4 link"
+            hint={t('YouTube, Vimeo, or a direct .mp4 link')}
             value={block.url}
             onChange={(e) => onChange({ ...block, url: e.target.value })}
           />
-          <Input label="Caption (optional)" value={block.caption ?? ''} onChange={(e) => onChange({ ...block, caption: e.target.value || undefined })} />
+          <Input label={t('Caption (optional)')} value={block.caption ?? ''} onChange={(e) => onChange({ ...block, caption: e.target.value || undefined })} />
         </>
       )}
 
       {block.type === 'list' && (
         <ItemsEditor
-          label="Points"
+          label={t('Points')}
           items={block.items}
           fields={[
-            { key: 'emoji', label: 'Emoji', placeholder: 'Emoji, e.g. ⚡', optional: true },
-            { key: 'title', label: 'Title' },
-            { key: 'text', label: 'Details (optional)', optional: true },
+            { key: 'emoji', label: t('Emoji'), placeholder: t('Emoji, e.g. ⚡'), optional: true },
+            { key: 'title', label: t('Title') },
+            { key: 'text', label: t('Details (optional)'), optional: true },
           ]}
           onChange={(items) => onChange({ ...block, items })}
-          newItem={(): (typeof block.items)[number] => ({ emoji: '✅', title: 'Another point' })}
-          addLabel="Point"
+          newItem={(): (typeof block.items)[number] => ({ emoji: '✅', title: t('Another point') })}
+          addLabel={t('Point')}
           max={20}
         />
       )}
 
       {block.type === 'reviews' && (
         <ItemsEditor
-          label="Reviews"
+          label={t('Reviews')}
           items={block.items}
           fields={[
-            { key: 'name', label: 'Name' },
-            { key: 'text', label: 'What they said', kind: 'longtext' },
-            { key: 'rating', label: 'Rating', kind: 'rating' },
+            { key: 'name', label: t('Name') },
+            { key: 'text', label: t('What they said'), kind: 'longtext' },
+            { key: 'rating', label: t('Rating'), kind: 'rating' },
           ]}
           onChange={(items) => onChange({ ...block, items })}
-          newItem={() => ({ name: 'Customer', text: 'Great service!', rating: 5 })}
-          addLabel="Review"
+          newItem={() => ({ name: t('Customer'), text: t('Great service!'), rating: 5 })}
+          addLabel={t('Review')}
           max={12}
         />
       )}
 
       {block.type === 'rows' && (
         <ItemsEditor
-          label="Rows"
+          label={t('Rows')}
           items={block.rows}
           fields={[
-            { key: 'label', label: 'Left, e.g. Haircut or Monday' },
-            { key: 'value', label: 'Right, e.g. 25 € or 9:00–18:00' },
+            { key: 'label', label: t('Left, e.g. Haircut or Monday') },
+            { key: 'value', label: t('Right, e.g. 25 € or 9:00–18:00') },
           ]}
           onChange={(rows) => onChange({ ...block, rows })}
-          newItem={() => ({ label: 'Item', value: '10 €' })}
-          addLabel="Row"
+          newItem={() => ({ label: t('Item'), value: '10 €' })}
+          addLabel={t('Row')}
           max={30}
         />
       )}
