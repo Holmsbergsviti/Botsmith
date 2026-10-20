@@ -56,7 +56,7 @@ export default function WelcomePage() {
   return (
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
-      <main className="max-w-3xl mx-auto px-4 py-10 sm:py-14">
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-14">
         {goal && (
           <button onClick={back} disabled={busy !== null} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-hob-indigo mb-4">
             <ChevronLeft className="w-4 h-4" /> {t('Back')}
@@ -64,7 +64,7 @@ export default function WelcomePage() {
         )}
 
         {!goal && (
-          <>
+          <div key="goal" className="animate-fade-up">
             <h1 className="font-serif text-3xl font-bold text-hob-indigo text-center mb-2">{t("What's your bot for?")}</h1>
             <p className="text-gray-500 text-center mb-8">{t('Pick one and we will set up a draft you can try right away. No Telegram needed yet.')}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -93,11 +93,11 @@ export default function WelcomePage() {
                 {t('Add it now')}
               </Link>
             </p>
-          </>
+          </div>
         )}
 
         {goal && !kind && (
-          <>
+          <div key="kind" className="animate-fade-up">
             <h1 className="font-serif text-3xl font-bold text-hob-indigo text-center mb-2">{t('What do you want to build?')}</h1>
             <p className="text-gray-500 text-center mb-8">{t('You can add the other one later.')}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -117,11 +117,11 @@ export default function WelcomePage() {
                 <span className="block text-sm text-gray-500">{t('A page that opens inside Telegram, like a small website with products and forms.')}</span>
               </button>
             </div>
-          </>
+          </div>
         )}
 
         {goal && kind && (
-          <>
+          <div key="template" className="animate-fade-up">
             <h1 className="font-serif text-3xl font-bold text-hob-indigo text-center mb-2">{t('Pick a starting point')}</h1>
             <p className="text-gray-500 text-center mb-8">{t('You can change everything afterwards.')}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -151,7 +151,7 @@ export default function WelcomePage() {
                 </span>
               </button>
             </div>
-          </>
+          </div>
         )}
       </main>
     </div>

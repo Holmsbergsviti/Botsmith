@@ -39,7 +39,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <div
             key={t.id}
             className={cn(
-              'flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg text-white text-sm font-medium animate-in slide-in-from-right',
+              'flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg text-white text-sm font-medium animate-toast-in',
               t.type === 'success' && 'bg-green-600',
               t.type === 'error' && 'bg-red-600',
               t.type === 'info' && 'bg-hob-indigo',

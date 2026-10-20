@@ -435,8 +435,8 @@ export default function AppBuilderPage() {
       </div>
 
       {insertAt !== null && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40" onClick={() => setInsertAt(null)}>
-          <div className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl max-h-[80vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 animate-fade-in" onClick={() => setInsertAt(null)}>
+          <div className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl max-h-[80vh] overflow-y-auto animate-sheet-up sm:animate-scale-in" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-4 pt-4">
               <h2 className="font-serif text-lg font-bold text-hob-indigo">{t('Add a block')}</h2>
               <button onClick={() => setInsertAt(null)} className="text-sm text-gray-400 hover:text-gray-600">{t('Cancel')}</button>

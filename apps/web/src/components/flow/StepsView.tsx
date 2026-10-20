@@ -45,7 +45,7 @@ export default function StepsView({ blocks, selectedId, oldCommands, onSelect, o
         {groups.map(({ start, items }) => {
           const trigger = start.type === 'start' ? start.trigger : '';
           return (
-            <section key={start.id} className="rounded-2xl bg-white border border-gray-200 shadow-sm overflow-hidden">
+            <section key={start.id} className="rounded-2xl bg-white border border-gray-200 shadow-sm overflow-hidden animate-fade-up">
               <header
                 className={`flex items-center gap-3 px-4 py-3 bg-hob-indigo text-white cursor-pointer ${selectedId === start.id ? 'ring-2 ring-hob-gold ring-inset' : ''}`}
                 onClick={() => onSelect(start.id)}
@@ -129,7 +129,7 @@ function StepCard({ block, depth, selected, onSelect, onRemove }: { block: FlowN
   const meta = BLOCKS[block.type];
   const Icon = meta.icon;
   return (
-    <div style={{ paddingLeft: `${depth * 20}px` }}>
+    <div style={{ paddingLeft: `${depth * 20}px` }} className="animate-fade-up">
       <div
         role="button"
         tabIndex={0}
@@ -163,7 +163,7 @@ function StepCard({ block, depth, selected, onSelect, onRemove }: { block: FlowN
 function StepMenu({ onPick, onClose }: { onPick: (type: NodeType) => void; onClose: () => void }) {
   const { t } = useT();
   return (
-    <div className="rounded-xl border border-gray-200 bg-gray-50 p-2">
+    <div className="rounded-xl border border-gray-200 bg-gray-50 p-2 animate-scale-in">
       <div className="flex items-center justify-between px-1 pb-1">
         <p className="text-xs font-semibold text-gray-500">{t('What should the bot do?')}</p>
         <button onClick={onClose} className="text-xs text-gray-400 hover:text-gray-600">

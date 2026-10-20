@@ -48,8 +48,8 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     <ConfirmContext.Provider value={confirm}>
       {children}
       {options && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4" role="alertdialog" aria-modal="true" onClick={() => close(false)}>
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4 animate-fade-in" role="alertdialog" aria-modal="true" onClick={() => close(false)}>
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl animate-scale-in" onClick={(e) => e.stopPropagation()}>
             <div className={`mb-4 inline-flex rounded-xl p-3 ${options.danger ? 'bg-red-50 text-red-600' : 'bg-hob-indigo/10 text-hob-indigo'}`}>
               <Icon className="h-6 w-6" />
             </div>

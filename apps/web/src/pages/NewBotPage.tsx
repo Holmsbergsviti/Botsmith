@@ -105,7 +105,7 @@ export default function NewBotPage() {
   return (
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
-      <main className="max-w-2xl mx-auto px-6 py-12">
+      <main className="max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <div className="text-center mb-10">
           <h1 className="font-serif text-4xl font-bold text-hob-indigo">{t('Create a new bot')}</h1>
           <p className="text-gray-500 mt-2">{t('Get your bot up and running in 2 steps.')}</p>
