@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import ImageField from '../components/ImageField';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle, ChevronRight, ChevronLeft, Bot } from 'lucide-react';
 import { botsApi } from '../lib/api';
@@ -222,12 +223,10 @@ export default function NewBotPage() {
                 hint={t('Sent when a user starts a conversation with your bot.')}
                 rows={4}
               />
-              <Input
-                label={t('Avatar URL (optional)')}
-                type="url"
+              <ImageField
+                label={t('Bot picture (optional)')}
                 value={state.avatarUrl}
-                onChange={(e) => setState((s) => ({ ...s, avatarUrl: e.target.value }))}
-                placeholder="https://example.com/avatar.png"
+                onValue={(v) => setState((s) => ({ ...s, avatarUrl: v }))}
               />
               <div className="flex gap-3">
                 <Button variant="ghost" onClick={() => setStep(1)} className="flex-1">

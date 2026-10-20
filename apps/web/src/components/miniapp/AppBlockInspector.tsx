@@ -1,4 +1,5 @@
 import React from 'react';
+import ImageField from '../ImageField';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { appFieldTypes, type AppBlock } from '@hob/flow';
 import Input from '../ui/Input';
@@ -85,13 +86,7 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove }:
         <>
           <Input label={t('Title')} value={block.title} onChange={(e) => onChange({ ...block, title: e.target.value })} />
           <Input label={t('Subtitle')} value={block.subtitle ?? ''} onChange={(e) => onChange({ ...block, subtitle: e.target.value || undefined })} />
-          <Input
-            label={t('Round picture (optional)')}
-            type="url"
-            placeholder="https://…"
-            value={block.imageUrl ?? ''}
-            onChange={(e) => onChange({ ...block, imageUrl: optionalUrl(e.target.value) })}
-          />
+          <ImageField label={t('Round picture (optional)')} value={block.imageUrl ?? ''} onValue={(v) => onChange({ ...block, imageUrl: optionalUrl(v) })} />
         </>
       )}
 
@@ -138,12 +133,7 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove }:
             value={block.description ?? ''}
             onChange={(e) => onChange({ ...block, description: e.target.value || undefined })}
           />
-          <Input
-            label={t('Picture (optional)')}
-            type="url"
-            value={block.imageUrl ?? ''}
-            onChange={(e) => onChange({ ...block, imageUrl: optionalUrl(e.target.value) })}
-          />
+          <ImageField label={t('Picture (optional)')} value={block.imageUrl ?? ''} onValue={(v) => onChange({ ...block, imageUrl: optionalUrl(v) })} />
           <Input
             label={t('Price in Telegram Stars')}
             type="number"
