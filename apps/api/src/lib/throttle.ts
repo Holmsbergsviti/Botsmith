@@ -15,6 +15,7 @@ export const LIMITS = {
   loginEmail: (email: string): Limit => ({ key: `login:email:${email.toLowerCase()}`, max: 5, windowMs: 15 * MINUTE }),
   loginIp: (ip: string): Limit => ({ key: `login:ip:${ip}`, max: 20, windowMs: 15 * MINUTE }),
   registerIp: (ip: string): Limit => ({ key: `register:ip:${ip}`, max: 5, windowMs: 60 * MINUTE }),
+  uploadUser: (userId: string): Limit => ({ key: `upload:user:${userId}`, max: 60, windowMs: 60 * MINUTE }),
   waitlistIp: (ip: string): Limit => ({ key: `waitlist:ip:${ip}`, max: 10, windowMs: 60 * MINUTE }),
   password: (userId: string): Limit => ({ key: `password:user:${userId}`, max: 5, windowMs: 15 * MINUTE }),
 };

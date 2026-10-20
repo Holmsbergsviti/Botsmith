@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Check, CreditCard, ExternalLink, KeyRound, LogOut, Trash2, UserCircle } from 'lucide-react';
 import { authApi, billingApi, type BillingInfo, type Plan } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
+import { useConfirm } from '../context/ConfirmContext';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
 import Button from '../components/ui/Button';
@@ -166,6 +167,7 @@ export default function AccountPage() {
         </div>
 
         <ChangePassword hasPassword={!!user.hasPassword} hasEmail={!!user.email} />
+        <SignOutEverywhere />
         <DeleteAccount
           hasPassword={!!user.hasPassword}
           onDeleted={() => {
@@ -336,10 +338,49 @@ function Detail({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** Ends every sign-in of this account, for when a device is lost or a login may have leaked. */
+function SignOutEverywhere() {
+  const { toast } = useToast();
+  const confirm = useConfirm();
+  const { user, login } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const { t } = useT();
+  return (
+    <Card icon={<LogOut className="w-5 h-5" />} title={t('Signed-in devices')}>
+      <p className="text-sm text-gray-500 mb-4">{t('Lost a phone or used a shared computer? Sign out everywhere. You stay signed in here.')}</p>
+      <Button
+        variant="ghost"
+        loading={busy}
+        onClick={async () => {
+          const ok = await confirm({
+            message: t('Everyone signed in to this account, on any device, will have to log in again.'),
+            confirmLabel: t('Sign out everywhere'),
+            danger: true,
+          });
+          if (!ok) return;
+          setBusy(true);
+          try {
+            const { data } = await authApi.logoutEverywhere();
+            if (user) login(data.token, user);
+            toast(t('Signed out on all other devices'), 'success');
+          } catch {
+            toast(t('Something went wrong. Please try again.'), 'error');
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {t('Sign out everywhere')}
+      </Button>
+    </Card>
+  );
+}
+
 /** Change the password, or (for accounts made in Telegram) add an email and password for the website. */
 function ChangePassword({ hasPassword, hasEmail }: { hasPassword: boolean; hasEmail: boolean }) {
   const { toast } = useToast();
   const qc = useQueryClient();
+  const { user, login } = useAuth();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [email, setEmail] = useState('');
@@ -359,7 +400,9 @@ function ChangePassword({ hasPassword, hasEmail }: { hasPassword: boolean; hasEm
           e.preventDefault();
           setSaving(true);
           try {
-            await authApi.changePassword(current, next, needsEmail ? email : undefined);
+            const { data } = await authApi.changePassword(current, next, needsEmail ? email : undefined);
+            // Other devices were signed out; this one gets a fresh sign-in
+            if (user) login(data.token, user);
             toast(hasPassword ? t('Password changed') : t('Saved. You can now sign in on the website too.'), 'success');
             qc.invalidateQueries({ queryKey: ['me'] });
             setCurrent('');

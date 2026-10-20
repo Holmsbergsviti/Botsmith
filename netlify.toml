@@ -48,6 +48,15 @@
   status = 200
   force = true
 
+# Basic browser protections on every page. No frame-ancestors rule: Telegram shows the Mini App in a frame.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+
 # Single-page app routing
 [[redirects]]
   from = "/*"

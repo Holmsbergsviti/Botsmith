@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
+import { LIMITS, blockedFor, recordAttempt, tooMany } from '../lib/throttle.js';
 
 // Photos go straight from the browser to Supabase Storage, so they never pass through the
 // Netlify function (which can't take bodies over ~6 MB). We only hand out a one-time upload link.
@@ -23,6 +24,12 @@ const uploadRoutes: FastifyPluginAsync = async (fastify) => {
 
     const parsed = body.safeParse(request.body);
     if (!parsed.success) return reply.status(400).send({ error: parsed.error.issues[0]?.message ?? 'Invalid photo' });
+
+    // Each signed link is storage someone pays for, so a person gets 60 an hour
+    const limits = [LIMITS.uploadUser(request.user.userId)];
+    const wait = await blockedFor(fastify, limits);
+    if (wait) return reply.status(429).send({ error: tooMany(wait) });
+    await recordAttempt(fastify, limits);
 
     const path = `${request.user.userId}/${crypto.randomBytes(12).toString('hex')}.${EXTENSIONS[parsed.data.contentType]}`;
     const res = await fetch(`${base}/storage/v1/object/upload/sign/${bucket}/${path}`, {

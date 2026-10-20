@@ -28,6 +28,7 @@ import webhookRoutes from './routes/webhook.js';
 import uploadRoutes from './routes/uploads.js';
 import builderBotRoutes, { setupBuilderBot } from './routes/builderBot.js';
 import { backfillTelegramBotIds } from './lib/botService.js';
+import { isAllowedOrigin } from './lib/cors.js';
 
 // Anyone who knows the signing secret can log in as any user, so never fall
 // back to a guessable one outside local development.
@@ -47,12 +48,25 @@ export async function buildServer() {
     rewriteUrl: (req) => (req.url ?? '/').replace(/^\/\.netlify\/functions\/api(?=\/|$)/, '') || '/',
     logger: {
       level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
+      // Never write credentials into the logs
+      redact: ['req.headers.authorization', 'req.headers.cookie', 'req.headers["x-telegram-bot-api-secret-token"]'],
     },
   });
 
+  // Browsers must not guess content types or keep signed-in API answers; Referer would leak our URLs
+  fastify.addHook('onSend', async (request, reply) => {
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('Referrer-Policy', 'no-referrer');
+    if (request.url.startsWith('/api/') && !request.url.startsWith('/api/public/')) reply.header('Cache-Control', 'no-store');
+  });
+
+  const encryptionKey = process.env.ENCRYPTION_KEY ?? '';
+  if (encryptionKey.length < 32) fastify.log.warn('ENCRYPTION_KEY is shorter than 32 characters; use a long random value (openssl rand -hex 32)');
+
   // Plugins
   await fastify.register(cors, {
-    origin: true,
+    // Only our own site (and its previews) may call the API from a browser
+    origin: (origin, callback) => callback(null, isAllowedOrigin(origin)),
     credentials: true,
     // @fastify/cors 10+ only allows GET, HEAD and POST unless told otherwise
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],

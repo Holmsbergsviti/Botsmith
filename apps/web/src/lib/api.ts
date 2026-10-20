@@ -43,7 +43,8 @@ export const authApi = {
     api.post<{ token: string; user: User; isNew: boolean }>('/auth/google', { credential }),
   telegram: (initData: string) => api.post<{ token: string; user: User }>('/auth/telegram', { initData }),
   changePassword: (currentPassword: string, newPassword: string, email?: string) =>
-    api.post('/auth/password', { currentPassword: currentPassword || undefined, newPassword, email }),
+    api.post<{ ok: true; token: string }>('/auth/password', { currentPassword: currentPassword || undefined, newPassword, email }),
+  logoutEverywhere: () => api.post<{ ok: true; token: string }>('/auth/logout-all'),
   deleteAccount: (confirmation: { password?: string; confirm?: string }) => api.delete('/auth/account', { data: confirmation }),
 };
 
