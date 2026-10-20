@@ -50,8 +50,9 @@ const ru: Record<string, string> = {
 
   // Waitlist
   'Get notified about new features': 'Узнавайте о новых возможностях',
-  "Paid plans and new blocks are on the way. Leave your email and we'll tell you when they launch.":
-    'Скоро появятся платные тарифы и новые блоки. Оставьте email — мы сообщим, когда они выйдут.',
+  "New blocks and features are on the way. Leave your email and we'll tell you when they launch.":
+    'Скоро появятся новые блоки и возможности. Оставьте email, и мы сообщим, когда они выйдут.',
+  'One email when there is real news. No spam.': 'Одно письмо, когда есть настоящие новости. Без спама.',
   "You're on the list!": 'Вы в списке!',
   "We'll email you when there's news.": 'Мы напишем, когда будут новости.',
   'Notify me': 'Сообщить мне',
