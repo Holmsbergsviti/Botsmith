@@ -29,6 +29,11 @@ const ru: Record<string, string> = {
   'Could not sign you in. Close the app and open it again.': 'Не удалось войти. Закройте приложение и откройте его снова.',
   'Sign in with email instead': 'Войти по email',
   'Signing you in…': 'Выполняем вход…',
+
+  'By continuing with Google you agree to the {terms} and {privacy}.': 'Продолжая через Google, вы принимаете {terms} и {privacy}.',
+  'or with email': 'или по email',
+  'Google sign-in failed. Please try again.': 'Не удалось войти через Google. Попробуйте ещё раз.',
+  'Google sign-in is not set up yet': 'Вход через Google ещё не настроен',
 };
 
 export default ru;
