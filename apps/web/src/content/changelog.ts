@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'Lower prices on Grow',
+    tag: 'Improved',
+    items: [
+      'Grow now starts at $5 a month for 500 people, down from $9',
+      'Extra people cost less too: 5,000 people is now $27.50 a month instead of $54, and 25,000 is $87.50 instead of $194',
+      'Free stays as it is',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Build your bot as a list of steps',
     tag: 'New',
     items: [

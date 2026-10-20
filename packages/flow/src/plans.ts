@@ -59,14 +59,14 @@ export const PLANS: Record<PlanId, PlanInfo> = {
 };
 
 /** Grow's monthly base fee in US dollars, which includes PLANS.GROW.people people. */
-export const GROW_BASE_PRICE = 9;
+export const GROW_BASE_PRICE = 5;
 
 /** Price per 1,000 extra people, by audience size. Falls as the audience grows. */
 export const PRICE_BANDS: { upTo: number; per1000: number }[] = [
-  { upTo: 5_000, per1000: 10 },
-  { upTo: 25_000, per1000: 7 },
-  { upTo: 100_000, per1000: 4 },
-  { upTo: Number.POSITIVE_INFINITY, per1000: 2 },
+  { upTo: 5_000, per1000: 5 },
+  { upTo: 25_000, per1000: 3 },
+  { upTo: 100_000, per1000: 2 },
+  { upTo: Number.POSITIVE_INFINITY, per1000: 1 },
 ];
 
 /**

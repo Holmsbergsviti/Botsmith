@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Lower prices on Grow': 'Цены на Grow снижены',
+  'Grow now starts at $5 a month for 500 people, down from $9': 'Теперь Grow стоит от $5 в месяц за 500 человек вместо $9',
+  'Extra people cost less too: 5,000 people is now $27.50 a month instead of $54, and 25,000 is $87.50 instead of $194': 'Дополнительные люди тоже обходятся дешевле: 5 000 человек — теперь $27,50 в месяц вместо $54, а 25 000 — $87,50 вместо $194',
+  'Free stays as it is': 'Тариф Free остаётся прежним',
   'Build your bot as a list of steps': 'Собирайте бота списком шагов',
   'After you say what your bot is for, choose a chat bot or a Mini App, then a starting template': 'Скажите, для чего вам бот, выберите чат-бота или мини-приложение, а затем шаблон',
   'The flow builder opens as a simple list: each command and what the bot does after it. The old map is one tap away': 'Конструктор открывается простым списком: каждая команда и то, что бот делает дальше. Прежняя схема — в одно касание',
