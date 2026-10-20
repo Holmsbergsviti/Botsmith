@@ -65,7 +65,7 @@ export default function WelcomePage() {
 
         {!goal && (
           <div key="goal" className="animate-fade-up">
-            <h1 className="font-serif text-3xl font-bold text-hob-indigo text-center mb-2">{t("What's your bot for?")}</h1>
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-hob-indigo text-center mb-2">{t("What's your bot for?")}</h1>
             <p className="text-gray-500 text-center mb-8">{t('Pick one and we will set up a draft you can try right away. No Telegram needed yet.')}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {GOALS.map((g) => {
@@ -98,7 +98,7 @@ export default function WelcomePage() {
 
         {goal && !kind && (
           <div key="kind" className="animate-fade-up">
-            <h1 className="font-serif text-3xl font-bold text-hob-indigo text-center mb-2">{t('What do you want to build?')}</h1>
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-hob-indigo text-center mb-2">{t('What do you want to build?')}</h1>
             <p className="text-gray-500 text-center mb-8">{t('You can add the other one later.')}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button onClick={() => setKind('chat')} className="text-left bg-white rounded-2xl border-2 border-hob-indigo/30 p-5 hover:border-hob-indigo hover:shadow-md transition">
@@ -122,7 +122,7 @@ export default function WelcomePage() {
 
         {goal && kind && (
           <div key="template" className="animate-fade-up">
-            <h1 className="font-serif text-3xl font-bold text-hob-indigo text-center mb-2">{t('Pick a starting point')}</h1>
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-hob-indigo text-center mb-2">{t('Pick a starting point')}</h1>
             <p className="text-gray-500 text-center mb-8">{t('You can change everything afterwards.')}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {cards.map((tpl) => (

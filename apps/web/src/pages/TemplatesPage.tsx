@@ -70,7 +70,7 @@ export default function TemplatesPage() {
       <Navbar />
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <div className="mb-8">
-          <h1 className="font-serif text-4xl font-bold text-hob-indigo mb-3">{t('Templates')}</h1>
+          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-hob-indigo mb-3">{t('Templates')}</h1>
           <p className="text-gray-500 text-lg">
             {t('Start from a ready-made bot or Mini App, then change the texts, buttons and pictures to fit your business.')}
           </p>

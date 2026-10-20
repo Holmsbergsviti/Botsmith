@@ -22,7 +22,7 @@ export default function Navbar() {
     <header className="bg-hob-indigo text-white shadow-lg">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          <Link to="/" className="flex items-center gap-2 font-serif font-bold text-xl" title={t('Home')}>
+          <Link to="/" className="flex shrink-0 items-center gap-2 font-serif font-bold text-lg sm:text-xl" title={t('Home')}>
             <Bot className="w-7 h-7 text-hob-gold" />
             <span>Botsmith</span>
           </Link>
@@ -31,9 +31,10 @@ export default function Navbar() {
             <div className="flex md:hidden items-center gap-2">
               <Link
                 to="/welcome"
-                className="inline-flex h-9 items-center gap-1 rounded-full bg-hob-gold px-3 text-sm font-semibold text-hob-charcoal shadow-sm"
+                aria-label={t('New bot')}
+                className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-hob-gold px-2.5 min-[520px]:px-3 text-sm font-semibold text-hob-charcoal shadow-sm"
               >
-                <Plus className="w-4 h-4" /> {t('New bot')}
+                <Plus className="w-4 h-4" /> <span className="hidden min-[520px]:inline">{t('New bot')}</span>
               </Link>
               <LanguageSwitch dark />
               <button
@@ -56,7 +57,7 @@ export default function Navbar() {
               </Link>
               <Link
                 to="/welcome"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-hob-gold px-4 text-sm font-semibold text-hob-charcoal shadow-sm transition-all hover:-translate-y-px hover:bg-yellow-400 hover:shadow-md active:translate-y-0"
+                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-hob-gold px-4 text-sm font-semibold text-hob-charcoal shadow-sm transition-all hover:-translate-y-px hover:bg-yellow-400 hover:shadow-md active:translate-y-0"
               >
                 <Plus className="w-4 h-4" /> {t('New bot')}
               </Link>

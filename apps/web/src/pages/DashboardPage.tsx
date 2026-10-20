@@ -39,7 +39,7 @@ export default function DashboardPage() {
       <Navbar />
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <div className="flex items-center justify-between gap-4 mb-6 sm:mb-8">
-          <h1 className="font-serif text-3xl font-bold text-hob-indigo">{t('Your bots')}</h1>
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-hob-indigo">{t('Your bots')}</h1>
           <Link
             to="/welcome"
             className="inline-flex h-10 items-center gap-1.5 rounded-full bg-hob-indigo px-4 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-px hover:bg-indigo-900 hover:shadow-md active:translate-y-0"

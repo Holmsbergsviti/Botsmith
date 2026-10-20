@@ -58,7 +58,7 @@ export default function RegisterPage() {
             <Bot className="w-8 h-8 text-hob-gold" />
             Botsmith
           </Link>
-          <h1 className="font-serif text-3xl font-bold text-hob-indigo mt-4">{t('Create your account')}</h1>
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-hob-indigo mt-4">{t('Create your account')}</h1>
           <p className="text-gray-500 mt-2">{t('Start building for free — no credit card required')}</p>
         </div>
 
