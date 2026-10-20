@@ -63,8 +63,8 @@ export default function PricingPlans({
         <Slider
           id="stars-slider"
           icon={<Star className="w-4 h-4 text-hob-indigo" />}
-          label="Telegram Stars your bots earn each month"
-          value={`${formatPeople(stars)} ⭐`}
+          label="Sales in your bots each month"
+          value={stars ? `≈ ${formatUsd(Math.round(stars * STAR_USD))}` : 'None'}
           stop={starStop}
           max={STAR_STOPS.length - 1}
           onChange={setStarStop}
@@ -80,10 +80,17 @@ export default function PricingPlans({
           onChange={setAiStop}
           valueText={`${formatPeople(aiAnswers)} AI answers a month`}
         />
-        <p className="md:col-span-3 text-xs text-gray-500">
-          A person counts once a month, however many messages they send and however many of your bots they use. Stars are worth about{' '}
-          {(STAR_USD * 100).toFixed(1)}¢ each to you; they go straight to your bot, and our share is added to your monthly bill.
-        </p>
+        <div className="md:col-span-3 grid sm:grid-cols-2 gap-3 text-xs text-gray-500">
+          <p>
+            <strong className="text-hob-charcoal">People:</strong> each person who uses your bots counts once a month, however many messages
+            they send.
+          </p>
+          <p>
+            <strong className="text-hob-charcoal">Sales:</strong> customers pay in your bot with Telegram Stars ⭐, Telegram's in-app
+            currency. The money goes to your bot and you withdraw it in Telegram. If you sell, Botsmith takes a small share, charged to your
+            card once a month.
+          </p>
+        </div>
       </div>
 
       <div className="grid md:grid-cols-2 gap-4">
@@ -148,7 +155,7 @@ export default function PricingPlans({
                     ? `Up to ${formatPeople(plan.peopleLimit ?? 0)} people a month`
                     : `${formatUsd(GROW_BASE_PRICE)} a month includes ${formatPeople(plan.people)} people, then cheaper per person as you grow`,
                   plan.bots === null ? 'Unlimited bots' : `${plan.bots} bot`,
-                  `${Math.round(plan.salesFee * 100)}% of Stars your bots earn`,
+                  `${Math.round(plan.salesFee * 100)}% of your sales (only if you sell)`,
                   plan.ai
                     ? `AI answers: ${formatPeople(plan.aiIncluded)} a month included, then ${formatUsd(AI_PRICE_PER_1000)} per 1,000 (free with your own Anthropic key)`
                     : 'No AI answers',

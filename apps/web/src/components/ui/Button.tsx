@@ -19,7 +19,7 @@ export default function Button({
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-2 font-semibold rounded-xl transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed',
+        'inline-flex items-center justify-center gap-2 font-semibold rounded-xl whitespace-nowrap transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed',
         variant === 'primary' && 'bg-hob-indigo text-white hover:bg-indigo-900',
         variant === 'secondary' && 'bg-hob-gold text-hob-charcoal hover:bg-yellow-400',
         variant === 'ghost' && 'bg-transparent text-hob-indigo border border-hob-indigo hover:bg-hob-indigo hover:text-white',
