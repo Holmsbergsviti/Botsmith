@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { isPublicHttpsUrl, resolvesToPublicAddress } from './netSafety.js';
 import { Prisma } from '@hob/db';
 import { flowSchema, newSession, step, type Flow, type FlowEvent, type Session } from '@hob/flow';
 import { botApi, sendFlowMessage, sendInvoice } from './telegram.js';
@@ -256,7 +257,7 @@ export async function isChatMember(token: string, chat: string, userId: number |
 
 /** POSTs JSON to an owner-configured URL. Failures are logged and never break the conversation. */
 async function postWebhook(fastify: FastifyInstance, url: string, body: unknown): Promise<void> {
-  if (!isPublicHttpsUrl(url)) {
+  if (!isPublicHttpsUrl(url) || !(await resolvesToPublicAddress(new URL(url).hostname))) {
     fastify.log.warn({ url }, 'Webhook block URL refused: must be a public https address');
     return;
   }
@@ -274,19 +275,4 @@ async function postWebhook(fastify: FastifyInstance, url: string, body: unknown)
   }
 }
 
-/** Rejects non-https URLs and obvious private/loopback hosts so a flow can't probe internal services. */
-export function isPublicHttpsUrl(raw: string): boolean {
-  let url: URL;
-  try {
-    url = new URL(raw);
-  } catch {
-    return false;
-  }
-  if (url.protocol !== 'https:') return false;
-  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
-  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.internal') || host.endsWith('.local')) return false;
-  if (/^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) return false;
-  // IPv6 literals: loopback, unique-local and link-local
-  if (host.includes(':') && (host === '::1' || /^(fc|fd|fe80)/.test(host))) return false;
-  return true;
-}
+export { isPublicHttpsUrl };
