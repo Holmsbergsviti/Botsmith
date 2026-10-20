@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bot, LogOut, LayoutDashboard, BookTemplate, Plus, UserCircle, Sparkles, Menu, X } from 'lucide-react';
+import { ArrowRight, Bot, LogOut, LayoutDashboard, BookTemplate, Plus, UserCircle, Sparkles, Menu, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { LanguageSwitch, useT } from '../../i18n';
 
@@ -31,7 +31,7 @@ export default function Navbar() {
             <div className="flex md:hidden items-center gap-2">
               <Link
                 to="/welcome"
-                className="flex items-center gap-1 bg-hob-gold text-hob-charcoal text-sm font-semibold px-3 py-2 rounded-lg"
+                className="inline-flex h-9 items-center gap-1 rounded-full bg-hob-gold px-3 text-sm font-semibold text-hob-charcoal shadow-sm"
               >
                 <Plus className="w-4 h-4" /> {t('New bot')}
               </Link>
@@ -56,7 +56,7 @@ export default function Navbar() {
               </Link>
               <Link
                 to="/welcome"
-                className="flex items-center gap-1.5 bg-hob-gold text-hob-charcoal text-sm font-semibold px-3 py-1.5 rounded-lg hover:bg-yellow-400 transition-colors"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-hob-gold px-4 text-sm font-semibold text-hob-charcoal shadow-sm transition-all hover:-translate-y-px hover:bg-yellow-400 hover:shadow-md active:translate-y-0"
               >
                 <Plus className="w-4 h-4" /> {t('New bot')}
               </Link>
@@ -82,17 +82,18 @@ export default function Navbar() {
           ) : (
             <nav className="flex items-center gap-3">
               <LanguageSwitch dark />
-              <Link to="/#pricing" className="hidden sm:inline text-sm hover:text-hob-gold transition-colors">
+              <Link to="/#pricing" className="hidden sm:inline-flex h-9 items-center rounded-full px-3 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-colors">
                 {t('Pricing')}
               </Link>
-              <Link to="/login" className="text-sm hover:text-hob-gold transition-colors whitespace-nowrap">
+              <Link to="/login" className="inline-flex h-9 items-center rounded-full px-3 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-colors whitespace-nowrap">
                 {t('Log in')}
               </Link>
               <Link
                 to="/register"
-                className="bg-hob-gold text-hob-charcoal text-sm font-semibold px-4 py-2 rounded-lg whitespace-nowrap hover:bg-yellow-400 transition-colors"
+                className="group inline-flex h-9 items-center gap-1.5 rounded-full bg-hob-gold px-4 text-sm font-semibold text-hob-charcoal whitespace-nowrap shadow-sm transition-all hover:-translate-y-px hover:bg-yellow-400 hover:shadow-md active:translate-y-0"
               >
                 {t('Get started')}
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </nav>
           )}
