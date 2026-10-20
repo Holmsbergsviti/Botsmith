@@ -32,6 +32,8 @@ const passwordSchema = z.object({
 // Password-protected accounts confirm with their password; Telegram-only ones type DELETE
 const deleteSchema = z.object({ password: z.string().optional(), confirm: z.string().optional() });
 
+const googleSchema = z.object({ credential: z.string().min(1) });
+
 const telegramSchema = z.object({ initData: z.string().min(1) });
 
 // Compared against when an email has no account, so the response takes as long as a real check
@@ -148,6 +150,41 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
     const user = await upsertTelegramUser(fastify, tgUser);
     const token = fastify.jwt.sign({ userId: user.id, email: user.email });
     return reply.send({ token, user: { id: user.id, email: user.email, createdAt: user.createdAt } });
+  });
+
+  // "Continue with Google": the browser sends Google's signed ID token and we ask Google to confirm it
+  fastify.post('/google', async (request, reply) => {
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    const body = googleSchema.safeParse(request.body);
+    if (!clientId) return reply.status(503).send({ error: 'Google sign-in is not set up yet' });
+    if (!body.success) return reply.status(400).send({ error: 'Google sign-in failed. Please try again.' });
+
+    const limits = [LIMITS.registerIp(clientIp(request))];
+    const wait = await blockedFor(fastify, limits);
+    if (wait) return reply.status(429).send({ error: tooMany(wait) });
+    await recordAttempt(fastify, limits);
+
+    const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(body.data.credential)}`);
+    const info = res.ok ? ((await res.json()) as { aud?: string; sub?: string; email?: string; email_verified?: string | boolean }) : null;
+    if (!info || info.aud !== clientId || !info.sub || !info.email || String(info.email_verified) !== 'true') {
+      return reply.status(401).send({ error: 'Google sign-in failed. Please try again.' });
+    }
+    const email = info.email.toLowerCase();
+
+    let isNew = false;
+    let user = await fastify.prisma.user.findUnique({ where: { googleId: info.sub } });
+    if (!user) {
+      // Same verified email as an existing account: link it instead of making a second one
+      const sameEmail = await fastify.prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
+      if (sameEmail) {
+        user = await fastify.prisma.user.update({ where: { id: sameEmail.id }, data: { googleId: info.sub } });
+      } else {
+        user = await fastify.prisma.user.create({ data: { email, googleId: info.sub, termsAcceptedAt: new Date() } });
+        isNew = true;
+      }
+    }
+    const token = fastify.jwt.sign({ userId: user.id, email: user.email });
+    return reply.send({ token, isNew, user: { id: user.id, email: user.email, createdAt: user.createdAt } });
   });
 
   fastify.post('/password', { preHandler: [fastify.authenticate] }, async (request, reply) => {

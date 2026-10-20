@@ -30,7 +30,7 @@ const ru: Record<string, string> = {
   Customize: 'Настройка',
   'Choose template': 'Шаблон',
   'Create a new bot': 'Новый бот',
-  'Get your bot up and running in 3 steps.': 'Запустите бота за 3 шага.',
+  'Get your bot up and running in 2 steps.': 'Запустите бота за 2 шага.',
   'Connect your bot token': 'Подключите токен бота',
   '1. Open Telegram and search for {botfather}': '1. Откройте Telegram и найдите {botfather}',
   '2. Send {command} and follow the prompts.': '2. Отправьте {command} и следуйте подсказкам.',

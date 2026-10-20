@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import ImageField from '../components/ImageField';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, Plus, Radio, Send, Trash2 } from 'lucide-react';
@@ -151,7 +152,7 @@ export default function ChannelsPage() {
                 </select>
               </label>
               <Textarea id="post-text" label={t('Text')} rows={6} value={text} onChange={(e) => setText(e.target.value)} />
-              <Input id="post-image" label={t('Picture (optional)')} type="url" placeholder="https://…" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} />
+              <ImageField label={t('Picture (optional)')} value={imageUrl} onValue={setImageUrl} />
 
               <div className="space-y-2">
                 <p className="text-sm font-medium text-hob-charcoal">{t('Vote buttons')}</p>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import ImageField from '../components/ImageField';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, Megaphone, Plus, Send, Trash2 } from 'lucide-react';
@@ -130,13 +131,7 @@ export default function BroadcastsPage() {
               </select>
             </label>
             <Textarea label={t('Message')} rows={6} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('New menu this week! 🍕')} />
-            <Input
-              label={t('Picture (optional)')}
-              type="url"
-              placeholder="https://…"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-            />
+            <ImageField label={t('Picture (optional)')} value={imageUrl} onValue={setImageUrl} />
             <div className="space-y-2">
               <p className="text-sm font-medium text-hob-charcoal">{t('Link buttons (optional)')}</p>
               {buttons.map((b, i) => (

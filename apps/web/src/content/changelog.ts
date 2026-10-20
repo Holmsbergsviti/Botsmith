@@ -12,6 +12,35 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'Continue with Google',
+    tag: 'New',
+    items: [
+      'Sign up or log in with your Google account, no password to remember',
+      'If you already have a Botsmith account with the same email, Google sign-in opens that account',
+    ],
+  },
+  {
+    date: '2026-10-21',
+    title: 'Choose photos from your gallery',
+    tag: 'New',
+    items: [
+      'Pick a photo from your phone gallery or computer for your bot picture, messages, broadcasts, channel posts and Mini App blocks',
+      'Photos are shrunk before uploading; JPG, PNG and WebP up to 5 MB. Pasting an image link still works',
+    ],
+  },
+  {
+    date: '2026-10-21',
+    title: 'A simpler bot page',
+    tag: 'Improved',
+    items: [
+      'Tools are grouped into Build, Talk, Grow and Results, and a draft shows only what it can use',
+      'A Next step card shows the one thing to do now: test, publish, then share the link',
+      'Adding a bot with a key from @BotFather is now 2 steps; pick a template in the flow builder',
+      'Text commands moved under Advanced',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Build first, connect Telegram last',
     tag: 'New',
     items: [

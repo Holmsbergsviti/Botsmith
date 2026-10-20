@@ -1,5 +1,16 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Continue with Google': 'Войти через Google',
+  'Sign up or log in with your Google account, no password to remember': 'Регистрируйтесь и входите через аккаунт Google — запоминать пароль не нужно',
+  'If you already have a Botsmith account with the same email, Google sign-in opens that account': 'Если у вас уже есть аккаунт Botsmith с тем же email, вход через Google откроет его',
+  'Choose photos from your gallery': 'Выбирайте фото из галереи',
+  'Pick a photo from your phone gallery or computer for your bot picture, messages, broadcasts, channel posts and Mini App blocks': 'Выбирайте фото из галереи телефона или с компьютера для картинки бота, сообщений, рассылок, постов в каналах и блоков мини-приложения',
+  'Photos are shrunk before uploading; JPG, PNG and WebP up to 5 MB. Pasting an image link still works': 'Перед загрузкой фото уменьшаются; JPG, PNG и WebP до 5 МБ. Ссылку на картинку по-прежнему можно вставить',
+  'A simpler bot page': 'Страница бота стала проще',
+  'Tools are grouped into Build, Talk, Grow and Results, and a draft shows only what it can use': 'Инструменты собраны в группы «Создание», «Общение», «Рост» и «Результаты», а черновик показывает только то, что ему доступно',
+  'A Next step card shows the one thing to do now: test, publish, then share the link': 'Карточка «Следующий шаг» показывает одно действие: проверить, опубликовать, поделиться ссылкой',
+  'Adding a bot with a key from @BotFather is now 2 steps; pick a template in the flow builder': 'Добавление бота с ключом от @BotFather теперь занимает 2 шага; шаблон выбирается в конструкторе сценариев',
+  'Text commands moved under Advanced': 'Текстовые команды перенесены в «Дополнительно»',
   'Build first, connect Telegram last': 'Сначала соберите бота, Telegram — в конце',
   'After sign-up, pick what your bot is for and start with a ready draft, no Telegram bot needed': 'После регистрации выберите, для чего вам бот, и начните с готового черновика — бот в Telegram не нужен',
   'Publish to Telegram walks you through @BotFather and asks for the bot key only at the end': '«Опубликовать в Telegram» проведёт вас через @BotFather и спросит ключ бота только в самом конце',

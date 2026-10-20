@@ -7,7 +7,9 @@ import SortableList from '../components/ui/SortableList';
 import { isTyping } from '../lib/useHistory';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
+import InfoTip from '../components/InfoTip';
 import PublishDialog from '../components/PublishDialog';
+import ImageField from '../components/ImageField';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import Input from '../components/ui/Input';
@@ -238,11 +240,10 @@ export default function BotEditorPage() {
                 onChange={(e) => setSettingsForm((s) => ({ ...s, welcomeMessage: e.target.value }))}
                 rows={3}
               />
-              <Input
-                label={t('Avatar URL (optional)')}
-                type="url"
+              <ImageField
+                label={t('Bot picture (optional)')}
                 value={settingsForm.avatarUrl}
-                onChange={(e) => setSettingsForm((s) => ({ ...s, avatarUrl: e.target.value }))}
+                onValue={(v) => setSettingsForm((s) => ({ ...s, avatarUrl: v }))}
               />
               <div className="flex gap-3">
                 <Button variant="ghost" onClick={() => setEditSettings(false)}>{t('Cancel')}</Button>
@@ -298,22 +299,35 @@ export default function BotEditorPage() {
           </div>
         </div>
 
-        {/* Day-to-day tools */}
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">{t('Tools')}</h2>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 mb-6 sm:mb-8">
-          <QuickLink to={`/bots/${id}/analytics`} icon={<BarChart3 className="w-5 h-5" />} title={t('Analytics')} text={t('New people, activity, Stars, top blocks')} />
-          <QuickLink to={`/bots/${id}/inbox`} icon={<Inbox className="w-5 h-5" />} title={t('Inbox')} text={t('Read chats and reply as a person')} />
-          <QuickLink to={`/bots/${id}/broadcasts`} icon={<Megaphone className="w-5 h-5" />} title={t('Broadcasts')} text={t('Message everyone, or one tag')} />
-          <QuickLink to={`/bots/${id}/channels`} icon={<Radio className="w-5 h-5" />} title={t('Channels')} text={t('Post and schedule to your channels')} />
-          <QuickLink to={`/bots/${id}/groups`} icon={<Shield className="w-5 h-5" />} title={t('Groups')} text={t('Welcome, captcha and anti-spam')} />
-          <QuickLink to={`/bots/${id}/growth`} icon={<Gift className="w-5 h-5" />} title={t('Giveaways & referrals')} text={t('Grow your audience')} />
-          <QuickLink to={`/bots/${id}/ai`} icon={<Sparkles className="w-5 h-5" />} title={t('AI answers')} text={t('Answer questions from your business info')} />
-          <QuickLink to={`/bots/${id}/members`} icon={<Crown className="w-5 h-5" />} title={t('Paid members')} text={t('Monthly Stars subscriptions')} />
-          <QuickLink to={`/bots/${id}/inline`} icon={<AtSign className="w-5 h-5" />} title={t('Inline answers')} text={t('Answers people send by typing @your bot')} />
-          <QuickLink to={`/bots/${id}/submissions`} icon={<ClipboardList className="w-5 h-5" />} title={t('Submissions')} text={t('Leads, orders and payments')} />
-        </div>
+        <NextStep practice={!!botData.practice} username={botData.username} onPublish={() => setPublishing(true)} flowPath={`/bots/${id}/flow`} />
 
-        <NotificationsCard
+        {/* Tools in four groups; a draft only gets Build, the rest needs a live bot */}
+        <ToolGroup title={t('Build')}>
+          <QuickLink to={`/bots/${id}/ai`} icon={<Sparkles className="w-5 h-5" />} title={t('AI answers')} text={t('Answer questions from your business info')} />
+        </ToolGroup>
+        {botData.practice ? (
+          <p className="text-sm text-gray-500 mb-6 sm:mb-8">{t('Talking to people, growing and results unlock when you publish your bot.')}</p>
+        ) : (
+          <>
+            <ToolGroup title={t('Talk')}>
+              <QuickLink to={`/bots/${id}/inbox`} icon={<Inbox className="w-5 h-5" />} title={t('Inbox')} text={t('Read chats and reply as a person')} />
+              <QuickLink to={`/bots/${id}/broadcasts`} icon={<Megaphone className="w-5 h-5" />} title={t('Broadcasts')} text={t('Message everyone, or one tag')} />
+              <QuickLink to={`/bots/${id}/channels`} icon={<Radio className="w-5 h-5" />} title={t('Channels')} text={t('Post and schedule to your channels')} />
+            </ToolGroup>
+            <ToolGroup title={t('Grow')}>
+              <QuickLink to={`/bots/${id}/groups`} icon={<Shield className="w-5 h-5" />} title={t('Groups')} text={t('Welcome, captcha and anti-spam')} />
+              <QuickLink to={`/bots/${id}/growth`} icon={<Gift className="w-5 h-5" />} title={t('Giveaways & referrals')} text={t('Grow your audience')} />
+              <QuickLink to={`/bots/${id}/members`} icon={<Crown className="w-5 h-5" />} title={t('Paid members')} text={t('Monthly Stars subscriptions')} />
+              <QuickLink to={`/bots/${id}/inline`} icon={<AtSign className="w-5 h-5" />} title={t('Answers in any chat')} text={t('Answers people get by typing @your bot')} />
+            </ToolGroup>
+            <ToolGroup title={t('Results')}>
+              <QuickLink to={`/bots/${id}/analytics`} icon={<BarChart3 className="w-5 h-5" />} title={t('Analytics')} text={t('New people, activity, Stars, top blocks')} />
+              <QuickLink to={`/bots/${id}/submissions`} icon={<ClipboardList className="w-5 h-5" />} title={t('Submissions')} text={t('Leads, orders and payments')} />
+            </ToolGroup>
+          </>
+        )}
+
+        {!botData.practice && <NotificationsCard
           linked={!!botData.adminLinked}
           code={botData.adminLinkCode}
           username={botData.username}
@@ -322,12 +336,19 @@ export default function BotEditorPage() {
             qc.invalidateQueries({ queryKey: ['bot', id] });
             toast(t('Notifications turned off'), 'info');
           }}
-        />
+        />}
 
-        {/* Commands */}
+        {/* Commands: the flow builder covers most needs, so the plain list is tucked away */}
+        <details className="group" open={!!commandsData && commandsData.length > 0}>
+          <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2 select-none">
+            {t('Advanced: text commands')}
+          </summary>
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
           <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-gray-100">
-            <h2 className="font-serif text-xl font-bold text-hob-indigo">{t('Commands')}</h2>
+            <h2 className="font-serif text-xl font-bold text-hob-indigo flex items-center gap-2">
+              {t('Commands')}
+              <InfoTip>{t('A command is a word starting with / that people type to get a fixed reply, like /prices. The flow builder can do the same and more.')}</InfoTip>
+            </h2>
             <Link to={`/bots/${id}/commands/new`}>
               <Button size="sm" variant="secondary">
                 <Plus className="w-4 h-4" /> {t('Add command')}
@@ -362,7 +383,56 @@ export default function BotEditorPage() {
             />
           )}
         </div>
+        </details>
       </main>
+    </div>
+  );
+}
+
+function ToolGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <>
+      <h2 className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">{title}</h2>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 mb-6 sm:mb-8">{children}</div>
+    </>
+  );
+}
+
+/** One thing to do at a time: test and publish while a draft, then share the link. */
+function NextStep({ practice, username, onPublish, flowPath }: { practice: boolean; username?: string; onPublish: () => void; flowPath: string }) {
+  const { t } = useT();
+  const { toast } = useToast();
+  const link = username ? `https://t.me/${username}` : '';
+  return (
+    <div className="mb-6 rounded-2xl bg-white border border-hob-indigo/20 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3">
+      <div className="flex-1">
+        <p className="text-xs font-semibold uppercase tracking-wide text-hob-indigo">{t('Next step')}</p>
+        <p className="font-semibold text-hob-charcoal">{practice ? t('Try your bot in the test chat, then publish it') : t('Share your bot link')}</p>
+      </div>
+      {practice ? (
+        <div className="flex gap-2">
+          <Link to={flowPath}>
+            <Button size="sm" variant="ghost">{t('Test it')}</Button>
+          </Link>
+          <Button size="sm" onClick={onPublish}>{t('Publish')}</Button>
+        </div>
+      ) : (
+        link && (
+          <Button
+            size="sm"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(link);
+                toast(t('Link copied'), 'success');
+              } catch {
+                toast(link, 'info');
+              }
+            }}
+          >
+            <Copy className="w-4 h-4" /> {t('Copy link')}
+          </Button>
+        )
+      )}
     </div>
   );
 }

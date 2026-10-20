@@ -1,4 +1,5 @@
 import React from 'react';
+import ImageField from '../ImageField';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Trash2, Link2 } from 'lucide-react';
@@ -76,13 +77,12 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
       {block.type === 'message' && (
         <>
           <Textarea label={t('Text')} rows={5} value={block.text} hint={VARS_HINT} onChange={(e) => onChange({ ...block, text: e.target.value })} />
-          <Input
+          <ImageField
             label={t('Picture (optional)')}
-            type="url"
             placeholder="https://… .jpg or .png"
             value={block.imageUrl ?? ''}
             hint={t('A public image link. It\'s sent with the text as the caption.')}
-            onChange={(e) => onChange({ ...block, imageUrl: e.target.value || undefined })}
+            onValue={(v) => onChange({ ...block, imageUrl: v || undefined })}
           />
 
           <div className="space-y-2">
