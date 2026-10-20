@@ -64,6 +64,19 @@ const MESSAGE_PATTERNS: [RegExp, string, (m: RegExpExecArray) => Vars][] = [
   [/^Duplicate node id "(.+)"$/, 'Duplicate node id "{id}"', (m) => ({ id: m[1]! })],
   [/^String must contain at least (\d+) character\(s\)$/, 'Must be at least {count} characters', (m) => ({ count: Number(m[1]) })],
   [/^String must contain at most (\d+) character\(s\)$/, 'Must be at most {count} characters', (m) => ({ count: Number(m[1]) })],
+  [/^Command (\S+) already exists(?: for this bot)?$/, 'Command {trigger} already exists', (m) => ({ trigger: m[1]! })],
+  [/^Free allows (\d+) bots?\. Delete the others first\.$/, 'Free allows {count} bot. Delete the others first.', (m) => ({ count: Number(m[1]) })],
+  [/^Please fill in "(.+)"$/, 'Please fill in "{field}"', (m) => ({ field: m[1]! })],
+  [/^Telegram can't find (.+)\. Check the username and that it's public\.$/, "Telegram can't find {chat}. Check the username and that it's public.", (m) => ({ chat: m[1]! })],
+  [/^Add @(.+) as an admin of (.+) first, then try again\.$/, 'Add @{bot} as an admin of {chat} first, then try again.', (m) => ({ bot: m[1]!, chat: m[2]! })],
+  [/^Telegram refused the post: (.+)$/, 'Telegram refused the post: {reason}', (m) => ({ reason: m[1]! })],
+  [/^Telegram refused: (.+)$/, 'Telegram refused: {reason}', (m) => ({ reason: m[1]! })],
+  [/^The AI service answered with an error \((.+)\)\.$/, 'The AI service answered with an error ({status}).', (m) => ({ status: m[1]! })],
+  [
+    /^This bot reached the safety limit of (\d+) AI answers today\. It resets at midnight UTC\.$/,
+    'This bot reached the safety limit of {count} AI answers today. It resets at midnight UTC.',
+    (m) => ({ count: Number(m[1]) }),
+  ],
 ];
 
 /** Translates a message that came from the server or the flow schema */

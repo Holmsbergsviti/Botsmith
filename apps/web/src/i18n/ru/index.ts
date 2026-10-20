@@ -12,6 +12,7 @@ import account from './account';
 import legal from './legal';
 import errors from './errors';
 import templates from './templates';
+import changelog from './changelog';
 
 export const RU: Record<string, string> = {
   ...errors,
@@ -26,4 +27,5 @@ export const RU: Record<string, string> = {
   ...account,
   ...legal,
   ...templates,
+  ...changelog,
 };

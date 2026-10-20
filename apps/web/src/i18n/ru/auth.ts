@@ -25,6 +25,10 @@ const ru: Record<string, string> = {
   'Password must be at least 8 characters': 'Пароль должен быть не короче 8 символов',
   'Passwords do not match': 'Пароли не совпадают',
   'Please agree to the terms to continue': 'Чтобы продолжить, примите условия',
+  'Open this page from the Botsmith bot in Telegram.': 'Откройте эту страницу из бота Botsmith в Telegram.',
+  'Could not sign you in. Close the app and open it again.': 'Не удалось войти. Закройте приложение и откройте его снова.',
+  'Sign in with email instead': 'Войти по email',
+  'Signing you in…': 'Выполняем вход…',
 };
 
 export default ru;

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RU } from './ru';
-import { ruPlural, translate } from './index';
+import { ruPlural, translate, translateServerError } from './index';
 
 // Every t('literal') in the app must have a Russian translation with the same {placeholders}.
 const SRC = join(__dirname, '..');
@@ -41,5 +41,13 @@ describe('i18n', () => {
     const forms = ['бот', 'бота', 'ботов'];
     expect([1, 2, 5, 11, 21, 22, 25, 112].map((n) => ruPlural(n, forms))).toEqual(['бот', 'бота', 'ботов', 'ботов', 'бот', 'бота', 'ботов', 'ботов']);
     expect(translate('en', 'Hi {name}', { name: 'Ann' })).toBe('Hi Ann');
+  });
+
+  it('translates server messages that carry values', () => {
+    expect(translateServerError('ru', 'Too many attempts. Please wait 5 minutes and try again.')).toBe(
+      'Слишком много попыток. Подождите 5 минут и попробуйте снова.',
+    );
+    expect(translateServerError('ru', 'Command /menu already exists for this bot')).toBe('Команда /menu уже существует');
+    expect(translateServerError('en', 'Bot not found')).toBe('Bot not found');
   });
 });

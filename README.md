@@ -129,6 +129,21 @@ module shared by the API and the editor (`pnpm --filter @hob/flow test`).
 (who runs Botsmith, a contact email and the governing law) and bump `updated` whenever the text changes.
 Sign-up requires ticking the agreement (`acceptTerms`), stored as `User.termsAcceptedAt`.
 
+## Languages (English and Russian)
+
+The dashboard, builders, Mini Apps and public pages can be shown in English or Russian (EN / RU in the
+top bar; the choice is saved in the browser, and Russian, Belarusian or Kazakh browsers start in Russian).
+
+- Write visible text in English inside `t('...')` from `useT()` (`apps/web/src/i18n`). Placeholders:
+  `t('Hi {name}', { name })`; Russian plural forms are split with `|` and picked by a numeric `count`.
+- Add the Russian to the matching file in `apps/web/src/i18n/ru/`. `pnpm --filter @hob/web test` fails if a
+  `t('...')` string, a block name, a template text, a plan text or a What's new entry has no Russian.
+- English messages from the API are translated in the axios client; ones that carry values are matched by
+  pattern in `MESSAGE_PATTERNS` (`i18n/index.tsx`).
+- Loading a bot or Mini App template translates its texts (`components/flow/localize.ts`,
+  `components/miniapp/localize.ts`), because they become the owner's bot.
+- The Russian terms and privacy policy are in `apps/web/src/content/legal.ru.ts`; change them together with `legal.ts`.
+
 ## Tech stack
 
 TypeScript · Fastify · React + Vite + Tailwind · Prisma + PostgreSQL (Supabase) · Turborepo + pnpm ·

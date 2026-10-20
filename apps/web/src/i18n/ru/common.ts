@@ -107,6 +107,11 @@ const ru: Record<string, string> = {
   'What you see here is what people see in Telegram.': 'Здесь вы видите то же, что люди видят в Telegram.',
   Name: 'Имя',
   'Loading…': 'Загрузка…',
+  'Recent changes to Botsmith, newest first.': 'Последние изменения в Botsmith, сначала новые.',
+  New: 'Новое',
+  Improved: 'Улучшено',
+  Fixed: 'Исправлено',
+  Telegram: 'Telegram',
 };
 
 export default ru;

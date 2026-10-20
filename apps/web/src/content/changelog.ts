@@ -1,5 +1,6 @@
 // Product updates shown on /whats-new, newest first.
-// Add an entry here whenever a change ships (one entry per release/PR).
+// Add an entry here whenever a change ships (one entry per release/PR),
+// and its Russian in i18n/ru/changelog.ts (a test checks every entry has one).
 
 export interface ChangelogEntry {
   date: string; // YYYY-MM-DD
@@ -9,6 +10,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    date: '2026-10-20',
+    title: 'Botsmith in Russian',
+    tag: 'New',
+    items: [
+      'The whole site is now in English or Russian: switch with EN / RU in the top bar',
+      'Russian is picked automatically when your browser speaks it, and your choice is remembered',
+      'Templates load in the language you use, so a Russian bot starts with Russian texts',
+    ],
+  },
   {
     date: '2026-10-20',
     title: 'Terms of service and privacy policy',

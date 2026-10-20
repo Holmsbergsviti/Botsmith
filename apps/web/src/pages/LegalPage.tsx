@@ -2,25 +2,33 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import { LEGAL, PRIVACY, TERMS } from '../content/legal';
+import { PRIVACY_RU, TERMS_RU } from '../content/legal.ru';
+import { useT } from '../i18n';
 
 const PAGES = {
-  terms: { title: 'Terms of service', sections: TERMS, other: { to: '/privacy', label: 'Privacy policy' } },
-  privacy: { title: 'Privacy policy', sections: PRIVACY, other: { to: '/terms', label: 'Terms of service' } },
+  terms: { sections: { en: TERMS, ru: TERMS_RU }, other: '/privacy' },
+  privacy: { sections: { en: PRIVACY, ru: PRIVACY_RU }, other: '/terms' },
 };
 
 export default function LegalPage({ page }: { page: keyof typeof PAGES }) {
-  const { title, sections, other } = PAGES[page];
+  const { t, lang, locale } = useT();
+  const { other } = PAGES[page];
+  const sections = PAGES[page].sections[lang];
+  const terms = t('Terms of service');
+  const privacy = t('Privacy policy');
+  const [title, otherLabel] = page === 'terms' ? [terms, privacy] : [privacy, terms];
   return (
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-12">
         <h1 className="font-serif text-3xl sm:text-4xl font-bold text-hob-indigo mb-2">{title}</h1>
         <p className="text-sm text-gray-500 mb-8">
-          Last updated{' '}
-          {new Date(`${LEGAL.updated}T12:00:00`).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}
+          {t('Last updated {date}', {
+            date: new Date(`${LEGAL.updated}T12:00:00`).toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' }),
+          })}
           {' · '}
-          <Link to={other.to} className="text-hob-indigo underline">
-            {other.label}
+          <Link to={other} className="text-hob-indigo underline">
+            {otherLabel}
           </Link>
         </p>
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-8 space-y-7">

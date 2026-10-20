@@ -99,7 +99,7 @@ export default function AccountPage() {
         <Card icon={<UserCircle className="w-5 h-5" />} title={t('Details')}>
           <dl className="grid sm:grid-cols-3 gap-4 text-sm">
             <Detail label={t('Email')} value={user.email ?? t('Not set yet')} />
-            {user.telegramName && <Detail label="Telegram" value={user.telegramName} />}
+            {user.telegramName && <Detail label={t('Telegram')} value={user.telegramName} />}
             <Detail label={t('Member since')} value={new Date(user.createdAt).toLocaleDateString(locale)} />
             <Detail
               label={t('Bots')}
