@@ -33,6 +33,9 @@ export function ruPlural(n: number, forms: string[]): string {
   return many;
 }
 
+/** English as written, with placeholders filled: the default for helpers that take a translate function */
+export const english: TFn = (text, vars) => translate('en', text, vars);
+
 export function translate(lang: Lang, text: string, vars?: Vars): string {
   let out = DICTIONARIES[lang]?.[text] ?? text;
   if (lang !== 'en' && out.includes('|') && typeof vars?.count === 'number') out = ruPlural(vars.count, out.split('|'));
@@ -47,16 +50,28 @@ export function withNodes(text: string, nodes: Record<string, React.ReactNode>):
     .map((part, i) => (i % 2 ? <React.Fragment key={i}>{part in nodes ? nodes[part] : `{${part}}`}</React.Fragment> : part));
 }
 
-// The API answers in English; this turns its wait-time message into a template the dictionary can hold
-const TOO_MANY = /^Too many attempts\. Please wait (\d+) minutes? and try again\.$/;
+// Messages from the API and the shared flow schema are English and some carry values;
+// each pattern turns one into a dictionary key with {placeholders} (`count` picks plurals)
+const MESSAGE_PATTERNS: [RegExp, string, (m: RegExpExecArray) => Vars][] = [
+  [
+    /^Too many attempts\. Please wait (\d+) minutes? and try again\.$/,
+    'Too many attempts. Please wait {minutes} minutes and try again.',
+    (m) => ({ minutes: m[1]!, count: Number(m[1]) }),
+  ],
+  [/^Two start blocks use (.+)$/, 'Two start blocks use {trigger}', (m) => ({ trigger: m[1]! })],
+  [/^Quiz "(.+)" needs a right answer$/, 'Quiz "{id}" needs a right answer', (m) => ({ id: m[1]! })],
+  [/^Block "(.+)" points to missing block "(.+)"$/, 'Block "{id}" points to missing block "{target}"', (m) => ({ id: m[1]!, target: m[2]! })],
+  [/^Duplicate node id "(.+)"$/, 'Duplicate node id "{id}"', (m) => ({ id: m[1]! })],
+  [/^String must contain at least (\d+) character\(s\)$/, 'Must be at least {count} characters', (m) => ({ count: Number(m[1]) })],
+  [/^String must contain at most (\d+) character\(s\)$/, 'Must be at most {count} characters', (m) => ({ count: Number(m[1]) })],
+];
 
-/** Translates an error message that came from the server */
+/** Translates a message that came from the server or the flow schema */
 export function translateServerError(lang: Lang, message: string): string {
   if (lang === 'en') return message;
-  const wait = TOO_MANY.exec(message);
-  if (wait) {
-    const minutes = Number(wait[1]);
-    return translate(lang, 'Too many attempts. Please wait {minutes} minutes and try again.', { minutes, count: minutes });
+  for (const [pattern, key, vars] of MESSAGE_PATTERNS) {
+    const m = pattern.exec(message);
+    if (m) return translate(lang, key, vars(m));
   }
   return translate(lang, message);
 }
@@ -76,6 +91,8 @@ interface I18n {
   lang: Lang;
   setLang: (lang: Lang) => void;
   t: (text: string, vars?: Vars) => string;
+  /** Translates English messages from the API or the flow schema, including ones with values in them */
+  tMessage: (message: string) => string;
   /** BCP 47 locale for dates and numbers */
   locale: string;
 }
@@ -84,6 +101,7 @@ const I18nContext = createContext<I18n>({
   lang: 'en',
   setLang: () => undefined,
   t: (text, vars) => translate('en', text, vars),
+  tMessage: (message) => message,
   locale: 'en-US',
 });
 
@@ -105,7 +123,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo<I18n>(
-    () => ({ lang, setLang, t: (text, vars) => translate(lang, text, vars), locale: activeLocale() }),
+    () => ({ lang, setLang, t: (text, vars) => translate(lang, text, vars), tMessage: (message) => translateServerError(lang, message), locale: activeLocale() }),
     [lang, setLang],
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

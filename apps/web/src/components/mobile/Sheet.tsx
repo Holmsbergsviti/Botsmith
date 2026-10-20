@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
+import { useT } from '../../i18n';
 
 /**
  * A panel that slides up from the bottom on phones, over a dimmed backdrop.
@@ -21,6 +22,7 @@ export default function Sheet({
   tall?: boolean;
   footer?: React.ReactNode;
 }) {
+  const { t } = useT();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -31,7 +33,7 @@ export default function Sheet({
   if (!open) return null;
   return (
     <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end" role="dialog" aria-modal="true" aria-label={title}>
-      <button className="absolute inset-0 bg-black/30 animate-[fadeIn_150ms_ease-out]" aria-label="Close" onClick={onClose} />
+      <button className="absolute inset-0 bg-black/30 animate-[fadeIn_150ms_ease-out]" aria-label={t('Close')} onClick={onClose} />
       <div
         className={`relative flex flex-col bg-white rounded-t-2xl shadow-[0_-8px_30px_rgba(0,0,0,0.15)] animate-[sheetUp_200ms_ease-out] ${tall ? 'h-[88vh]' : 'max-h-[80vh]'}`}
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
@@ -41,7 +43,7 @@ export default function Sheet({
         </div>
         <div className="flex items-center justify-between px-4 pb-2 pt-1 border-b border-gray-100">
           <h2 className="text-base font-semibold text-hob-indigo">{title}</h2>
-          <button className="p-2 -mr-2 text-gray-500" aria-label="Close" onClick={onClose}>
+          <button className="p-2 -mr-2 text-gray-500" aria-label={t('Close')} onClick={onClose}>
             <X className="w-5 h-5" />
           </button>
         </div>

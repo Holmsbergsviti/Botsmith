@@ -93,6 +93,18 @@ const ru: Record<string, string> = {
   Everyone: 'Все',
   'Could not save': 'Не удалось сохранить',
   'Something went wrong': 'Что-то пошло не так',
+  Close: 'Закрыть',
+  'More actions': 'Ещё действия',
+  'Drag to move': 'Перетащите, чтобы переместить',
+  'Botsmith home': 'Главная Botsmith',
+  'Unsaved changes': 'Несохранённые изменения',
+  'Your changes are only on this screen. Save keeps them as a draft; Publish makes them live.': 'Изменения есть только на этом экране. «Сохранить» оставит их черновиком, «Опубликовать» запустит.',
+  'Draft, not live yet': 'Черновик, ещё не опубликован',
+  'Saved, but people in Telegram see nothing until you Publish.': 'Сохранено, но в Telegram люди ничего не увидят, пока вы не опубликуете.',
+  'Draft saved, not live yet': 'Черновик сохранён, ещё не опубликован',
+  'People in Telegram still see the last published version. Publish to update it.': 'В Telegram люди видят последнюю опубликованную версию. Опубликуйте, чтобы обновить её.',
+  'Live since {date}': 'Опубликовано {date}',
+  'What you see here is what people see in Telegram.': 'Здесь вы видите то же, что люди видят в Telegram.',
 };
 
 export default ru;

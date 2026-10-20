@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RotateCcw, Send } from 'lucide-react';
 import { newSession, step, type Action, type Flow, type FlowEvent, type OutButton, type Session } from '@hob/flow';
+import { useT, type TFn } from '../../i18n';
 
 // Runs the flow in the browser with the same engine the live bot uses, so people
 // can try their bot without Telegram. Payments and saved answers are simulated.
@@ -21,6 +22,7 @@ interface Props {
 const PROFILE = { first_name: 'Alex', username: 'alex', last_name: '', ref_link: 'https://t.me/your_bot?start=r12345', referrals: '0' };
 
 export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
+  const { t } = useT();
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const [session, setSession] = useState<Session>(() => newSession(PROFILE));
   const [keyboard, setKeyboard] = useState<OutButton[]>([]);
@@ -45,9 +47,9 @@ export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
     const next: Bubble[] = echo ? [{ from: 'user', text: echo }] : [];
     const result = step(flow, session, event);
     if (!result.handled) {
-      next.push({ from: 'system', text: "The bot doesn't reply to this. Try a command or a button." });
+      next.push({ from: 'system', text: t("The bot doesn't reply to this. Try a command or a button.") });
     }
-    for (const action of result.actions) next.push(...render(action, setKeyboard));
+    for (const action of result.actions) next.push(...render(action, setKeyboard, t));
     setBubbles((b) => [...b, ...next]);
     setSession(result.session);
     onActiveChange(result.session.nodeId);
@@ -66,11 +68,11 @@ export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
     }
     if (b.data?.startsWith('joined:') || b.data?.startsWith('notjoined:')) {
       const member = b.data.startsWith('joined:');
-      dispatch({ kind: 'joined', nodeId: b.data.split(':')[1]!, member }, member ? '✅ Joined (test)' : '🚫 Not joined (test)');
+      dispatch({ kind: 'joined', nodeId: b.data.split(':')[1]!, member }, member ? `✅ ${t('Joined (test)')}` : `🚫 ${t('Not joined (test)')}`);
       return;
     }
     if (b.data?.startsWith('resume:')) {
-      dispatch({ kind: 'resume', nodeId: b.data.slice(7) }, '⏩ Skipped the wait');
+      dispatch({ kind: 'resume', nodeId: b.data.slice(7) }, `⏩ ${t('Skipped the wait')}`);
       return;
     }
     if (b.data?.startsWith('p:') || b.data?.startsWith('m:')) {
@@ -81,17 +83,17 @@ export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
   };
 
   if (!flow) {
-    return <p className="text-sm text-red-600">Fix the problem shown at the top to try the bot.</p>;
+    return <p className="text-sm text-red-600">{t('Fix the problem shown at the top to try the bot.')}</p>;
   }
 
   return (
     <div className="flex flex-col h-full min-h-0 -m-4">
       <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-100">
         <div>
-          {!hideTitle && <h2 className="font-serif text-lg font-bold text-hob-indigo">Test chat</h2>}
-          <p className="text-[11px] text-gray-500">Uses your unsaved changes. Nothing is sent or saved.</p>
+          {!hideTitle && <h2 className="font-serif text-lg font-bold text-hob-indigo">{t('Test chat')}</h2>}
+          <p className="text-[11px] text-gray-500">{t('Uses your unsaved changes. Nothing is sent or saved.')}</p>
         </div>
-        <button onClick={reset} className="p-2 text-gray-400 hover:text-hob-indigo" title="Start over">
+        <button onClick={reset} className="p-2 text-gray-400 hover:text-hob-indigo" title={t('Start over')}>
           <RotateCcw className="w-4 h-4" />
         </button>
       </div>
@@ -99,7 +101,7 @@ export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
       <div ref={scroller} className="flex-1 overflow-y-auto px-3 py-3 space-y-2 bg-[#e7ebf0]">
         {!bubbles.length && (
           <div className="text-center text-xs text-gray-500 py-6 space-y-2">
-            <p>Send a command to start, just like in Telegram.</p>
+            <p>{t('Send a command to start, just like in Telegram.')}</p>
             <div className="flex flex-wrap justify-center gap-1.5">
               {commands.map((c) => (
                 <button key={c} onClick={() => sendText(c)} className="px-2.5 py-1 rounded-full bg-white text-hob-indigo font-medium shadow-sm">
@@ -148,10 +150,10 @@ export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Message"
+          placeholder={t('Message')}
           className="flex-1 px-3 py-2 rounded-xl bg-gray-100 text-sm outline-none focus:ring-2 focus:ring-hob-indigo/20"
         />
-        <button className="p-2 rounded-xl bg-hob-indigo text-white" title="Send">
+        <button className="p-2 rounded-xl bg-hob-indigo text-white" title={t('Send')}>
           <Send className="w-4 h-4" />
         </button>
       </form>
@@ -173,7 +175,7 @@ export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
   );
 }
 
-function render(action: Action, setKeyboard: (k: OutButton[]) => void): Bubble[] {
+function render(action: Action, setKeyboard: (k: OutButton[]) => void, t: TFn): Bubble[] {
   switch (action.type) {
     case 'send':
       if (action.keyboard === 'reply') setKeyboard((action.buttons ?? []).filter((b) => !b.url || b.app));
@@ -185,29 +187,34 @@ function render(action: Action, setKeyboard: (k: OutButton[]) => void): Bubble[]
         {
           from: 'bot',
           text: `🧾 ${action.title}\n${action.description}`,
-          buttons: [{ label: `Pay ${action.amount} ⭐ (test)`, data: action.payload }],
+          buttons: [{ label: t('Pay {stars} ⭐ (test)', { stars: action.amount }), data: action.payload }],
           inline: true,
         },
       ];
     case 'submit':
-      return [{ from: 'system', text: `✅ Saved to "${action.formName}": ${Object.values(action.data).join(', ') || '(empty)'}` }];
+      return [
+        {
+          from: 'system',
+          text: `✅ ${t('Saved to "{form}": {values}', { form: action.formName, values: Object.values(action.data).join(', ') || t('(empty)') })}`,
+        },
+      ];
     case 'tag':
       return [
         {
           from: 'system',
-          text: `🏷️ Tags ${[...action.add.map((t) => `+${t}`), ...action.remove.map((t) => `−${t}`)].join(' ')}`,
+          text: `🏷️ ${t('Tags')} ${[...action.add.map((tag) => `+${tag}`), ...action.remove.map((tag) => `−${tag}`)].join(' ')}`,
         },
       ];
     case 'notify':
-      return [{ from: 'system', text: `🔔 You'd get an alert: "${action.text}"` }];
+      return [{ from: 'system', text: `🔔 ${t('You\'d get an alert: "{text}"', { text: action.text })}` }];
     case 'webhook':
-      return [{ from: 'system', text: `🔗 Would send ${JSON.stringify(action.data)} to ${new URL(action.url).host}` }];
+      return [{ from: 'system', text: `🔗 ${t('Would send {data} to {host}', { data: JSON.stringify(action.data), host: new URL(action.url).host })}` }];
     case 'wait':
       return [
         {
           from: 'bot',
-          text: `⏳ The bot waits ${formatDelay(action.delayMs)} here.`,
-          buttons: [{ label: 'Skip the wait (test only)', data: `resume:${action.nodeId}` }],
+          text: `⏳ ${t('The bot waits {delay} here.', { delay: formatDelay(action.delayMs, t) })}`,
+          buttons: [{ label: t('Skip the wait (test only)'), data: `resume:${action.nodeId}` }],
           inline: true,
         },
       ];
@@ -215,8 +222,8 @@ function render(action: Action, setKeyboard: (k: OutButton[]) => void): Bubble[]
       return [
         {
           from: 'bot',
-          text: `⭐ ${action.title}\n\n${action.description}\n\n${action.amount} Stars a month. Cancel any time in Telegram.`,
-          buttons: [{ label: `Subscribe for ${action.amount} ⭐ a month (test)`, data: action.payload }],
+          text: `⭐ ${action.title}\n\n${action.description}\n\n${t('{stars} Stars a month. Cancel any time in Telegram.', { stars: action.amount })}`,
+          buttons: [{ label: t('Subscribe for {stars} ⭐ a month (test)', { stars: action.amount }), data: action.payload }],
           inline: true,
         },
       ];
@@ -224,10 +231,10 @@ function render(action: Action, setKeyboard: (k: OutButton[]) => void): Bubble[]
       return [
         {
           from: 'bot',
-          text: `👥 The bot checks whether they're in ${action.channel}. Pick what happens (test only):`,
+          text: `👥 ${t("The bot checks whether they're in {channel}. Pick what happens (test only):", { channel: action.channel })}`,
           buttons: [
-            { label: 'They joined', data: `joined:${action.nodeId}` },
-            { label: "They didn't", data: `notjoined:${action.nodeId}` },
+            { label: t('They joined'), data: `joined:${action.nodeId}` },
+            { label: t("They didn't"), data: `notjoined:${action.nodeId}` },
           ],
           inline: true,
         },
@@ -235,13 +242,20 @@ function render(action: Action, setKeyboard: (k: OutButton[]) => void): Bubble[]
     case 'handoff':
       return [
         ...(action.text ? [{ from: 'bot' as const, text: action.text, inline: true }] : []),
-        { from: 'system', text: '🧑‍💼 Handed to you. The bot stays quiet until you reply from the inbox or they send a command.' },
+        { from: 'system', text: `🧑‍💼 ${t('Handed to you. The bot stays quiet until you reply from the inbox or they send a command.')}` },
       ];
   }
 }
 
-function formatDelay(ms: number): string {
+function formatDelay(ms: number, t: TFn): string {
   const minutes = Math.round(ms / 60_000);
-  const [n, unit] = minutes >= 1440 ? [Math.round(minutes / 1440), 'day'] : minutes >= 60 ? [Math.round(minutes / 60), 'hour'] : [minutes, 'minute'];
-  return `${n} ${unit}${n === 1 ? '' : 's'}`;
+  if (minutes >= 1440) {
+    const count = Math.round(minutes / 1440);
+    return count === 1 ? t('1 day') : t('{count} days', { count });
+  }
+  if (minutes >= 60) {
+    const count = Math.round(minutes / 60);
+    return count === 1 ? t('1 hour') : t('{count} hours', { count });
+  }
+  return minutes === 1 ? t('1 minute') : t('{count} minutes', { count: minutes });
 }

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
+import { useT } from '../../i18n';
 
 export interface MoreMenuItem {
   label: string;
@@ -12,6 +13,7 @@ export interface MoreMenuItem {
 /** A "⋯" button that opens a list of labelled actions; picking one closes it. */
 export default function MoreMenu({ items, className = '' }: { items: MoreMenuItem[]; className?: string }) {
   const [open, setOpen] = useState(false);
+  const { t } = useT();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -30,7 +32,7 @@ export default function MoreMenu({ items, className = '' }: { items: MoreMenuIte
     <div ref={ref} className={`relative ${className}`}>
       <button
         type="button"
-        aria-label="More actions"
+        aria-label={t('More actions')}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className="p-2 rounded-lg text-gray-600 hover:bg-gray-100"

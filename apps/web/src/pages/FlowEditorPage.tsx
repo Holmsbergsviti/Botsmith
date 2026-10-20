@@ -44,11 +44,13 @@ import BlockNode, { type BlockNodeType } from '../components/flow/BlockNode';
 import Inspector from '../components/flow/Inspector';
 import TestChat from '../components/flow/TestChat';
 import { FLOW_TEMPLATES, type FlowTemplate } from '../components/flow/templates';
+import { localizeNodes } from '../components/flow/localize';
 import { BLOCKS, PALETTE_GROUPS, connect, createBlock, layout, newId, outHandles } from '../components/flow/blocks';
 import { isTyping, useHistory, type UpdateOptions } from '../lib/useHistory';
 import Sheet from '../components/mobile/Sheet';
 import MoreMenu from '../components/mobile/MoreMenu';
 import PickerGrid from '../components/mobile/PickerGrid';
+import { useT } from '../i18n';
 
 const DRAG_TYPE = 'application/x-botsmith-block';
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -70,6 +72,7 @@ export default function FlowEditorPage() {
 function FlowEditor() {
   const { id: botId } = useParams<{ id: string }>();
   const { toast } = useToast();
+  const { t, tMessage } = useT();
   const qc = useQueryClient();
   const { screenToFlowPosition, fitView, setCenter, getZoom } = useReactFlow();
   const navigate = useNavigate();
@@ -110,18 +113,18 @@ function FlowEditor() {
   const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
     if (!remote || blocks !== null) return;
-    const template = FLOW_TEMPLATES.find((t) => t.id === searchParams.get('template'));
+    const template = FLOW_TEMPLATES.find((tpl) => tpl.id === searchParams.get('template'));
     if (template) {
-      history.reset(layout(structuredClone(template.nodes)));
+      history.reset(layout(localizeNodes(template.nodes, t)));
       setDirty(true);
       setPanel('test');
       setTimeout(() => fitView({ maxZoom: 1, duration: 300 }), 100);
       setSearchParams({}, { replace: true });
-      toast(`"${template.name}" loaded. Try it in the test chat, then Publish.`, 'info');
+      toast(t('"{name}" loaded. Try it in the test chat, then Publish.', { name: t(template.name) }), 'info');
     } else {
       history.reset(layout(remote.draft.nodes));
     }
-  }, [remote, blocks, searchParams, setSearchParams, toast, history, fitView]);
+  }, [remote, blocks, searchParams, setSearchParams, toast, history, fitView, t]);
 
   const { update: updateHistory } = history;
   const update = useCallback(
@@ -244,7 +247,7 @@ function FlowEditor() {
       : anchor?.position
         ? { x: anchor.position.x, y: anchor.position.y + 190 }
         : screenToFlowPosition({ x: window.innerWidth / 2 - 120, y: window.innerHeight / 3 });
-    const block = createBlock(type, position, all);
+    const block = createBlock(type, position, all, t);
     const freeHandle = !at && after && type !== 'start' ? outHandles(after).find((h) => !h.target) : undefined;
     update((prev) => [...prev.map((b) => (freeHandle && b.id === after!.id ? connect(b, freeHandle.id, block.id) : b)), block]);
     selectOnly([block.id]);
@@ -314,7 +317,7 @@ function FlowEditor() {
   const validFlow: Flow | null = validation?.success ? validation.data : null;
 
   const applyTemplate = (template: FlowTemplate) => {
-    update(() => layout(structuredClone(template.nodes)));
+    update(() => layout(localizeNodes(template.nodes, t)));
     selectOnly([]);
     setShowTemplates(false);
     setChatKey((k) => k + 1);
@@ -331,7 +334,7 @@ function FlowEditor() {
       qc.invalidateQueries({ queryKey: ['flow', botId] });
       return true;
     } catch (err) {
-      toast(errorMessage(err, 'Failed to save flow'), 'error');
+      toast(errorMessage(err, t('Failed to save flow')), 'error');
       return false;
     } finally {
       setSaving(false);
@@ -344,10 +347,10 @@ function FlowEditor() {
       if (dirty && !(await save())) return;
       const { data } = await flowsApi.publish(botId!);
       qc.invalidateQueries({ queryKey: ['flow', botId] });
-      if (data.warning) toast(data.warning, 'info');
-      else toast(bot?.isActive ? 'Published! Your bot is running the new flow.' : 'Published. Activate the bot to go live.', 'success');
+      if (data.warning) toast(tMessage(data.warning), 'info');
+      else toast(bot?.isActive ? t('Published! Your bot is running the new flow.') : t('Published. Activate the bot to go live.'), 'success');
     } catch (err) {
-      toast(errorMessage(err, 'Failed to publish'), 'error');
+      toast(errorMessage(err, t('Failed to publish')), 'error');
     } finally {
       setPublishing(false);
     }
@@ -407,7 +410,7 @@ function FlowEditor() {
     <>
           {PALETTE_GROUPS.map((group) => (
             <div key={group.title} className="space-y-1 pb-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 px-1 pt-1">{group.title}</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 px-1 pt-1">{t(group.title)}</p>
               {group.types.map((type) => {
                 const meta = BLOCKS[type];
                 const Icon = meta.icon;
@@ -420,15 +423,15 @@ function FlowEditor() {
                       e.dataTransfer.setData(DRAG_TYPE, type);
                       e.dataTransfer.effectAllowed = 'copy';
                     }}
-                    title="Click to add, or drag onto the canvas"
+                    title={t('Click to add, or drag onto the canvas')}
                     className="w-full flex items-start gap-2.5 p-2 rounded-xl text-left hover:bg-hob-cream transition-colors cursor-grab active:cursor-grabbing"
                   >
                     <span className={`p-1.5 rounded-lg ${meta.accent}`}>
                       <Icon className="w-3.5 h-3.5" />
                     </span>
                     <span>
-                      <span className="block text-sm font-medium text-hob-charcoal">{meta.label}</span>
-                      <span className="block text-[11px] text-gray-500 leading-tight">{meta.hint}</span>
+                      <span className="block text-sm font-medium text-hob-charcoal">{t(meta.label)}</span>
+                      <span className="block text-[11px] text-gray-500 leading-tight">{t(meta.hint)}</span>
                     </span>
                   </button>
                 );
@@ -436,10 +439,10 @@ function FlowEditor() {
             </div>
           ))}
           <div className="text-[11px] text-gray-400 px-1 pt-3 leading-snug space-y-1">
-            <p>Click or drag a block onto the canvas. Connect blocks by dragging from a gold dot, or with "go to" on the right.</p>
+            <p>{t('Click or drag a block onto the canvas. Connect blocks by dragging from a gold dot, or with "go to" on the right.')}</p>
             <p>
-              <Kbd>Delete</Kbd> removes what's selected · <Kbd>{MOD}+Z</Kbd> undo · <Kbd>{MOD}+D</Kbd> duplicate ·{' '}
-              <Kbd>{MOD}+C</Kbd>/<Kbd>{MOD}+V</Kbd> copy/paste · <Kbd>Shift</Kbd>+drag to select many
+              <Kbd>Delete</Kbd> {t("removes what's selected")} · <Kbd>{MOD}+Z</Kbd> {t('undo')} · <Kbd>{MOD}+D</Kbd> {t('duplicate')} ·{' '}
+              <Kbd>{MOD}+C</Kbd>/<Kbd>{MOD}+V</Kbd> {t('copy/paste')} · <Kbd>Shift</Kbd>+{t('drag to select many')}
             </p>
           </div>
     </>
@@ -452,13 +455,13 @@ function FlowEditor() {
               onClick={() => setPanel('edit')}
               className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg ${panel === 'edit' ? 'bg-white shadow-sm text-hob-indigo' : 'text-gray-500'}`}
             >
-              <Pencil className="w-3.5 h-3.5" /> Edit
+              <Pencil className="w-3.5 h-3.5" /> {t('Edit')}
             </button>
             <button
               onClick={() => setPanel('test')}
               className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg ${panel === 'test' ? 'bg-white shadow-sm text-hob-indigo' : 'text-gray-500'}`}
             >
-              <MessageCircle className="w-3.5 h-3.5" /> Test chat
+              <MessageCircle className="w-3.5 h-3.5" /> {t('Test chat')}
             </button>
           </div>
           <div className="flex-1 min-h-0 overflow-y-auto p-4 pt-1">
@@ -474,14 +477,14 @@ function FlowEditor() {
               />
             ) : selectedIds.size > 1 ? (
               <div className="text-sm text-gray-600 space-y-3">
-                <h2 className="font-serif text-lg font-bold text-hob-indigo">{selectedIds.size} blocks selected</h2>
-                <p className="text-xs text-gray-500">Drag any of them to move them together.</p>
+                <h2 className="font-serif text-lg font-bold text-hob-indigo">{t('{count} blocks selected', { count: selectedIds.size })}</h2>
+                <p className="text-xs text-gray-500">{t('Drag any of them to move them together.')}</p>
                 <div className="flex gap-2">
                   <Button size="sm" variant="ghost" onClick={() => pasteBlocks((blocks ?? []).filter((b) => selectedIds.has(b.id)))}>
-                    <Copy className="w-3.5 h-3.5" /> Duplicate
+                    <Copy className="w-3.5 h-3.5" /> {t('Duplicate')}
                   </Button>
                   <Button size="sm" variant="danger" onClick={deleteSelection}>
-                    <Trash2 className="w-3.5 h-3.5" /> Delete
+                    <Trash2 className="w-3.5 h-3.5" /> {t('Delete')}
                   </Button>
                 </div>
               </div>
@@ -502,38 +505,38 @@ function FlowEditor() {
         <Link
           to={`/bots/${botId}`}
           className="inline-flex items-center gap-1 min-w-0 text-sm text-gray-500 hover:text-hob-indigo"
-          title="Back to the bot"
+          title={t('Back to the bot')}
         >
           <ChevronLeft className="w-5 h-5 sm:w-4 sm:h-4 shrink-0" />
-          <span className="truncate max-w-[30vw] sm:max-w-none">{bot?.name ?? 'Bot'}</span>
+          <span className="truncate max-w-[30vw] sm:max-w-none">{bot?.name ?? t('Bot')}</span>
         </Link>
         <span className="hidden sm:inline text-gray-300">/</span>
-        <h1 className="hidden sm:block font-serif font-bold text-hob-indigo">Flow builder</h1>
+        <h1 className="hidden sm:block font-serif font-bold text-hob-indigo">{t('Flow builder')}</h1>
         <DraftStatus className="hidden md:inline-flex ml-2" dirty={dirty} unpublished={!!remote?.hasUnpublishedChanges} publishedAt={remote?.publishedAt} />
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           {problem && (
-            <span className="hidden md:inline-flex items-center gap-1 text-xs text-red-600 max-w-xs truncate" title={problem.message}>
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {problem.message}
+            <span className="hidden md:inline-flex items-center gap-1 text-xs text-red-600 max-w-xs truncate" title={tMessage(problem.message)}>
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {tMessage(problem.message)}
             </span>
           )}
           {problem && (
             <button
               className="md:hidden p-2 text-red-600"
-              aria-label="Show the problem"
-              onClick={() => toast(problem.message, 'error')}
+              aria-label={t('Show the problem')}
+              onClick={() => toast(tMessage(problem.message), 'error')}
             >
               <AlertTriangle className="w-5 h-5" />
             </button>
           )}
           <div className="flex items-center">
-            <IconButton title={`Undo (${MOD}+Z)`} disabled={!history.canUndo} onClick={() => { history.undo(); setDirty(true); }}>
+            <IconButton title={`${t('Undo')} (${MOD}+Z)`} disabled={!history.canUndo} onClick={() => { history.undo(); setDirty(true); }}>
               <Undo2 className="w-4 h-4" />
             </IconButton>
-            <IconButton title={`Redo (${MOD}+Shift+Z)`} disabled={!history.canRedo} onClick={() => { history.redo(); setDirty(true); }}>
+            <IconButton title={`${t('Redo')} (${MOD}+Shift+Z)`} disabled={!history.canRedo} onClick={() => { history.redo(); setDirty(true); }}>
               <Redo2 className="w-4 h-4" />
             </IconButton>
             <span className="hidden lg:inline-flex">
-              <IconButton title="Tidy up: arrange all blocks neatly" onClick={tidyUp}>
+              <IconButton title={t('Tidy up: arrange all blocks neatly')} onClick={tidyUp}>
                 <Wand2 className="w-4 h-4" />
               </IconButton>
             </span>
@@ -542,19 +545,19 @@ function FlowEditor() {
           <MoreMenu
             className="lg:hidden"
             items={[
-              { label: dirty ? 'Save draft (not live yet)' : 'Draft saved', icon: <Save className="w-4 h-4" />, onClick: () => void save(), disabled: !dirty || !!problem || saving },
-              { label: 'Templates', icon: <LayoutTemplate className="w-4 h-4" />, onClick: () => setShowTemplates(true) },
-              { label: 'Tidy up the blocks', icon: <Wand2 className="w-4 h-4" />, onClick: tidyUp },
-              { label: 'How it works', icon: <Pencil className="w-4 h-4" />, onClick: () => { selectOnly([]); setMobileSheet('edit'); } },
-              { label: 'Submissions', icon: <ClipboardList className="w-4 h-4" />, onClick: () => navigate(`/bots/${botId}/submissions`) },
+              { label: dirty ? t('Save draft (not live yet)') : t('Draft saved'), icon: <Save className="w-4 h-4" />, onClick: () => void save(), disabled: !dirty || !!problem || saving },
+              { label: t('Templates'), icon: <LayoutTemplate className="w-4 h-4" />, onClick: () => setShowTemplates(true) },
+              { label: t('Tidy up the blocks'), icon: <Wand2 className="w-4 h-4" />, onClick: tidyUp },
+              { label: t('How it works'), icon: <Pencil className="w-4 h-4" />, onClick: () => { selectOnly([]); setMobileSheet('edit'); } },
+              { label: t('Submissions'), icon: <ClipboardList className="w-4 h-4" />, onClick: () => navigate(`/bots/${botId}/submissions`) },
             ]}
           />
           <Button variant="ghost" size="sm" className="hidden lg:inline-flex" onClick={() => setShowTemplates(true)}>
-            <LayoutTemplate className="w-4 h-4" /> <span className="hidden xl:inline">Templates</span>
+            <LayoutTemplate className="w-4 h-4" /> <span className="hidden xl:inline">{t('Templates')}</span>
           </Button>
           <Link to={`/bots/${botId}/submissions`} className="hidden lg:block">
             <Button variant="ghost" size="sm">
-              <ClipboardList className="w-4 h-4" /> <span className="hidden xl:inline">Submissions</span>
+              <ClipboardList className="w-4 h-4" /> <span className="hidden xl:inline">{t('Submissions')}</span>
             </Button>
           </Link>
           <Button
@@ -564,18 +567,18 @@ function FlowEditor() {
             onClick={() => void save()}
             loading={saving}
             disabled={!dirty || !!problem}
-            title="Keeps your changes as a draft. People in Telegram still see the published version until you Publish."
+            title={t('Keeps your changes as a draft. People in Telegram still see the published version until you Publish.')}
           >
-            <Save className="w-4 h-4" /> Save draft
+            <Save className="w-4 h-4" /> {t('Save draft')}
           </Button>
           <Button
             size="sm"
             onClick={publish}
             loading={publishing}
             disabled={!!problem}
-            title="Saves your changes and makes them live in Telegram"
+            title={t('Saves your changes and makes them live in Telegram')}
           >
-            <Rocket className="w-4 h-4" /> Publish
+            <Rocket className="w-4 h-4" /> {t('Publish')}
           </Button>
         </div>
       </header>
@@ -624,10 +627,10 @@ function FlowEditor() {
             {selected && (
               <NodeToolbar nodeId={selected.id} isVisible position={Position.Top} offset={8}>
                 <div className="hidden lg:flex gap-1 bg-white rounded-lg shadow-md border border-gray-200 p-1">
-                  <IconButton title={`Duplicate (${MOD}+D)`} onClick={() => pasteBlocks([selected])}>
+                  <IconButton title={`${t('Duplicate')} (${MOD}+D)`} onClick={() => pasteBlocks([selected])}>
                     <Copy className="w-3.5 h-3.5" />
                   </IconButton>
-                  <IconButton title="Delete (Delete key)" onClick={deleteSelection} danger>
+                  <IconButton title={t('Delete (Delete key)')} onClick={deleteSelection} danger>
                     <Trash2 className="w-3.5 h-3.5" />
                   </IconButton>
                 </div>
@@ -644,22 +647,22 @@ function FlowEditor() {
               // Something is selected: what you can do with it
               <div className="pointer-events-auto flex-1 flex items-center gap-1 rounded-2xl bg-white shadow-lg border border-gray-200 p-1.5">
                 <span className="flex-1 min-w-0 px-2 text-sm font-medium text-hob-charcoal truncate">
-                  {selected ? BLOCKS[selected.type].label : `${selectedIds.size} blocks`}
+                  {selected ? t(BLOCKS[selected.type].label) : t('{count} blocks', { count: selectedIds.size })}
                 </span>
                 {selected && (
                   <Button size="sm" onClick={() => setMobileSheet('edit')}>
-                    <Pencil className="w-4 h-4" /> Edit
+                    <Pencil className="w-4 h-4" /> {t('Edit')}
                   </Button>
                 )}
                 {selected && (
-                  <IconButton title="Add a block after this one" onClick={() => setMobileSheet('add')}>
+                  <IconButton title={t('Add a block after this one')} onClick={() => setMobileSheet('add')}>
                     <Plus className="w-5 h-5" />
                   </IconButton>
                 )}
-                <IconButton title="Duplicate" onClick={() => pasteBlocks((blocks ?? []).filter((b) => selectedIds.has(b.id)))}>
+                <IconButton title={t('Duplicate')} onClick={() => pasteBlocks((blocks ?? []).filter((b) => selectedIds.has(b.id)))}>
                   <Copy className="w-5 h-5" />
                 </IconButton>
-                <IconButton title="Delete" onClick={deleteSelection} danger>
+                <IconButton title={t('Delete')} onClick={deleteSelection} danger>
                   <Trash2 className="w-5 h-5" />
                 </IconButton>
               </div>
@@ -672,14 +675,14 @@ function FlowEditor() {
                   }}
                   className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-white shadow-lg border border-gray-200 px-4 py-3 text-sm font-medium text-hob-indigo"
                 >
-                  <Play className="w-4 h-4" /> Test the bot
+                  <Play className="w-4 h-4" /> {t('Test the bot')}
                 </button>
                 <button
                   onClick={() => setMobileSheet('add')}
-                  aria-label="Add a block"
+                  aria-label={t('Add a block')}
                   className="pointer-events-auto ml-auto inline-flex items-center gap-2 rounded-full bg-hob-indigo text-white shadow-lg px-5 py-3 text-sm font-semibold"
                 >
-                  <Plus className="w-5 h-5" /> Add
+                  <Plus className="w-5 h-5" /> {t('Add')}
                 </button>
               </>
             )}
@@ -693,23 +696,23 @@ function FlowEditor() {
       </div>
 
       {/* Phones: pick a block, and the menu closes */}
-      <Sheet open={mobileSheet === 'add'} title="Add a block" onClose={() => setMobileSheet(null)}>
+      <Sheet open={mobileSheet === 'add'} title={t('Add a block')} onClose={() => setMobileSheet(null)}>
         <PickerGrid
           groups={PALETTE_GROUPS.map((g) => ({
-            title: g.title,
-            items: g.types.map((type) => ({ key: type, label: BLOCKS[type].label, icon: BLOCKS[type].icon, accent: BLOCKS[type].accent })),
+            title: t(g.title),
+            items: g.types.map((type) => ({ key: type, label: t(BLOCKS[type].label), icon: BLOCKS[type].icon, accent: BLOCKS[type].accent })),
           }))}
           onPick={(type) => addBlock(type as NodeType)}
         />
       </Sheet>
       <Sheet
         open={mobileSheet === 'edit'}
-        title={selected ? 'Edit block' : 'How your bot works'}
+        title={selected ? t('Edit block') : t('How your bot works')}
         tall
         onClose={() => setMobileSheet(null)}
         footer={
           <Button className="w-full" onClick={() => setMobileSheet(null)}>
-            Done
+            {t('Done')}
           </Button>
         }
       >
@@ -736,7 +739,7 @@ function FlowEditor() {
           )}
         </div>
       </Sheet>
-      <Sheet open={mobileSheet === 'test'} title="Test chat" tall onClose={() => setMobileSheet(null)}>
+      <Sheet open={mobileSheet === 'test'} title={t('Test chat')} tall onClose={() => setMobileSheet(null)}>
         <div className="h-full flex flex-col p-3">
           <TestChat key={chatKey} flow={validFlow} onActiveChange={setActiveId} hideTitle />
         </div>
@@ -750,15 +753,16 @@ function FlowEditor() {
 }
 
 function HowItWorks({ onTemplates, onTest }: { onTemplates: () => void; onTest: () => void }) {
+  const { t } = useT();
   const steps = [
-    ['1', 'A Command block starts the conversation', 'e.g. when someone sends /start. Each command also appears in the bot\'s "/" menu.'],
-    ['2', 'Blocks run top to bottom along the arrows', 'Send a message, ask a question, check the answer, save it, or take a payment.'],
-    ['3', 'Buttons branch the conversation', 'Each button gets its own arrow. Put buttons under a message, or show them as a keyboard like an app menu.'],
-    ['4', 'Try it, then Publish', 'The Test chat runs your bot right here. Publish makes it live in Telegram.'],
+    ['1', t('A Command block starts the conversation'), t('e.g. when someone sends /start. Each command also appears in the bot\'s "/" menu.')],
+    ['2', t('Blocks run top to bottom along the arrows'), t('Send a message, ask a question, check the answer, save it, or take a payment.')],
+    ['3', t('Buttons branch the conversation'), t('Each button gets its own arrow. Put buttons under a message, or show them as a keyboard like an app menu.')],
+    ['4', t('Try it, then Publish'), t('The Test chat runs your bot right here. Publish makes it live in Telegram.')],
   ];
   return (
     <div className="text-sm text-gray-600 space-y-4">
-      <h2 className="font-serif text-lg font-bold text-hob-indigo">How your bot works</h2>
+      <h2 className="font-serif text-lg font-bold text-hob-indigo">{t('How your bot works')}</h2>
       <ol className="space-y-3">
         {steps.map(([n, title, body]) => (
           <li key={n} className="flex gap-3">
@@ -772,13 +776,13 @@ function HowItWorks({ onTemplates, onTest }: { onTemplates: () => void; onTest: 
       </ol>
       <div className="flex gap-2">
         <Button size="sm" variant="secondary" onClick={onTemplates}>
-          <LayoutTemplate className="w-4 h-4" /> Start from a template
+          <LayoutTemplate className="w-4 h-4" /> {t('Start from a template')}
         </Button>
         <Button size="sm" variant="ghost" onClick={onTest}>
-          <MessageCircle className="w-4 h-4" /> Try it
+          <MessageCircle className="w-4 h-4" /> {t('Try it')}
         </Button>
       </div>
-      <p className="text-xs text-gray-400">Click any block on the canvas to edit it.</p>
+      <p className="text-xs text-gray-400">{t('Click any block on the canvas to edit it.')}</p>
     </div>
   );
 }
@@ -792,34 +796,35 @@ function TemplatePicker({
   onPick: (t: FlowTemplate) => void;
   onClose: () => void;
 }) {
+  const { t } = useT();
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-2xl shadow-xl max-w-3xl w-full p-6 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <h2 className="font-serif text-2xl font-bold text-hob-indigo">Start from a template</h2>
+        <h2 className="font-serif text-2xl font-bold text-hob-indigo">{t('Start from a template')}</h2>
         <p className="text-sm text-gray-500 mb-5">
-          Pick one, then change the texts and buttons to fit your business.
+          {t('Pick one, then change the texts and buttons to fit your business.')}
           {replaces && (
             <span className="block text-amber-700 mt-1">
-              This replaces what's on the canvas. Your live bot doesn't change until you publish.
+              {t("This replaces what's on the canvas. Your live bot doesn't change until you publish.")}
             </span>
           )}
         </p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {FLOW_TEMPLATES.map((t) => (
+          {FLOW_TEMPLATES.map((tpl) => (
             <button
-              key={t.id}
-              onClick={() => onPick(t)}
+              key={tpl.id}
+              onClick={() => onPick(tpl)}
               className="text-left p-4 rounded-xl border border-gray-200 hover:border-hob-indigo hover:bg-hob-cream transition-colors"
             >
-              <span className="text-2xl">{t.emoji}</span>
-              <span className="block font-semibold text-hob-charcoal mt-1">{t.name}</span>
-              <span className="block text-[11px] font-semibold uppercase tracking-wide text-hob-indigo/60">{t.category}</span>
-              <span className="block text-xs text-gray-500 mt-0.5">{t.description}</span>
+              <span className="text-2xl">{tpl.emoji}</span>
+              <span className="block font-semibold text-hob-charcoal mt-1">{t(tpl.name)}</span>
+              <span className="block text-[11px] font-semibold uppercase tracking-wide text-hob-indigo/60">{t(tpl.category)}</span>
+              <span className="block text-xs text-gray-500 mt-0.5">{t(tpl.description)}</span>
             </button>
           ))}
         </div>
         <div className="mt-5 text-right">
-          <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+          <Button variant="ghost" size="sm" onClick={onClose}>{t('Cancel')}</Button>
         </div>
       </div>
     </div>
