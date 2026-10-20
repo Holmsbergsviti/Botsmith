@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { ChevronDown, ChevronUp, Copy, Plus, Trash2 } from 'lucide-react';
 import { videoEmbedUrl, type AppBlock, type AppStats, type MiniApp } from '@hob/flow';
 import SortableList from '../ui/SortableList';
 import { useT } from '../../i18n';
@@ -22,6 +23,13 @@ interface Props {
   onSelect?: (id: string) => void;
   /** Builder preview: drag blocks by their grip to reorder */
   onReorder?: (blocks: AppBlock[]) => void;
+  /** Builder preview: add a block at a place, and move, copy or delete the selected one */
+  controls?: {
+    insert: (index: number) => void;
+    move: (id: string, dir: -1 | 1) => void;
+    duplicate: (id: string) => void;
+    remove: (id: string) => void;
+  };
 }
 
 // Telegram passes its theme as CSS variables; fall back to a light theme elsewhere
@@ -32,16 +40,18 @@ const T = {
   card: 'var(--tg-theme-secondary-bg-color, #f3f4f6)',
 };
 
-export default function AppRenderer({ app, stats, handlers, selectedId, onSelect, onReorder }: Props) {
+export default function AppRenderer({ app, stats, handlers, selectedId, onSelect, onReorder, controls }: Props) {
   const preview = !!onSelect;
   const { t } = useT();
 
-  const wrap = (block: AppBlock, handle?: React.ReactNode) => (
+  const wrap = (block: AppBlock, index: number, handle?: React.ReactNode) => (
     <div
       key={block.id}
       onClickCapture={
         preview
           ? (e) => {
+              // The block's own buttons (add, move, copy, delete) work as buttons
+              if ((e.target as HTMLElement).closest('[data-builder-control]')) return;
               e.preventDefault();
               e.stopPropagation();
               onSelect!(block.id);
@@ -63,6 +73,26 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
           {handle}
         </div>
       )}
+      {preview && controls && (
+        <button
+          type="button"
+          data-builder-control
+          aria-label={t('Add a block here')}
+          title={t('Add a block here')}
+          onClick={() => controls.insert(index)}
+          className="absolute -top-[18px] left-1/2 -translate-x-1/2 z-20 w-6 h-6 rounded-full bg-sky-500 text-white shadow flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100"
+        >
+          <Plus className="w-4 h-4" />
+        </button>
+      )}
+      {preview && controls && selectedId === block.id && (
+        <div data-builder-control className="absolute -top-3 right-0 z-20 hidden lg:flex items-center rounded-md bg-white shadow border border-gray-200 text-gray-500">
+          <ToolButton label={t('Move up')} onClick={() => controls.move(block.id, -1)}><ChevronUp className="w-4 h-4" /></ToolButton>
+          <ToolButton label={t('Move down')} onClick={() => controls.move(block.id, 1)}><ChevronDown className="w-4 h-4" /></ToolButton>
+          <ToolButton label={t('Duplicate')} onClick={() => controls.duplicate(block.id)}><Copy className="w-4 h-4" /></ToolButton>
+          <ToolButton label={t('Delete')} onClick={() => controls.remove(block.id)} danger><Trash2 className="w-4 h-4" /></ToolButton>
+        </div>
+      )}
       <Block block={block} app={app} stats={stats} handlers={handlers} />
     </div>
   );
@@ -75,13 +105,30 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
           items={app.blocks}
           getId={(b) => b.id}
           onReorder={onReorder}
-          renderItem={(block, _i, handle) => wrap(block, handle)}
+          renderItem={(block, i, handle) => wrap(block, i, handle)}
         />
       ) : (
-        app.blocks.map((block) => wrap(block))
+        app.blocks.map((block, i) => wrap(block, i))
+      )}
+      {preview && controls && (
+        <button
+          type="button"
+          onClick={() => controls.insert(app.blocks.length)}
+          className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-sky-300 py-3 text-sm font-medium text-sky-600 hover:bg-sky-50"
+        >
+          <Plus className="w-4 h-4" /> {t('Add a block')}
+        </button>
       )}
       {!app.blocks.length && <p style={{ color: T.hint }} className="text-center py-10">{t('Add blocks to build your app.')}</p>}
     </div>
+  );
+}
+
+function ToolButton({ label, onClick, danger, children }: { label: string; onClick: () => void; danger?: boolean; children: React.ReactNode }) {
+  return (
+    <button type="button" title={label} aria-label={label} onClick={onClick} className={`p-1.5 hover:bg-gray-100 ${danger ? 'hover:text-red-600' : 'hover:text-hob-indigo'}`}>
+      {children}
+    </button>
   );
 }
 

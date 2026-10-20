@@ -96,5 +96,6 @@ const ru: Record<string, string> = {
   'Send now': 'Отправить сейчас',
   'Remove bot': 'Убрать бота',
   'Delete this copy': 'Удалить эту копию',
+  'Add a block here': 'Добавить блок сюда',
 };
 export default ru;

@@ -67,6 +67,8 @@ export default function AppBuilderPage() {
   const [showTemplates, setShowTemplates] = useState(false);
   const [templateCategory, setTemplateCategory] = useState('All');
   // On phones the preview fills the screen; adding and editing open as sheets
+  // Where the + in the preview was pressed: the picker adds the block there
+  const [insertAt, setInsertAt] = useState<number | null>(null);
   const [mobileSheet, setMobileSheet] = useState<'add' | 'edit' | null>(null);
 
   // ?template=<id> (from the Templates page) loads that template as an unsaved draft
@@ -98,8 +100,8 @@ export default function AppBuilderPage() {
     setMobileSheet(null);
   };
 
-  const duplicateSelected = () => {
-    const original = app?.blocks.find((b) => b.id === selectedId);
+  const duplicateSelected = (id = selectedId) => {
+    const original = app?.blocks.find((b) => b.id === id);
     if (!original) return;
     const copy = { ...structuredClone(original), id: Math.random().toString(36).slice(2, 8) };
     setBlocks((blocks) => {
@@ -114,11 +116,11 @@ export default function AppBuilderPage() {
   const stats = useMemo(() => (app ? PREVIEW_STATS(app) : null), [app]);
   const selected = app?.blocks.find((b) => b.id === selectedId) ?? null;
 
-  const addBlock = (type: AppBlock['type']) => {
+  const addBlock = (type: AppBlock['type'], index?: number) => {
     const block = createAppBlock(type, t);
-    // Insert after the selected block, or at the end
+    // Insert where the + was pressed, else after the selected block, else at the end
     setBlocks((blocks) => {
-      const at = selectedId ? blocks.findIndex((b) => b.id === selectedId) + 1 : blocks.length;
+      const at = index ?? (selectedId ? blocks.findIndex((b) => b.id === selectedId) + 1 : blocks.length);
       return [...blocks.slice(0, at), block, ...blocks.slice(at)];
     });
     setSelectedId(block.id);
@@ -371,6 +373,18 @@ export default function AppBuilderPage() {
                   selectedId={selectedId}
                   onSelect={setSelectedId}
                   onReorder={(blocks) => setBlocks(() => blocks)}
+                  controls={{
+                    insert: setInsertAt,
+                    move,
+                    duplicate: (id) => {
+                      setSelectedId(id);
+                      duplicateSelected(id);
+                    },
+                    remove: (id) => {
+                      setBlocks((blocks) => blocks.filter((b) => b.id !== id));
+                      setSelectedId(null);
+                    },
+                  }}
                 />
               </div>
             </div>
@@ -419,6 +433,27 @@ export default function AppBuilderPage() {
           </button>
         )}
       </div>
+
+      {insertAt !== null && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40" onClick={() => setInsertAt(null)}>
+          <div className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl max-h-[80vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-4 pt-4">
+              <h2 className="font-serif text-lg font-bold text-hob-indigo">{t('Add a block')}</h2>
+              <button onClick={() => setInsertAt(null)} className="text-sm text-gray-400 hover:text-gray-600">{t('Cancel')}</button>
+            </div>
+            <PickerGrid
+              groups={APP_PALETTE_GROUPS.map((g) => ({
+                title: t(g.title),
+                items: g.types.map((type) => ({ key: type, label: t(APP_BLOCKS[type].label), icon: APP_BLOCKS[type].icon })),
+              }))}
+              onPick={(type) => {
+                addBlock(type as AppBlock['type'], insertAt);
+                setInsertAt(null);
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       <Sheet open={mobileSheet === 'add'} title={t('Add a block')} onClose={() => setMobileSheet(null)}>
         <PickerGrid
