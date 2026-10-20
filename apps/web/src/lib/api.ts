@@ -474,3 +474,9 @@ export interface ChannelPost {
   error?: string | null;
   createdAt: string;
 }
+
+// Photo uploads: the server signs a one-time link and the browser sends the file straight to storage
+export const uploadsApi = {
+  sign: (contentType: string, size: number) =>
+    api.post<{ uploadUrl: string; publicUrl: string }>('/uploads/sign', { contentType, size }),
+};

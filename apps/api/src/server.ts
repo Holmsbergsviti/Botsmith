@@ -25,6 +25,7 @@ import broadcastRoutes from './routes/broadcasts.js';
 import statsRoutes from './routes/stats.js';
 import templateRoutes, { applyTemplateRoutes } from './routes/templates.js';
 import webhookRoutes from './routes/webhook.js';
+import uploadRoutes from './routes/uploads.js';
 import builderBotRoutes, { setupBuilderBot } from './routes/builderBot.js';
 import { backfillTelegramBotIds } from './lib/botService.js';
 
@@ -91,6 +92,7 @@ export async function buildServer() {
       await api.register(billingRoutes, { prefix: '/billing' });
       await api.register(broadcastRoutes, { prefix: '/bots/:id' });
       await api.register(publicAppRoutes, { prefix: '/public/apps/:botId' });
+      await api.register(uploadRoutes, { prefix: '/uploads' });
       await api.register(templateRoutes, { prefix: '/templates' });
       await api.register(applyTemplateRoutes, { prefix: '/bots' });
     },

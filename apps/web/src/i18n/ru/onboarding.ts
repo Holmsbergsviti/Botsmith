@@ -55,5 +55,14 @@ const ru: Record<string, string> = {
   'Test it': 'Проверить',
   'Link copied': 'Ссылка скопирована',
   'Copy link': 'Копировать ссылку',
+  'Choose photo': 'Выбрать фото',
+  'Remove photo': 'Убрать фото',
+  'Bot picture (optional)': 'Картинка бота (необязательно)',
+  'Only JPG, PNG or WebP photos': 'Только фото JPG, PNG или WebP',
+  'Photos can be up to 5 MB': 'Фото может весить до 5 МБ',
+  'Could not upload the photo. Try again.': 'Не удалось загрузить фото. Попробуйте ещё раз.',
+  'Photo uploads are not set up yet. Paste an image link instead.': 'Загрузка фото ещё не настроена. Вставьте ссылку на картинку.',
+  'Could not start the upload. Try again.': 'Не удалось начать загрузку. Попробуйте ещё раз.',
+  'Invalid photo': 'Некорректное фото',
 };
 export default ru;

@@ -9,6 +9,7 @@ import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
 import InfoTip from '../components/InfoTip';
 import PublishDialog from '../components/PublishDialog';
+import ImageField from '../components/ImageField';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import Input from '../components/ui/Input';
@@ -239,11 +240,10 @@ export default function BotEditorPage() {
                 onChange={(e) => setSettingsForm((s) => ({ ...s, welcomeMessage: e.target.value }))}
                 rows={3}
               />
-              <Input
-                label={t('Avatar URL (optional)')}
-                type="url"
+              <ImageField
+                label={t('Bot picture (optional)')}
                 value={settingsForm.avatarUrl}
-                onChange={(e) => setSettingsForm((s) => ({ ...s, avatarUrl: e.target.value }))}
+                onValue={(v) => setSettingsForm((s) => ({ ...s, avatarUrl: v }))}
               />
               <div className="flex gap-3">
                 <Button variant="ghost" onClick={() => setEditSettings(false)}>{t('Cancel')}</Button>

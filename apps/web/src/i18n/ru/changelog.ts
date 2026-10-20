@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Choose photos from your gallery': 'Выбирайте фото из галереи',
+  'Pick a photo from your phone gallery or computer for your bot picture, messages, broadcasts, channel posts and Mini App blocks': 'Выбирайте фото из галереи телефона или с компьютера для картинки бота, сообщений, рассылок, постов в каналах и блоков мини-приложения',
+  'Photos are shrunk before uploading; JPG, PNG and WebP up to 5 MB. Pasting an image link still works': 'Перед загрузкой фото уменьшаются; JPG, PNG и WebP до 5 МБ. Ссылку на картинку по-прежнему можно вставить',
   'A simpler bot page': 'Страница бота стала проще',
   'Tools are grouped into Build, Talk, Grow and Results, and a draft shows only what it can use': 'Инструменты собраны в группы «Создание», «Общение», «Рост» и «Результаты», а черновик показывает только то, что ему доступно',
   'A Next step card shows the one thing to do now: test, publish, then share the link': 'Карточка «Следующий шаг» показывает одно действие: проверить, опубликовать, поделиться ссылкой',
