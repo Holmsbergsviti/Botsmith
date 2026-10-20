@@ -19,7 +19,7 @@ declare global {
 }
 
 /** "Continue with Google". Shows nothing until VITE_GOOGLE_CLIENT_ID is set. */
-export default function GoogleButton({ onDone }: { onDone: (isNew: boolean) => void }) {
+export default function GoogleButton({ onDone, divider = true }: { onDone: (isNew: boolean) => void; divider?: boolean }) {
   const holder = useRef<HTMLDivElement>(null);
   const { login } = useAuth();
   const { toast } = useToast();
@@ -62,7 +62,7 @@ export default function GoogleButton({ onDone }: { onDone: (isNew: boolean) => v
 
   if (!CLIENT_ID) return null;
   return (
-    <div className="mb-5">
+    <div className={divider ? 'mb-5' : undefined}>
       <div className="group relative mx-auto h-10 w-full max-w-[400px]">
         <div
           aria-hidden
@@ -79,9 +79,11 @@ export default function GoogleButton({ onDone }: { onDone: (isNew: boolean) => v
           privacy: <Link to="/privacy" className="underline">{t('privacy policy')}</Link>,
         })}
       </p>
-      <div className="flex items-center gap-3 mt-5 text-xs text-gray-400">
-        <span className="flex-1 h-px bg-gray-200" /> {t('or with email')} <span className="flex-1 h-px bg-gray-200" />
-      </div>
+      {divider && (
+        <div className="flex items-center gap-3 mt-5 text-xs text-gray-400">
+          <span className="flex-1 h-px bg-gray-200" /> {t('or with email')} <span className="flex-1 h-px bg-gray-200" />
+        </div>
+      )}
     </div>
   );
 }

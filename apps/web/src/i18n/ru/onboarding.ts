@@ -97,5 +97,10 @@ const ru: Record<string, string> = {
   'Remove bot': 'Убрать бота',
   'Delete this copy': 'Удалить эту копию',
   'Add a block here': 'Добавить блок сюда',
+  'Choose how to continue': 'Выберите, как продолжить',
+  'Use the account you prefer. You can change it later.': 'Используйте удобный аккаунт. Позже его можно сменить.',
+  'Continue with Telegram': 'Продолжить через Telegram',
+  'Log in with email': 'Войти по email',
+  'Open this page from the Botsmith bot in Telegram to use your Telegram account.': 'Откройте эту страницу из бота Botsmith в Telegram, чтобы войти через аккаунт Telegram.',
 };
 export default ru;
