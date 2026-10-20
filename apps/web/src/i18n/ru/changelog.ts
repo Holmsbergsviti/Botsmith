@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Up to date: the new way to start': 'Всё актуально: новый способ начать',
+  'The home page and the Botsmith bot in Telegram now describe the new start: say what your bot is for, build and test it, publish when ready': 'Главная страница и бот Botsmith в Telegram теперь описывают новый старт: скажите, для чего бот, соберите и проверьте его, опубликуйте, когда будете готовы',
+  'In Telegram, /mybots shows drafts with a Publish button': 'В Telegram команда /mybots показывает черновики с кнопкой «Опубликовать»',
+  'The newsletter form on the home page shows clear errors and a tidier footer': 'Форма подписки на главной показывает понятные ошибки, а подвал стал аккуратнее',
   'Grow prices in cents per person': 'Цены Grow — в центах за человека',
   'Grow now starts at $4.99 a month for 500 people, about 1¢ each': 'Теперь Grow стоит от $4,99 в месяц за 500 человек — около 1¢ за каждого',
   'The price bands are shown per person (0.5¢, 0.3¢, 0.2¢, 0.1¢) instead of per 1,000 people': 'Диапазоны цен теперь показаны за человека (0,5¢, 0,3¢, 0,2¢, 0,1¢), а не за 1 000 человек',

@@ -1,5 +1,11 @@
 // Home page and the pricing block (also shown on the Account page)
 const ru: Record<string, string> = {
+  'Say what your bot is for': 'Скажите, для чего вам бот',
+  'Pick a goal and a starting template and you get a draft bot in seconds. No Telegram bot needed yet.': 'Выберите цель и шаблон — и черновик бота готов за секунды. Бот в Telegram пока не нужен.',
+  'Build it and try it': 'Соберите и проверьте',
+  'Edit it step by step or as a Mini App, and try it in the built-in test chat. No code required.': 'Собирайте шаг за шагом или как мини-приложение и проверяйте во встроенном тестовом чате. Код не нужен.',
+  'Publish to Telegram': 'Опубликуйте в Telegram',
+  'When you like it, press Publish and we walk you through @BotFather. Hosting, uptime and delivery are on us.': 'Когда всё нравится, нажмите «Опубликовать» — мы проведём вас через @BotFather. Хостинг, работа без сбоев и доставка — на нас.',
   // Hero
   'Now in public beta': 'Открытая бета-версия',
   'Every bot has': 'У каждого бота',
@@ -15,15 +21,6 @@ const ru: Record<string, string> = {
   // How it works
   'Up and running in 3 steps': 'Запуск в 3 шага',
   'No DevOps, no servers, no surprises.': 'Без DevOps, без серверов, без сюрпризов.',
-  'Get your token from @BotFather': 'Получите токен у @BotFather',
-  'Create a bot on Telegram and copy your API token. Takes less than 2 minutes.':
-    'Создайте бота в Telegram и скопируйте его API-токен. Это займёт меньше 2 минут.',
-  'Build with our visual editor': 'Соберите бота в визуальном редакторе',
-  'Start from a template, connect blocks, and try it in the built-in test chat. No code required.':
-    'Начните с шаблона, соедините блоки и проверьте бота во встроенном тестовом чате. Код не нужен.',
-  'Go live instantly': 'Запуск в один клик',
-  "Hit 'Activate' and your bot is live. We handle hosting, uptime, and delivery.":
-    'Нажмите «Включить» — и бот заработает. Хостинг, доступность и доставку сообщений мы берём на себя.',
 
   // Features
   "Everything your bot needs, nothing it doesn't.": 'Всё, что нужно боту, и ничего лишнего.',

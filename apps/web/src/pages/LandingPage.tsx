@@ -50,20 +50,20 @@ export default function LandingPage() {
   const howItWorks = [
     {
       step: '01',
-      title: t('Get your token from @BotFather'),
-      description: t('Create a bot on Telegram and copy your API token. Takes less than 2 minutes.'),
+      title: t('Say what your bot is for'),
+      description: t('Pick a goal and a starting template and you get a draft bot in seconds. No Telegram bot needed yet.'),
       icon: <MessageSquare className="w-6 h-6" />,
     },
     {
       step: '02',
-      title: t('Build with our visual editor'),
-      description: t('Start from a template, connect blocks, and try it in the built-in test chat. No code required.'),
+      title: t('Build it and try it'),
+      description: t('Edit it step by step or as a Mini App, and try it in the built-in test chat. No code required.'),
       icon: <Zap className="w-6 h-6" />,
     },
     {
       step: '03',
-      title: t('Go live instantly'),
-      description: t("Hit 'Activate' and your bot is live. We handle hosting, uptime, and delivery."),
+      title: t('Publish to Telegram'),
+      description: t('When you like it, press Publish and we walk you through @BotFather. Hosting, uptime and delivery are on us.'),
       icon: <Globe className="w-6 h-6" />,
     },
   ];
