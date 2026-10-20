@@ -148,7 +148,7 @@ export default function CommandFormPage() {
           <ChevronLeft className="w-4 h-4" /> {t('Back to bot')}
         </Link>
 
-        <h1 className="font-serif text-3xl font-bold text-hob-indigo mb-8">
+        <h1 className="font-serif text-2xl sm:text-3xl font-bold text-hob-indigo mb-8">
           {isEdit ? t('Edit command') : t('New command')}
         </h1>
 

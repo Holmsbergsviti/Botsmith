@@ -115,7 +115,7 @@ export default function LandingPage() {
       {/* How it works */}
       <section className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
         <div className="text-center mb-16">
-          <h2 className="font-serif text-4xl font-bold text-hob-indigo mb-4">
+          <h2 className="font-serif text-3xl sm:text-4xl font-bold text-hob-indigo mb-4">
             {t('Up and running in 3 steps')}
           </h2>
           <p className="text-gray-500 text-lg">{t('No DevOps, no servers, no surprises.')}</p>
@@ -142,7 +142,7 @@ export default function LandingPage() {
         <div className="max-w-5xl mx-auto px-6">
           <div className="grid md:grid-cols-2 gap-16 items-center">
             <div>
-              <h2 className="font-serif text-4xl font-bold text-hob-indigo mb-6">
+              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-hob-indigo mb-6">
                 {t("Everything your bot needs, nothing it doesn't.")}
               </h2>
               <ul className="space-y-4">
@@ -198,7 +198,7 @@ export default function LandingPage() {
       {/* Pricing */}
       <section id="pricing" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
         <div className="text-center mb-10">
-          <h2 className="font-serif text-4xl font-bold text-hob-indigo mb-4">{t('Pay for the people you reach')}</h2>
+          <h2 className="font-serif text-3xl sm:text-4xl font-bold text-hob-indigo mb-4">{t('Pay for the people you reach')}</h2>
           <p className="text-gray-500 text-lg">{t('Start free. As you grow, you pay more in total and less for each person.')}</p>
         </div>
         <PricingPlans
@@ -216,7 +216,7 @@ export default function LandingPage() {
       {/* Product news sign-up */}
       <section className="bg-hob-indigo text-white py-16 sm:py-24">
         <div className="max-w-xl mx-auto px-4 sm:px-6 text-center">
-          <h2 className="font-serif text-3xl font-bold mb-4">{t('Get notified about new features')}</h2>
+          <h2 className="font-serif text-2xl sm:text-3xl font-bold mb-4">{t('Get notified about new features')}</h2>
           <p className="text-white/70 mb-8">
             {t("New blocks and features are on the way. Leave your email and we'll tell you when they launch.")}
           </p>

@@ -94,7 +94,7 @@ export default function AccountPage() {
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6">
-        <h1 className="font-serif text-3xl font-bold text-hob-indigo">{t('Your account')}</h1>
+        <h1 className="font-serif text-2xl sm:text-3xl font-bold text-hob-indigo">{t('Your account')}</h1>
 
         <Card icon={<UserCircle className="w-5 h-5" />} title={t('Details')}>
           <dl className="grid sm:grid-cols-3 gap-4 text-sm">

@@ -18,6 +18,17 @@
     text-wrap: pretty;
   }
 
+  /* Longer Russian texts must never push the page sideways; long words break instead */
+  body {
+    overflow-x: clip;
+  }
+  h1, h2, h3, p, li, label {
+    overflow-wrap: break-word;
+  }
+  p, li {
+    hyphens: auto;
+  }
+
   button:not(:disabled), [role='button'] {
     cursor: pointer;
   }
