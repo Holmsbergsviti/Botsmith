@@ -6,6 +6,7 @@ import { botsApi, templatesApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
 import Button from '../components/ui/Button';
+import PracticeButton from '../components/PracticeButton';
 import Input from '../components/ui/Input';
 import Textarea from '../components/ui/Textarea';
 import Badge from '../components/ui/Badge';
@@ -192,6 +193,10 @@ export default function NewBotPage() {
               >
                 Verify & Continue <ChevronRight className="w-4 h-4" />
               </Button>
+              <div className="border-t border-gray-100 pt-4 text-center space-y-2">
+                <p className="text-sm text-gray-500">No bot yet, or just looking around?</p>
+                <PracticeButton className="w-full" />
+              </div>
             </div>
           )}
 

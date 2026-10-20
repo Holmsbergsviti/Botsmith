@@ -4,7 +4,7 @@ import { Prisma } from '@hob/db';
 import { decryptToken } from '../lib/crypto.js';
 import { botApi } from '../lib/telegram.js';
 import { publishPost } from '../lib/channels.js';
-import { activateBot } from '../lib/botService.js';
+import { activateBot, CONNECT_FIRST } from '../lib/botService.js';
 import { accessibleBot } from '../lib/access.js';
 
 // Channels and groups the bot posts to, and its posts. Mounted under /api/bots/:id
@@ -52,6 +52,7 @@ const channelRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post('/channels/connect', { preHandler: [fastify.authenticate] }, async (request, reply) => {
     const bot = await ownedBot(request);
     if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    if (bot.isDemo) return reply.status(400).send({ error: CONNECT_FIRST });
     const body = connectBody.safeParse(request.body);
     if (!body.success) return reply.status(400).send({ error: 'Enter the channel @username' });
 
@@ -93,6 +94,7 @@ const channelRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post('/posts', { preHandler: [fastify.authenticate] }, async (request, reply) => {
     const bot = await ownedBot(request);
     if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    if (bot.isDemo) return reply.status(400).send({ error: CONNECT_FIRST });
     const body = postBody.safeParse(request.body);
     if (!body.success) return reply.status(400).send({ error: body.error.issues[0]?.message ?? 'Invalid post' });
     const chat = await fastify.prisma.telegramChat.findFirst({ where: { id: body.data.chatId, botId: bot.id } });

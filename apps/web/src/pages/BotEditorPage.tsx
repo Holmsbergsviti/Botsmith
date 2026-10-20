@@ -157,9 +157,13 @@ export default function BotEditorPage() {
             <div className="min-w-0">
               <div className="flex items-center gap-3 flex-wrap">
                 <h1 className="font-serif text-2xl sm:text-3xl font-bold text-hob-indigo break-words">{botData.name}</h1>
-                <Badge variant={botData.isActive ? 'active' : 'inactive'}>
-                  {botData.isActive ? 'Active' : 'Paused'}
-                </Badge>
+                {botData.practice ? (
+                  <Badge variant="category">Practice</Badge>
+                ) : (
+                  <Badge variant={botData.isActive ? 'active' : 'inactive'}>
+                    {botData.isActive ? 'Active' : 'Paused'}
+                  </Badge>
+                )}
               </div>
               {botData.username && <p className="text-gray-400 text-sm">@{botData.username}</p>}
             </div>
@@ -168,16 +172,29 @@ export default function BotEditorPage() {
             <Button variant="ghost" size="sm" onClick={openSettings}>
               <Settings className="w-4 h-4" /> Settings
             </Button>
-            <Button
-              variant={botData.isActive ? 'danger' : 'primary'}
-              size="sm"
-              loading={toggling}
-              onClick={toggleActive}
-            >
-              {botData.isActive ? <><ZapOff className="w-4 h-4" /> Pause</> : <><Zap className="w-4 h-4" /> Activate</>}
-            </Button>
+            {!botData.practice && (
+              <Button
+                variant={botData.isActive ? 'danger' : 'primary'}
+                size="sm"
+                loading={toggling}
+                onClick={toggleActive}
+              >
+                {botData.isActive ? <><ZapOff className="w-4 h-4" /> Pause</> : <><Zap className="w-4 h-4" /> Activate</>}
+              </Button>
+            )}
           </div>
         </div>
+
+        {botData.practice && (
+          <ConnectTelegram
+            onConnect={async (token) => {
+              const { data } = await botsApi.connect(id!, token);
+              toast(`Connected${data.bot.username ? ` to @${data.bot.username}` : ''}. Your bot is live! 🚀`, 'success');
+              qc.invalidateQueries({ queryKey: ['bot', id] });
+              qc.invalidateQueries({ queryKey: ['bots'] });
+            }}
+          />
+        )}
 
         {botData.duplicateOf && (
           <DuplicateBanner
@@ -346,6 +363,50 @@ export default function BotEditorPage() {
           )}
         </div>
       </main>
+    </div>
+  );
+}
+
+/** A practice bot: explain it, and connect a Telegram bot token to go live. */
+function ConnectTelegram({ onConnect }: { onConnect: (token: string) => Promise<void> }) {
+  const [token, setToken] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState('');
+  return (
+    <div className="mb-6 rounded-2xl border border-hob-gold/40 bg-hob-gold/10 p-4 sm:p-5 space-y-3">
+      <p className="font-semibold text-hob-charcoal">This is a practice bot</p>
+      <p className="text-sm text-gray-600">
+        Build flows and Mini Apps and try them in the test chat. Nothing reaches Telegram yet. When you're ready, make a bot in
+        @BotFather (send <code className="bg-white/70 rounded px-1">/newbot</code>), copy its token and paste it here. Everything you built
+        goes live right away.
+      </p>
+      <form
+        className="flex flex-col sm:flex-row gap-2"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setError('');
+          try {
+            await onConnect(token.trim());
+          } catch (err) {
+            setError((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Could not connect');
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <input
+          aria-label="Bot token"
+          value={token}
+          onChange={(e) => setToken(e.target.value)}
+          placeholder="1234567890:ABCdef…"
+          className="flex-1 px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white outline-none focus:border-hob-indigo"
+        />
+        <Button size="sm" type="submit" loading={busy} disabled={!token.trim()}>
+          <Zap className="w-4 h-4" /> Connect and go live
+        </Button>
+      </form>
+      {error && <p className="text-sm text-red-600">{error}</p>}
     </div>
   );
 }

@@ -176,6 +176,14 @@ pnpm dev
 
 ---
 
+## Practice bots
+
+People without a bot token can press **Try without a bot** (dashboard or New bot page). That makes a
+practice bot (`Bot.isDemo`) with a placeholder token: the flow and Mini App builders and the test chat
+work, while anything that talks to Telegram (activate, broadcasts, channels, giveaways, inbox replies)
+answers "Connect your Telegram bot first". `POST /api/bots/:id/connect` with a real token turns it into a
+normal bot, sets the webhook and applies the published flow's commands and Mini App button.
+
 ## Connecting a Telegram Bot (local dev)
 
 Telegram requires a public HTTPS URL for webhooks. Use [ngrok](https://ngrok.com/) to tunnel localhost:

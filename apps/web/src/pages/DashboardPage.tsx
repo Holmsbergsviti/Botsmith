@@ -7,6 +7,7 @@ import { botsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
+import PracticeButton from '../components/PracticeButton';
 import Spinner from '../components/ui/Spinner';
 import Navbar from '../components/layout/Navbar';
 
@@ -80,7 +81,7 @@ interface BotCardProps {
     username?: string;
     isActive: boolean;
     commandCount?: number;
-    userCount?: number; shared?: boolean; duplicate?: boolean;
+    userCount?: number; shared?: boolean; duplicate?: boolean; practice?: boolean;
   };
   onToggle: (id: string, isActive: boolean) => void;
 }
@@ -101,10 +102,14 @@ function BotCard({ bot, onToggle }: BotCardProps) {
           </div>
         </div>
         <div className="flex flex-col items-end gap-1">
-          <Badge variant={bot.isActive ? 'active' : 'inactive'}>
-            {bot.isActive ? 'Active' : 'Paused'}
-          </Badge>
-          {bot.duplicate ? (
+          {bot.practice ? (
+            <Badge variant="category">Practice</Badge>
+          ) : (
+            <Badge variant={bot.isActive ? 'active' : 'inactive'}>
+              {bot.isActive ? 'Active' : 'Paused'}
+            </Badge>
+          )}
+          {bot.practice ? null : bot.duplicate ? (
             <Badge variant="category">Second copy</Badge>
           ) : bot.shared ? (
             <Badge>Shared with you</Badge>
@@ -129,17 +134,25 @@ function BotCard({ bot, onToggle }: BotCardProps) {
             <Settings className="w-4 h-4" /> Edit
           </Button>
         </Link>
-        <Button
-          variant={bot.isActive ? 'danger' : 'primary'}
-          size="sm"
-          onClick={() => onToggle(bot.id, bot.isActive)}
-        >
-          {bot.isActive ? (
-            <><ZapOff className="w-4 h-4" /> Pause</>
-          ) : (
-            <><Zap className="w-4 h-4" /> Activate</>
-          )}
-        </Button>
+        {bot.practice ? (
+          <Link to={`/bots/${bot.id}`}>
+            <Button variant="primary" size="sm">
+              <Zap className="w-4 h-4" /> Connect
+            </Button>
+          </Link>
+        ) : (
+          <Button
+            variant={bot.isActive ? 'danger' : 'primary'}
+            size="sm"
+            onClick={() => onToggle(bot.id, bot.isActive)}
+          >
+            {bot.isActive ? (
+              <><ZapOff className="w-4 h-4" /> Pause</>
+            ) : (
+              <><Zap className="w-4 h-4" /> Activate</>
+            )}
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -159,11 +172,15 @@ function EmptyState() {
       <p className="text-gray-500 mb-8 max-w-sm mx-auto">
         Create your first Telegram bot in under 5 minutes. No code required.
       </p>
-      <Link to="/bots/new">
-        <Button variant="secondary" size="lg">
-          <Plus className="w-5 h-5" /> Create your first bot
-        </Button>
-      </Link>
+      <div className="flex flex-col sm:flex-row gap-3 justify-center">
+        <Link to="/bots/new">
+          <Button variant="secondary" size="lg" className="w-full">
+            <Plus className="w-5 h-5" /> Create your first bot
+          </Button>
+        </Link>
+        <PracticeButton size="lg" />
+      </div>
+      <p className="text-xs text-gray-400 mt-4">No Telegram bot yet? Try everything with a practice bot and connect it later.</p>
     </div>
   );
 }

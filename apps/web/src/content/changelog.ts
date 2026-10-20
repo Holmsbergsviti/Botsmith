@@ -20,6 +20,15 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-10-20',
+    title: 'Try Botsmith without a bot',
+    tag: 'New',
+    items: [
+      'Sign up and press "Try without a bot" to build flows and Mini Apps and test them in the test chat, no BotFather token needed',
+      'When you are ready, paste your token on the bot page: everything you built goes live right away',
+    ],
+  },
+  {
+    date: '2026-10-20',
     title: 'Safer sign-in and a tidier site',
     tag: 'Improved',
     items: [
