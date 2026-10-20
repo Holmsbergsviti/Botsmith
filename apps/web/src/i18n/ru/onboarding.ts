@@ -102,5 +102,10 @@ const ru: Record<string, string> = {
   'Continue with Telegram': 'Продолжить через Telegram',
   'Log in with email': 'Войти по email',
   'Open this page from the Botsmith bot in Telegram to use your Telegram account.': 'Откройте эту страницу из бота Botsmith в Telegram, чтобы войти через аккаунт Telegram.',
+  'Signed-in devices': 'Устройства с входом',
+  'Lost a phone or used a shared computer? Sign out everywhere. You stay signed in here.': 'Потеряли телефон или заходили с чужого компьютера? Выйдите везде. Здесь вы останетесь в аккаунте.',
+  'Everyone signed in to this account, on any device, will have to log in again.': 'Всем, кто вошёл в этот аккаунт, на любом устройстве, придётся войти заново.',
+  'Sign out everywhere': 'Выйти везде',
+  'Signed out on all other devices': 'Выход выполнен на всех остальных устройствах',
 };
 export default ru;

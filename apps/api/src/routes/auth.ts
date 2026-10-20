@@ -9,6 +9,7 @@ import { estimateBill } from '@hob/flow';
 import { botLimit, monthlyPeople, planInfo, starsEarned } from '../lib/plans.js';
 import { aiAnswersThisMonth } from '../lib/ai.js';
 import { passwordProblem } from '../lib/passwordPolicy.js';
+import { revokeSessions } from '../lib/sessions.js';
 import { LIMITS, blockedFor, clearAttempts, clientIp, recordAttempt, tooMany } from '../lib/throttle.js';
 
 const registerSchema = z.object({
@@ -220,7 +221,16 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
         ...(email && !user.email ? { email } : {}),
       },
     });
-    return reply.send({ ok: true });
+    // A changed password ends every other sign-in; this one carries on with a fresh token
+    await revokeSessions(fastify, user.id);
+    const token = fastify.jwt.sign({ userId: user.id, email: email && !user.email ? email : user.email });
+    return reply.send({ ok: true, token });
+  });
+
+  // "Sign out everywhere": ends all sign-ins, including stolen ones, and keeps this device signed in
+  fastify.post('/logout-all', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    await revokeSessions(fastify, request.user.userId);
+    return reply.send({ ok: true, token: fastify.jwt.sign({ userId: request.user.userId, email: request.user.email }) });
   });
 
   // Deletes the account and all its bots (bots are paused in Telegram first)
