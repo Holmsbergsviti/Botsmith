@@ -60,6 +60,9 @@ export async function buildServer() {
     if (request.url.startsWith('/api/') && !request.url.startsWith('/api/public/')) reply.header('Cache-Control', 'no-store');
   });
 
+  const encryptionKey = process.env.ENCRYPTION_KEY ?? '';
+  if (encryptionKey.length < 32) fastify.log.warn('ENCRYPTION_KEY is shorter than 32 characters; use a long random value (openssl rand -hex 32)');
+
   // Plugins
   await fastify.register(cors, {
     // Only our own site (and its previews) may call the API from a browser
