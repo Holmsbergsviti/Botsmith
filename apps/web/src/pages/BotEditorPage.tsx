@@ -12,10 +12,12 @@ import Badge from '../components/ui/Badge';
 import Input from '../components/ui/Input';
 import Textarea from '../components/ui/Textarea';
 import Spinner from '../components/ui/Spinner';
+import { useT, withNodes } from '../i18n';
 
 export default function BotEditorPage() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
+  const { t } = useT();
   const navigate = useNavigate();
   const qc = useQueryClient();
 
@@ -62,9 +64,9 @@ export default function BotEditorPage() {
       });
       qc.invalidateQueries({ queryKey: ['bot', id] });
       setEditSettings(false);
-      toast('Settings saved!', 'success');
+      toast(t('Settings saved!'), 'success');
     } catch {
-      toast('Failed to save settings', 'error');
+      toast(t('Failed to save settings'), 'error');
     } finally {
       setSavingSettings(false);
     }
@@ -76,14 +78,14 @@ export default function BotEditorPage() {
     try {
       if (botData.isActive) {
         await botsApi.pause(id!);
-        toast('Bot paused', 'info');
+        toast(t('Bot paused'), 'info');
       } else {
         await botsApi.activate(id!);
-        toast('Bot activated! 🚀', 'success');
+        toast(t('Bot activated! 🚀'), 'success');
       }
       qc.invalidateQueries({ queryKey: ['bot', id] });
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed';
+      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? t('Something went wrong. Please try again.');
       toast(msg, 'error');
     } finally {
       setToggling(false);
@@ -94,9 +96,9 @@ export default function BotEditorPage() {
     mutationFn: (cid: string) => commandsApi.delete(id!, cid),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['commands', id] });
-      toast('Command deleted', 'info');
+      toast(t('Command deleted'), 'info');
     },
-    onError: () => toast('Failed to delete command', 'error'),
+    onError: () => toast(t('Failed to delete command'), 'error'),
   });
 
   const deleteBot = async () => {
@@ -104,17 +106,17 @@ export default function BotEditorPage() {
     if (
       !confirm(
         shared
-          ? 'Remove this bot from your account? It keeps working, and the account that shared it keeps it.'
-          : 'Are you sure you want to delete this bot? This cannot be undone.',
+          ? t('Remove this bot from your account? It keeps working, and the account that shared it keeps it.')
+          : t('Are you sure you want to delete this bot? This cannot be undone.'),
       )
     )
       return;
     try {
       await botsApi.delete(id!);
-      toast(shared ? 'Removed from your account' : 'Bot deleted', 'info');
+      toast(shared ? t('Removed from your account') : t('Bot deleted'), 'info');
       navigate('/dashboard');
     } catch {
-      toast('Failed to delete bot', 'error');
+      toast(t('Failed to delete bot'), 'error');
     }
   };
 
@@ -132,8 +134,8 @@ export default function BotEditorPage() {
       <div className="min-h-screen bg-hob-cream">
         <Navbar />
         <div className="max-w-2xl mx-auto px-6 py-20 text-center">
-          <p className="text-gray-500">Bot not found.</p>
-          <Link to="/dashboard"><Button className="mt-4">Back to dashboard</Button></Link>
+          <p className="text-gray-500">{t('Bot not found.')}</p>
+          <Link to="/dashboard"><Button className="mt-4">{t('Back to dashboard')}</Button></Link>
         </div>
       </div>
     );
@@ -145,7 +147,7 @@ export default function BotEditorPage() {
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
         {/* Breadcrumb */}
         <Link to="/dashboard" className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo mb-4 sm:mb-6">
-          <ChevronLeft className="w-4 h-4" /> Dashboard
+          <ChevronLeft className="w-4 h-4" /> {t('Your bots')}
         </Link>
 
         {/* Bot header */}
@@ -158,10 +160,10 @@ export default function BotEditorPage() {
               <div className="flex items-center gap-3 flex-wrap">
                 <h1 className="font-serif text-2xl sm:text-3xl font-bold text-hob-indigo break-words">{botData.name}</h1>
                 {botData.practice ? (
-                  <Badge variant="category">Practice</Badge>
+                  <Badge variant="category">{t('Practice')}</Badge>
                 ) : (
                   <Badge variant={botData.isActive ? 'active' : 'inactive'}>
-                    {botData.isActive ? 'Active' : 'Paused'}
+                    {botData.isActive ? t('Active') : t('Paused')}
                   </Badge>
                 )}
               </div>
@@ -170,7 +172,7 @@ export default function BotEditorPage() {
           </div>
           <div className="flex gap-2">
             <Button variant="ghost" size="sm" onClick={openSettings}>
-              <Settings className="w-4 h-4" /> Settings
+              <Settings className="w-4 h-4" /> {t('Settings')}
             </Button>
             {!botData.practice && (
               <Button
@@ -179,7 +181,7 @@ export default function BotEditorPage() {
                 loading={toggling}
                 onClick={toggleActive}
               >
-                {botData.isActive ? <><ZapOff className="w-4 h-4" /> Pause</> : <><Zap className="w-4 h-4" /> Activate</>}
+                {botData.isActive ? <><ZapOff className="w-4 h-4" /> {t('Pause')}</> : <><Zap className="w-4 h-4" /> {t('Activate')}</>}
               </Button>
             )}
           </div>
@@ -189,7 +191,7 @@ export default function BotEditorPage() {
           <ConnectTelegram
             onConnect={async (token) => {
               const { data } = await botsApi.connect(id!, token);
-              toast(`Connected${data.bot.username ? ` to @${data.bot.username}` : ''}. Your bot is live! 🚀`, 'success');
+              toast(data.bot.username ? t('Connected to @{bot}. Your bot is live! 🚀', { bot: data.bot.username }) : t('Connected. Your bot is live! 🚀'), 'success');
               qc.invalidateQueries({ queryKey: ['bot', id] });
               qc.invalidateQueries({ queryKey: ['bots'] });
             }}
@@ -201,14 +203,14 @@ export default function BotEditorPage() {
             liveName={botData.duplicateOf.name}
             yours={botData.duplicateOf.yours}
             onMerge={async () => {
-              if (!confirm('Delete this copy and use the live one? Anything you changed only in this copy will be lost.')) return;
+              if (!confirm(t('Delete this copy and use the live one? Anything you changed only in this copy will be lost.'))) return;
               try {
                 const { data } = await botsApi.merge(id!);
-                toast('Done! You now work on the live copy.', 'success');
+                toast(t('Done! You now work on the live copy.'), 'success');
                 qc.invalidateQueries({ queryKey: ['bots'] });
                 navigate(`/bots/${data.bot.id}`);
               } catch {
-                toast('Could not switch. Try again.', 'error');
+                toast(t('Could not switch. Try again.'), 'error');
               }
             }}
           />
@@ -217,38 +219,40 @@ export default function BotEditorPage() {
           <p className="mb-6 text-sm text-gray-500 flex items-center gap-2">
             <Users className="w-4 h-4" />
             {botData.shared
-              ? 'Shared with you: another account added this bot first. You both edit the same bot.'
-              : `Shared with ${botData.memberCount} other account${botData.memberCount === 1 ? '' : 's'} that added this bot too. You all edit the same bot.`}
+              ? t('Shared with you: another account added this bot first. You both edit the same bot.')
+              : botData.memberCount === 1
+                ? t('Shared with 1 other account that added this bot too. You both edit the same bot.')
+                : t('Shared with {count} other accounts that added this bot too. You all edit the same bot.', { count: botData.memberCount ?? 0 })}
           </p>
         )}
 
         {/* Settings panel (inline) */}
         {editSettings && (
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 mb-8">
-            <h2 className="font-serif text-xl font-bold text-hob-indigo mb-5">Bot Settings</h2>
+            <h2 className="font-serif text-xl font-bold text-hob-indigo mb-5">{t('Bot settings')}</h2>
             <div className="space-y-4">
               <Input
-                label="Bot Name"
+                label={t('Bot name')}
                 value={settingsForm.name}
                 onChange={(e) => setSettingsForm((s) => ({ ...s, name: e.target.value }))}
               />
               <Textarea
-                label="Welcome Message"
+                label={t('Welcome message')}
                 value={settingsForm.welcomeMessage}
                 onChange={(e) => setSettingsForm((s) => ({ ...s, welcomeMessage: e.target.value }))}
                 rows={3}
               />
               <Input
-                label="Avatar URL (optional)"
+                label={t('Avatar URL (optional)')}
                 type="url"
                 value={settingsForm.avatarUrl}
                 onChange={(e) => setSettingsForm((s) => ({ ...s, avatarUrl: e.target.value }))}
               />
               <div className="flex gap-3">
-                <Button variant="ghost" onClick={() => setEditSettings(false)}>Cancel</Button>
-                <Button onClick={saveSettings} loading={savingSettings}>Save changes</Button>
+                <Button variant="ghost" onClick={() => setEditSettings(false)}>{t('Cancel')}</Button>
+                <Button onClick={saveSettings} loading={savingSettings}>{t('Save changes')}</Button>
                 <Button variant="danger" onClick={deleteBot} className="ml-auto">
-                  <Trash2 className="w-4 h-4" /> {botData.shared ? 'Remove from my account' : 'Delete bot'}
+                  <Trash2 className="w-4 h-4" /> {botData.shared ? t('Remove from my account') : t('Delete bot')}
                 </Button>
               </div>
             </div>
@@ -258,9 +262,9 @@ export default function BotEditorPage() {
         {/* Stats */}
         {stats && (
           <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6 sm:mb-10">
-            <StatCard icon={<Users className="w-5 h-5" />} label="People" value={stats.totalUsers} />
-            <StatCard icon={<MessageSquare className="w-5 h-5" />} label="Messages today" value={stats.messagesToday} />
-            <StatCard icon={<MessageSquare className="w-5 h-5" />} label="This week" value={stats.messagesThisWeek} />
+            <StatCard icon={<Users className="w-5 h-5" />} label={t('People')} value={stats.totalUsers} />
+            <StatCard icon={<MessageSquare className="w-5 h-5" />} label={t('Messages today')} value={stats.messagesToday} />
+            <StatCard icon={<MessageSquare className="w-5 h-5" />} label={t('This week')} value={stats.messagesThisWeek} />
           </div>
         )}
 
@@ -271,14 +275,14 @@ export default function BotEditorPage() {
               <div className="bg-white/10 p-2.5 rounded-xl">
                 <Workflow className="w-5 h-5" />
               </div>
-              <h2 className="font-serif text-xl font-bold">Flow builder</h2>
+              <h2 className="font-serif text-xl font-bold">{t('Flow builder')}</h2>
             </div>
             <p className="text-sm text-white/70 flex-1">
-              Menus, questions, quizzes, forms and payments. A published flow takes priority over the commands below.
+              {t('Menus, questions, quizzes, forms and payments. A published flow takes priority over the commands below.')}
             </p>
             <Link to={`/bots/${id}/flow`}>
               <Button size="sm" variant="secondary" className="w-full sm:w-auto">
-                <Workflow className="w-4 h-4" /> Open flow builder
+                <Workflow className="w-4 h-4" /> {t('Open flow builder')}
               </Button>
             </Link>
           </div>
@@ -287,30 +291,30 @@ export default function BotEditorPage() {
               <div className="bg-hob-gold/20 text-hob-indigo p-2.5 rounded-xl">
                 <Smartphone className="w-5 h-5" />
               </div>
-              <h2 className="font-serif text-xl font-bold text-hob-indigo">Mini App</h2>
+              <h2 className="font-serif text-xl font-bold text-hob-indigo">{t('Mini App')}</h2>
             </div>
-            <p className="text-sm text-gray-500 flex-1">A page that opens inside Telegram: products, forms, a goal bar and a leaderboard.</p>
+            <p className="text-sm text-gray-500 flex-1">{t('A page that opens inside Telegram: products, forms, a goal bar and a leaderboard.')}</p>
             <Link to={`/bots/${id}/app`}>
               <Button size="sm" className="w-full sm:w-auto">
-                <Smartphone className="w-4 h-4" /> Open app builder
+                <Smartphone className="w-4 h-4" /> {t('Open app builder')}
               </Button>
             </Link>
           </div>
         </div>
 
         {/* Day-to-day tools */}
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">Tools</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">{t('Tools')}</h2>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 mb-6 sm:mb-8">
-          <QuickLink to={`/bots/${id}/analytics`} icon={<BarChart3 className="w-5 h-5" />} title="Analytics" text="New people, activity, Stars, top blocks" />
-          <QuickLink to={`/bots/${id}/inbox`} icon={<Inbox className="w-5 h-5" />} title="Inbox" text="Read chats and reply as a person" />
-          <QuickLink to={`/bots/${id}/broadcasts`} icon={<Megaphone className="w-5 h-5" />} title="Broadcasts" text="Message everyone, or one tag" />
-          <QuickLink to={`/bots/${id}/channels`} icon={<Radio className="w-5 h-5" />} title="Channels" text="Post and schedule to your channels" />
-          <QuickLink to={`/bots/${id}/groups`} icon={<Shield className="w-5 h-5" />} title="Groups" text="Welcome, captcha and anti-spam" />
-          <QuickLink to={`/bots/${id}/growth`} icon={<Gift className="w-5 h-5" />} title="Giveaways & referrals" text="Grow your audience" />
-          <QuickLink to={`/bots/${id}/ai`} icon={<Sparkles className="w-5 h-5" />} title="AI answers" text="Answer questions from your business info" />
-          <QuickLink to={`/bots/${id}/members`} icon={<Crown className="w-5 h-5" />} title="Paid members" text="Monthly Stars subscriptions" />
-          <QuickLink to={`/bots/${id}/inline`} icon={<AtSign className="w-5 h-5" />} title="Inline answers" text="Answers people send by typing @your bot" />
-          <QuickLink to={`/bots/${id}/submissions`} icon={<ClipboardList className="w-5 h-5" />} title="Submissions" text="Leads, orders and payments" />
+          <QuickLink to={`/bots/${id}/analytics`} icon={<BarChart3 className="w-5 h-5" />} title={t('Analytics')} text={t('New people, activity, Stars, top blocks')} />
+          <QuickLink to={`/bots/${id}/inbox`} icon={<Inbox className="w-5 h-5" />} title={t('Inbox')} text={t('Read chats and reply as a person')} />
+          <QuickLink to={`/bots/${id}/broadcasts`} icon={<Megaphone className="w-5 h-5" />} title={t('Broadcasts')} text={t('Message everyone, or one tag')} />
+          <QuickLink to={`/bots/${id}/channels`} icon={<Radio className="w-5 h-5" />} title={t('Channels')} text={t('Post and schedule to your channels')} />
+          <QuickLink to={`/bots/${id}/groups`} icon={<Shield className="w-5 h-5" />} title={t('Groups')} text={t('Welcome, captcha and anti-spam')} />
+          <QuickLink to={`/bots/${id}/growth`} icon={<Gift className="w-5 h-5" />} title={t('Giveaways & referrals')} text={t('Grow your audience')} />
+          <QuickLink to={`/bots/${id}/ai`} icon={<Sparkles className="w-5 h-5" />} title={t('AI answers')} text={t('Answer questions from your business info')} />
+          <QuickLink to={`/bots/${id}/members`} icon={<Crown className="w-5 h-5" />} title={t('Paid members')} text={t('Monthly Stars subscriptions')} />
+          <QuickLink to={`/bots/${id}/inline`} icon={<AtSign className="w-5 h-5" />} title={t('Inline answers')} text={t('Answers people send by typing @your bot')} />
+          <QuickLink to={`/bots/${id}/submissions`} icon={<ClipboardList className="w-5 h-5" />} title={t('Submissions')} text={t('Leads, orders and payments')} />
         </div>
 
         <NotificationsCard
@@ -320,17 +324,17 @@ export default function BotEditorPage() {
           onUnlink={async () => {
             await botsApi.unlinkAdmin(id!);
             qc.invalidateQueries({ queryKey: ['bot', id] });
-            toast('Notifications turned off', 'info');
+            toast(t('Notifications turned off'), 'info');
           }}
         />
 
         {/* Commands */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
           <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-gray-100">
-            <h2 className="font-serif text-xl font-bold text-hob-indigo">Commands</h2>
+            <h2 className="font-serif text-xl font-bold text-hob-indigo">{t('Commands')}</h2>
             <Link to={`/bots/${id}/commands/new`}>
               <Button size="sm" variant="secondary">
-                <Plus className="w-4 h-4" /> Add Command
+                <Plus className="w-4 h-4" /> {t('Add command')}
               </Button>
             </Link>
           </div>
@@ -339,9 +343,9 @@ export default function BotEditorPage() {
             <div className="flex justify-center py-12"><Spinner /></div>
           ) : !commandsData || commandsData.length === 0 ? (
             <div className="text-center py-16 text-gray-400">
-              <p className="mb-4">No commands yet. Add your first command!</p>
+              <p className="mb-4">{t('No commands yet. Add your first command!')}</p>
               <Link to={`/bots/${id}/commands/new`}>
-                <Button size="sm"><Plus className="w-4 h-4" /> Add Command</Button>
+                <Button size="sm"><Plus className="w-4 h-4" /> {t('Add command')}</Button>
               </Link>
             </div>
           ) : (
@@ -355,7 +359,7 @@ export default function BotEditorPage() {
                 try {
                   await commandsApi.reorder(id!, ordered.map((c) => c.id));
                 } catch {
-                  toast('Could not save the new order', 'error');
+                  toast(t('Could not save the new order'), 'error');
                   qc.invalidateQueries({ queryKey: ['commands', id] });
                 }
               }}
@@ -372,13 +376,17 @@ function ConnectTelegram({ onConnect }: { onConnect: (token: string) => Promise<
   const [token, setToken] = React.useState('');
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState('');
+  const { t } = useT();
   return (
     <div className="mb-6 rounded-2xl border border-hob-gold/40 bg-hob-gold/10 p-4 sm:p-5 space-y-3">
-      <p className="font-semibold text-hob-charcoal">This is a practice bot</p>
+      <p className="font-semibold text-hob-charcoal">{t('This is a practice bot')}</p>
       <p className="text-sm text-gray-600">
-        Build flows and Mini Apps and try them in the test chat. Nothing reaches Telegram yet. When you're ready, make a bot in
-        @BotFather (send <code className="bg-white/70 rounded px-1">/newbot</code>), copy its token and paste it here. Everything you built
-        goes live right away.
+        {withNodes(
+          t(
+            "Build flows and Mini Apps and try them in the test chat. Nothing reaches Telegram yet. When you're ready, make a bot in @BotFather (send {command}), copy its token and paste it here. Everything you built goes live right away.",
+          ),
+          { command: <code className="bg-white/70 rounded px-1">/newbot</code> },
+        )}
       </p>
       <form
         className="flex flex-col sm:flex-row gap-2"
@@ -389,21 +397,21 @@ function ConnectTelegram({ onConnect }: { onConnect: (token: string) => Promise<
           try {
             await onConnect(token.trim());
           } catch (err) {
-            setError((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Could not connect');
+            setError((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? t('Could not connect'));
           } finally {
             setBusy(false);
           }
         }}
       >
         <input
-          aria-label="Bot token"
+          aria-label={t('Bot token')}
           value={token}
           onChange={(e) => setToken(e.target.value)}
           placeholder="1234567890:ABCdef…"
           className="flex-1 px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white outline-none focus:border-hob-indigo"
         />
         <Button size="sm" type="submit" loading={busy} disabled={!token.trim()}>
-          <Zap className="w-4 h-4" /> Connect and go live
+          <Zap className="w-4 h-4" /> {t('Connect and go live')}
         </Button>
       </form>
       {error && <p className="text-sm text-red-600">{error}</p>}
@@ -413,16 +421,20 @@ function ConnectTelegram({ onConnect }: { onConnect: (token: string) => Promise<
 
 /** A second copy of a Telegram bot that's also in Botsmith elsewhere: only the live copy gets messages. */
 function DuplicateBanner({ liveName, yours, onMerge }: { liveName: string; yours: boolean; onMerge: () => void }) {
+  const { t } = useT();
   return (
     <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5 space-y-3">
-      <p className="font-semibold text-amber-900">This is a second copy of the same Telegram bot</p>
+      <p className="font-semibold text-amber-900">{t('This is a second copy of the same Telegram bot')}</p>
       <p className="text-sm text-amber-900/80">
-        The bot was added to Botsmith twice{yours ? '' : ', once from another account'}. Telegram only talks to one copy,{' '}
-        <strong>{liveName}</strong>, so changes made here never reach your bot. Switch to the live copy to work on the bot everyone
-        sees{yours ? '' : '; it will be shared with you'}.
+        {withNodes(
+          yours
+            ? t('The bot was added to Botsmith twice. Telegram only talks to one copy, {live}, so changes made here never reach your bot. Switch to the live copy to work on the bot everyone sees.')
+            : t('The bot was added to Botsmith twice, once from another account. Telegram only talks to one copy, {live}, so changes made here never reach your bot. Switch to the live copy to work on the bot everyone sees; it will be shared with you.'),
+          { live: <strong>{liveName}</strong> },
+        )}
       </p>
       <Button size="sm" onClick={onMerge}>
-        Use the live copy
+        {t('Use the live copy')}
       </Button>
     </div>
   );
@@ -468,6 +480,7 @@ function NotificationsCard({
   onUnlink: () => Promise<void>;
 }) {
   const { toast } = useToast();
+  const { t } = useT();
   const command = `/admin ${code ?? ''}`;
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-8 flex flex-col sm:flex-row sm:items-center gap-4">
@@ -475,19 +488,21 @@ function NotificationsCard({
         <Bell className="w-5 h-5" />
       </div>
       <div className="flex-1 text-sm">
-        <p className="font-semibold text-hob-charcoal">Notifications in Telegram</p>
+        <p className="font-semibold text-hob-charcoal">{t('Notifications in Telegram')}</p>
         {linked ? (
-          <p className="text-gray-500">On. Your bot messages you about new leads, hand-offs and Mini App orders.</p>
+          <p className="text-gray-500">{t('On. Your bot messages you about new leads, hand-offs and Mini App orders.')}</p>
         ) : (
           <p className="text-gray-500">
-            Get alerts from your own bot. Open {username ? <strong>@{username}</strong> : 'your bot'} in Telegram and send:{' '}
-            <code className="bg-gray-100 rounded px-1.5 py-0.5 text-hob-indigo">{command}</code>
+            {withNodes(t('Get alerts from your own bot. Open {bot} in Telegram and send: {command}'), {
+              bot: username ? <strong>@{username}</strong> : t('your bot'),
+              command: <code className="bg-gray-100 rounded px-1.5 py-0.5 text-hob-indigo">{command}</code>,
+            })}
           </p>
         )}
       </div>
       {linked ? (
         <Button size="sm" variant="ghost" onClick={() => void onUnlink()}>
-          Turn off
+          {t('Turn off')}
         </Button>
       ) : (
         <Button
@@ -495,10 +510,10 @@ function NotificationsCard({
           variant="ghost"
           onClick={() => {
             void navigator.clipboard.writeText(command);
-            toast('Copied. Paste it into your bot chat.', 'info');
+            toast(t('Copied. Paste it into your bot chat.'), 'info');
           }}
         >
-          <Copy className="w-3.5 h-3.5" /> Copy
+          <Copy className="w-3.5 h-3.5" /> {t('Copy')}
         </Button>
       )}
     </div>
@@ -521,6 +536,7 @@ function CommandList({
   onReorder: (commands: Command[]) => void;
 }) {
   const navigate = useNavigate();
+  const { t } = useT();
   const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
@@ -530,7 +546,7 @@ function CommandList({
       if (!cmd) return;
       if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
-        if (confirm(`Delete ${cmd.trigger}?`)) {
+        if (confirm(t('Delete {name}?', { name: cmd.trigger }))) {
           onDelete(cmd.id);
           setSelected(null);
         }
@@ -542,7 +558,7 @@ function CommandList({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selected, commands, botId, navigate, onDelete]);
+  }, [selected, commands, botId, navigate, onDelete, t]);
 
   return (
     <>
@@ -562,17 +578,17 @@ function CommandList({
             {handle}
             <code className="bg-hob-indigo/10 text-hob-indigo text-sm px-2.5 py-1 rounded-lg font-mono shrink-0">{cmd.trigger}</code>
             <p className="text-sm text-gray-600 flex-1 truncate">{cmd.responseText}</p>
-            {cmd.replyMarkup && <Badge variant="default">Has buttons</Badge>}
+            {cmd.replyMarkup && <Badge variant="default">{t('Has buttons')}</Badge>}
             <div className="flex gap-2 shrink-0">
               <Link to={`/bots/${botId}/commands/${cmd.id}/edit`} onClick={(e) => e.stopPropagation()}>
-                <Button variant="ghost" size="sm" title="Edit">
+                <Button variant="ghost" size="sm" title={t('Edit')}>
                   <Pencil className="w-3.5 h-3.5" />
                 </Button>
               </Link>
               <Button
                 variant="danger"
                 size="sm"
-                title="Delete"
+                title={t('Delete')}
                 onClick={(e) => {
                   e.stopPropagation();
                   onDelete(cmd.id);
@@ -585,7 +601,7 @@ function CommandList({
         )}
       />
       <p className="px-4 sm:px-6 py-3 text-xs text-gray-400 border-t border-gray-50">
-        Drag the grip to change the order. Click a command, then press Delete to remove it or Enter to edit it.
+        {t('Drag the grip to change the order. Click a command, then press Delete to remove it or Enter to edit it.')}
       </p>
     </>
   );

@@ -10,6 +10,7 @@ import Input from '../components/ui/Input';
 import Textarea from '../components/ui/Textarea';
 import Spinner from '../components/ui/Spinner';
 import { cn } from '../lib/utils';
+import { useT, withNodes } from '../i18n';
 
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
@@ -17,6 +18,7 @@ const errorMessage = (err: unknown, fallback: string) =>
 export default function GrowthPage() {
   const { id: botId } = useParams<{ id: string }>();
   const { toast } = useToast();
+  const { t } = useT();
   const qc = useQueryClient();
   const { data: bot } = useQuery({ queryKey: ['bot', botId], queryFn: () => botsApi.get(botId!).then((r) => r.data.bot), enabled: !!botId });
   const { data: chatsData } = useQuery({ queryKey: ['channels', botId], queryFn: () => channelsApi.list(botId!).then((r) => r.data), enabled: !!botId });
@@ -49,12 +51,12 @@ export default function GrowthPage() {
         winnersCount,
         endsAt: new Date(endsAt).toISOString(),
       });
-      toast('Giveaway posted', 'success');
+      toast(t('Giveaway posted'), 'success');
       setPrize('');
       setDescription('');
       refresh();
     } catch (err) {
-      toast(errorMessage(err, 'Could not start the giveaway'), 'error');
+      toast(errorMessage(err, t('Could not start the giveaway')), 'error');
     } finally {
       setSaving(false);
     }
@@ -66,60 +68,67 @@ export default function GrowthPage() {
       toast(done, 'success');
       refresh();
     } catch (err) {
-      toast(errorMessage(err, 'Something went wrong'), 'error');
+      toast(errorMessage(err, t('Something went wrong')), 'error');
     }
   };
 
-  const refLink = `https://t.me/${bot?.username ?? 'your_bot'}?start=r<their Telegram id>`;
+  const refLink = `https://t.me/${bot?.username ?? 'your_bot'}?start=r<${t('their Telegram id')}>`;
 
   return (
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
         <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo">
-          <ChevronLeft className="w-4 h-4" /> {bot?.name ?? 'Bot'}
+          <ChevronLeft className="w-4 h-4" /> {bot?.name ?? t('Bot')}
         </Link>
 
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 space-y-4">
           <div className="flex items-center gap-2">
             <Gift className="w-5 h-5 text-hob-indigo" />
-            <h1 className="font-serif text-2xl font-bold text-hob-indigo">Giveaways</h1>
+            <h1 className="font-serif text-2xl font-bold text-hob-indigo">{t('Giveaways')}</h1>
           </div>
           <p className="text-sm text-gray-600">
-            Post a giveaway to your channel or group. Only members can join, and winners are checked again when they're drawn, so
-            people who join and leave straight away can't win. Winners are announced in the chat and messaged by your bot.
+            {t(
+              "Post a giveaway to your channel or group. Only members can join, and winners are checked again when they're drawn, so people who join and leave straight away can't win. Winners are announced in the chat and messaged by your bot.",
+            )}
           </p>
           {!chats.length ? (
             <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-600">
-              Connect a channel or add your bot to a group first, on the <Link className="text-hob-indigo underline" to={`/bots/${botId}/channels`}>Channels</Link> page.
+              {withNodes(t('Connect a channel or add your bot to a group first, on the {page} page.'), {
+                page: (
+                  <Link className="text-hob-indigo underline" to={`/bots/${botId}/channels`}>
+                    {t('Channels')}
+                  </Link>
+                ),
+              })}
             </p>
           ) : (
             <div className="grid sm:grid-cols-2 gap-4">
               <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
-                Post to
+                {t('Post to')}
                 <select id="giveaway-chat" value={chatId} onChange={(e) => setChatId(e.target.value)} className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white">
                   {chats.map((c) => (
                     <option key={c.id} value={c.id}>{c.title}</option>
                   ))}
                 </select>
               </label>
-              <Input id="giveaway-prize" label="Prize" placeholder="A year of Telegram Premium" value={prize} onChange={(e) => setPrize(e.target.value)} />
+              <Input id="giveaway-prize" label={t('Prize')} placeholder={t('A year of Telegram Premium')} value={prize} onChange={(e) => setPrize(e.target.value)} />
               <div className="sm:col-span-2">
-                <Textarea id="giveaway-description" label="Details (optional)" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+                <Textarea id="giveaway-description" label={t('Details (optional)')} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
               </div>
               <Input
                 id="giveaway-winners"
-                label="Number of winners"
+                label={t('Number of winners')}
                 type="number"
                 min={1}
                 max={100}
                 value={winnersCount}
                 onChange={(e) => setWinnersCount(Math.min(100, Math.max(1, Math.floor(Number(e.target.value) || 1))))}
               />
-              <Input id="giveaway-ends" label="Draw winners on" type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
+              <Input id="giveaway-ends" label={t('Draw winners on')} type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
               <div>
                 <Button onClick={create} loading={saving} disabled={!prize.trim() || !chatId}>
-                  <Gift className="w-4 h-4" /> Post giveaway
+                  <Gift className="w-4 h-4" /> {t('Post giveaway')}
                 </Button>
               </div>
             </div>
@@ -127,19 +136,19 @@ export default function GrowthPage() {
         </section>
 
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm">
-          <h2 className="font-serif text-xl font-bold text-hob-indigo px-4 sm:px-6 py-4 border-b border-gray-100">Your giveaways</h2>
+          <h2 className="font-serif text-xl font-bold text-hob-indigo px-4 sm:px-6 py-4 border-b border-gray-100">{t('Your giveaways')}</h2>
           {isLoading ? (
             <div className="p-6"><Spinner /></div>
           ) : !giveaways?.length ? (
-            <p className="text-center py-6 sm:py-10 text-gray-400 text-sm">No giveaways yet.</p>
+            <p className="text-center py-6 sm:py-10 text-gray-400 text-sm">{t('No giveaways yet.')}</p>
           ) : (
             <div className="divide-y divide-gray-50">
               {giveaways.map((g) => (
                 <GiveawayRow
                   key={g.id}
                   giveaway={g}
-                  onEnd={() => act(() => growthApi.endGiveaway(botId!, g.id), 'Winners drawn')}
-                  onCancel={() => act(() => growthApi.cancelGiveaway(botId!, g.id), 'Giveaway canceled')}
+                  onEnd={() => act(() => growthApi.endGiveaway(botId!, g.id), t('Winners drawn'))}
+                  onCancel={() => act(() => growthApi.cancelGiveaway(botId!, g.id), t('Giveaway canceled'))}
                 />
               ))}
             </div>
@@ -149,19 +158,27 @@ export default function GrowthPage() {
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 space-y-4">
           <div className="flex items-center gap-2">
             <Trophy className="w-5 h-5 text-hob-indigo" />
-            <h2 className="font-serif text-xl font-bold text-hob-indigo">Referrals</h2>
+            <h2 className="font-serif text-xl font-bold text-hob-indigo">{t('Referrals')}</h2>
           </div>
           <p className="text-sm text-gray-600">
-            Everyone who uses your bot has their own invite link. Put <code className="bg-gray-100 rounded px-1">{'{{ref_link}}'}</code> in a
-            message in your flow to show it, and <code className="bg-gray-100 rounded px-1">{'{{referrals}}'}</code> to show how many people
-            they've brought. Use "Check an answer" on <code className="bg-gray-100 rounded px-1">referrals</code> to reward people who invite enough
-            friends.
+            {withNodes(
+              t(
+                "Everyone who uses your bot has their own invite link. Put {ref_link} in a message in your flow to show it, and {referrals} to show how many people they've brought. Use \"Check an answer\" on {field} to reward people who invite enough friends.",
+              ),
+              {
+                ref_link: <code className="bg-gray-100 rounded px-1">{'{{ref_link}}'}</code>,
+                referrals: <code className="bg-gray-100 rounded px-1">{'{{referrals}}'}</code>,
+                field: <code className="bg-gray-100 rounded px-1">referrals</code>,
+              },
+            )}
           </p>
-          <p className="text-xs text-gray-500 break-all">Links look like {refLink}</p>
+          <p className="text-xs text-gray-500 break-all">{t('Links look like {link}', { link: refLink })}</p>
           {referrals && (
             <div>
               <p className="text-sm text-gray-500 mb-2">
-                {referrals.total} {referrals.total === 1 ? 'person' : 'people'} joined through an invite link.
+                {referrals.total === 1
+                  ? t('1 person joined through an invite link.')
+                  : t('{count} people joined through an invite link.', { count: referrals.total })}
               </p>
               {referrals.leaders.length > 0 && (
                 <ol className="space-y-1 text-sm">
@@ -169,7 +186,7 @@ export default function GrowthPage() {
                     <li key={l.id} className="flex gap-3">
                       <span className="w-6 text-gray-400">{i + 1}.</span>
                       <span className="flex-1">{l.name} {l.username && <span className="text-gray-400">@{l.username}</span>}</span>
-                      <span className="font-medium">{l.invited} invited</span>
+                      <span className="font-medium">{t('{count} invited', { count: l.invited })}</span>
                     </li>
                   ))}
                 </ol>
@@ -183,23 +200,29 @@ export default function GrowthPage() {
 }
 
 function GiveawayRow({ giveaway: g, onEnd, onCancel }: { giveaway: Giveaway; onEnd: () => void; onCancel: () => void }) {
-  const status = g.status === 'RUNNING' ? `ends ${new Date(g.endsAt).toLocaleString()}` : g.status === 'ENDED' ? 'ended' : 'canceled';
+  const { t, locale } = useT();
+  const status =
+    g.status === 'RUNNING'
+      ? t('ends {date}', { date: new Date(g.endsAt).toLocaleString(locale) })
+      : g.status === 'ENDED'
+        ? t('ended')
+        : t('canceled');
   return (
     <div className="px-4 sm:px-6 py-3 text-sm space-y-1">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <span className="font-medium flex-1 min-w-0 truncate">🎁 {g.prize}</span>
         <span className="text-gray-500">{g.chat.title}</span>
-        <span className="text-gray-500">{g._count.entries} taking part</span>
+        <span className="text-gray-500">{t('{count} taking part', { count: g._count.entries })}</span>
         <span className={cn('font-medium', g.status === 'RUNNING' && 'text-emerald-700')}>{status}</span>
         {g.status === 'RUNNING' && (
           <>
-            <Button size="sm" variant="ghost" onClick={onEnd}>Draw now</Button>
-            <Button size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
+            <Button size="sm" variant="ghost" onClick={onEnd}>{t('Draw now')}</Button>
+            <Button size="sm" variant="ghost" onClick={onCancel}>{t('Cancel')}</Button>
           </>
         )}
       </div>
       {g.winners && (
-        <p className="text-gray-600">🏆 {g.winners.length ? g.winners.map((w) => w.name).join(', ') : 'Nobody could be drawn'}</p>
+        <p className="text-gray-600">🏆 {g.winners.length ? g.winners.map((w) => w.name).join(', ') : t('Nobody could be drawn')}</p>
       )}
     </div>
   );

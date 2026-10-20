@@ -17,8 +17,12 @@ const STORAGE_KEY = 'lang';
 // The language on screen, for code outside React (the API client translates server errors with it)
 let activeLang: Lang = 'en';
 export const activeLanguage = () => activeLang;
+/** BCP 47 locale of the language on screen, for dates formatted outside React */
+export const activeLocale = () => (activeLang === 'ru' ? 'ru-RU' : 'en-US');
 
 type Vars = Record<string, string | number>;
+/** The translate function from useT(), for helpers outside components */
+export type TFn = (text: string, vars?: Vars) => string;
 
 /** Russian picks one of three forms: 1 бот, 2 бота, 5 ботов (and 21 бот, 11 ботов) */
 export function ruPlural(n: number, forms: string[]): string {
@@ -101,7 +105,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo<I18n>(
-    () => ({ lang, setLang, t: (text, vars) => translate(lang, text, vars), locale: lang === 'ru' ? 'ru-RU' : 'en-US' }),
+    () => ({ lang, setLang, t: (text, vars) => translate(lang, text, vars), locale: activeLocale() }),
     [lang, setLang],
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

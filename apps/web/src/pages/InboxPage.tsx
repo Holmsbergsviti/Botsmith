@@ -8,6 +8,7 @@ import Navbar from '../components/layout/Navbar';
 import Button from '../components/ui/Button';
 import Spinner from '../components/ui/Spinner';
 import { cn } from '../lib/utils';
+import { activeLocale, useT } from '../i18n';
 
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
@@ -15,12 +16,13 @@ const errorMessage = (err: unknown, fallback: string) =>
 const time = (iso: string) => {
   const d = new Date(iso);
   return d.toDateString() === new Date().toDateString()
-    ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    : d.toLocaleDateString();
+    ? d.toLocaleTimeString(activeLocale(), { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString(activeLocale());
 };
 
 export default function InboxPage() {
   const { id: botId } = useParams<{ id: string }>();
+  const { t } = useT();
   const [selected, setSelected] = useState<string | null>(null);
   // Phones show the list or one chat, not both
   const [chatOpen, setChatOpen] = useState(false);
@@ -49,11 +51,11 @@ export default function InboxPage() {
       <Navbar />
       <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
         <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo">
-          <ChevronLeft className="w-4 h-4" /> {bot?.name ?? 'Bot'}
+          <ChevronLeft className="w-4 h-4" /> {bot?.name ?? t('Bot')}
         </Link>
-        <h1 className="font-serif text-2xl font-bold text-hob-indigo ml-2">Inbox</h1>
+        <h1 className="font-serif text-2xl font-bold text-hob-indigo ml-2">{t('Inbox')}</h1>
         {waiting > 0 && (
-          <span className="text-xs font-semibold bg-teal-100 text-teal-800 rounded-full px-2.5 py-1">{waiting} waiting for you</span>
+          <span className="text-xs font-semibold bg-teal-100 text-teal-800 rounded-full px-2.5 py-1">{t('{count} waiting for you', { count: waiting })}</span>
         )}
       </div>
 
@@ -63,7 +65,7 @@ export default function InboxPage() {
             {isLoading ? (
               <div className="flex justify-center py-12"><Spinner /></div>
             ) : !conversations.length ? (
-              <p className="p-6 text-sm text-gray-400">No conversations yet. They appear here when people message your bot.</p>
+              <p className="p-6 text-sm text-gray-400">{t('No conversations yet. They appear here when people message your bot.')}</p>
             ) : (
               conversations.map((c) => (
                 <ConversationRow
@@ -83,12 +85,12 @@ export default function InboxPage() {
               onClick={() => setChatOpen(false)}
               className="md:hidden flex items-center gap-1 px-3 py-3 text-sm text-gray-600 border-b border-gray-100"
             >
-              <ChevronLeft className="w-5 h-5" /> All chats
+              <ChevronLeft className="w-5 h-5" /> {t('All chats')}
             </button>
             {selected ? (
               <Thread botId={botId!} botUserId={selected} />
             ) : (
-              <p className="m-auto text-sm text-gray-400">Pick a conversation.</p>
+              <p className="m-auto text-sm text-gray-400">{t('Pick a conversation.')}</p>
             )}
           </section>
         </div>
@@ -98,6 +100,7 @@ export default function InboxPage() {
 }
 
 function ConversationRow({ c, active, onClick }: { c: Conversation; active: boolean; onClick: () => void }) {
+  const { t } = useT();
   return (
     <button
       onClick={onClick}
@@ -109,7 +112,7 @@ function ConversationRow({ c, active, onClick }: { c: Conversation; active: bool
       </div>
       <div className="flex items-center gap-2 mt-0.5">
         <span className="text-xs text-gray-500 truncate flex-1">
-          {c.lastMessage ? `${c.lastMessage.direction === 'OUT' ? 'You: ' : ''}${c.lastMessage.text}` : ''}
+          {c.lastMessage ? `${c.lastMessage.direction === 'OUT' ? `${t('You')}: ` : ''}${c.lastMessage.text}` : ''}
         </span>
         {c.needsHuman && <Headset className="w-3.5 h-3.5 text-teal-600 shrink-0" />}
       </div>
@@ -119,6 +122,7 @@ function ConversationRow({ c, active, onClick }: { c: Conversation; active: bool
 
 function Thread({ botId, botUserId }: { botId: string; botUserId: string }) {
   const { toast } = useToast();
+  const { t } = useT();
   const qc = useQueryClient();
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
@@ -147,7 +151,7 @@ function Thread({ botId, botUserId }: { botId: string; botUserId: string }) {
       setText('');
       refresh();
     } catch (err) {
-      toast(errorMessage(err, 'Message not sent'), 'error');
+      toast(errorMessage(err, t('Message not sent')), 'error');
     } finally {
       setSending(false);
     }
@@ -156,10 +160,10 @@ function Thread({ botId, botUserId }: { botId: string; botUserId: string }) {
   const resume = async () => {
     try {
       await inboxApi.resume(botId, botUserId);
-      toast('The bot is answering this person again', 'success');
+      toast(t('The bot is answering this person again'), 'success');
       refresh();
     } catch {
-      toast('Could not resume the bot', 'error');
+      toast(t('Could not resume the bot'), 'error');
     }
   };
 
@@ -174,22 +178,22 @@ function Thread({ botId, botUserId }: { botId: string; botUserId: string }) {
             {user.name} {user.username && <span className="font-normal text-gray-400">@{user.username}</span>}
           </p>
           <div className="flex flex-wrap gap-1 mt-0.5">
-            {user.tags.map((t) => (
-              <span key={t} className="text-[11px] px-2 py-0.5 rounded-full bg-pink-50 text-pink-700">#{t}</span>
+            {user.tags.map((tag) => (
+              <span key={tag} className="text-[11px] px-2 py-0.5 rounded-full bg-pink-50 text-pink-700">#{tag}</span>
             ))}
-            {user.blocked && <span className="text-[11px] px-2 py-0.5 rounded-full bg-red-50 text-red-700">blocked the bot</span>}
+            {user.blocked && <span className="text-[11px] px-2 py-0.5 rounded-full bg-red-50 text-red-700">{t('blocked the bot')}</span>}
           </div>
         </div>
         {user.needsHuman && (
-          <Button size="sm" variant="ghost" onClick={resume} title="Let the bot answer this person again">
-            <Play className="w-3.5 h-3.5" /> Resume bot
+          <Button size="sm" variant="ghost" onClick={resume} title={t('Let the bot answer this person again')}>
+            <Play className="w-3.5 h-3.5" /> {t('Resume bot')}
           </Button>
         )}
       </header>
 
       {user.needsHuman && (
         <p className="px-5 py-2 text-xs bg-teal-50 text-teal-800">
-          This person asked for a human. The bot is paused for them until you resume it.
+          {t('This person asked for a human. The bot is paused for them until you resume it.')}
         </p>
       )}
 
@@ -204,7 +208,7 @@ function Thread({ botId, botUserId }: { botId: string; botUserId: string }) {
             >
               {m.text}
               <span className={cn('block text-[10px] mt-0.5', m.direction === 'OUT' && m.byOperator ? 'text-white/60' : 'text-gray-400')}>
-                {m.direction === 'OUT' ? (m.byOperator ? 'You' : 'Bot') : ''} {time(m.createdAt)}
+                {m.direction === 'OUT' ? (m.byOperator ? t('You') : t('Bot')) : ''} {time(m.createdAt)}
               </span>
             </div>
           </div>
@@ -222,12 +226,12 @@ function Thread({ botId, botUserId }: { botId: string; botUserId: string }) {
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={user.blocked ? 'This person blocked the bot' : 'Write a reply…'}
+          placeholder={user.blocked ? t('This person blocked the bot') : t('Write a reply…')}
           disabled={user.blocked}
           className="flex-1 px-3 py-2 rounded-xl bg-gray-100 text-sm outline-none focus:ring-2 focus:ring-hob-indigo/20"
         />
         <Button type="submit" size="sm" loading={sending} disabled={!text.trim() || user.blocked}>
-          <Send className="w-4 h-4" /> Send
+          <Send className="w-4 h-4" /> {t('Send')}
         </Button>
       </form>
     </>

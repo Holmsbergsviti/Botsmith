@@ -16,7 +16,7 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-const unescape = (s: string) => s.replace(/\\(['"\\])/g, '$1');
+const unescape = (s: string) => s.replace(/\\n/g, '\n').replace(/\\(['"\\])/g, '$1');
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
 
 const used = new Map<string, string>();
