@@ -264,38 +264,22 @@ export default function BotEditorPage() {
           </div>
         )}
 
-        {/* Builders: the main things you do with a bot */}
+        {/* Builders: the main things you do with a bot. Two cards, same look. */}
         <div className="grid md:grid-cols-2 gap-3 sm:gap-4 mb-6 sm:mb-8">
-          <div className="bg-hob-indigo text-white rounded-2xl p-5 flex flex-col gap-3">
-            <div className="flex items-center gap-3">
-              <div className="bg-white/10 p-2.5 rounded-xl">
-                <Workflow className="w-5 h-5" />
-              </div>
-              <h2 className="font-serif text-xl font-bold">{t('Flow builder')}</h2>
-            </div>
-            <p className="text-sm text-white/70 flex-1">
-              {t('Menus, questions, quizzes, forms and payments. A published flow takes priority over the commands below.')}
-            </p>
-            <Link to={`/bots/${id}/flow`}>
-              <Button size="sm" variant="secondary" className="w-full sm:w-auto">
-                <Workflow className="w-4 h-4" /> {t('Open flow builder')}
-              </Button>
-            </Link>
-          </div>
-          <div className="bg-white border border-gray-100 shadow-sm rounded-2xl p-5 flex flex-col gap-3">
-            <div className="flex items-center gap-3">
-              <div className="bg-hob-gold/20 text-hob-indigo p-2.5 rounded-xl">
-                <Smartphone className="w-5 h-5" />
-              </div>
-              <h2 className="font-serif text-xl font-bold text-hob-indigo">{t('Mini App')}</h2>
-            </div>
-            <p className="text-sm text-gray-500 flex-1">{t('A page that opens inside Telegram: products, forms, a goal bar and a leaderboard.')}</p>
-            <Link to={`/bots/${id}/app`}>
-              <Button size="sm" className="w-full sm:w-auto">
-                <Smartphone className="w-4 h-4" /> {t('Open app builder')}
-              </Button>
-            </Link>
-          </div>
+          <BuilderCard
+            icon={<Workflow className="w-5 h-5" />}
+            title={t('Flow builder')}
+            text={t('Menus, questions, quizzes, forms and payments, step by step.')}
+            to={`/bots/${id}/flow`}
+            action={t('Open flow builder')}
+          />
+          <BuilderCard
+            icon={<Smartphone className="w-5 h-5" />}
+            title={t('Mini App')}
+            text={t('A page that opens inside Telegram: products, forms, a goal bar and a leaderboard.')}
+            to={`/bots/${id}/app`}
+            action={t('Open app builder')}
+          />
         </div>
 
         <NextStep practice={!!botData.practice} username={botData.username} onPublish={() => setPublishing(true)} flowPath={`/bots/${id}/flow`} />
@@ -387,6 +371,23 @@ export default function BotEditorPage() {
         </details>
         )}
       </main>
+    </div>
+  );
+}
+
+function BuilderCard({ icon, title, text, to, action }: { icon: React.ReactNode; title: string; text: string; to: string; action: string }) {
+  return (
+    <div className="bg-white border border-gray-100 shadow-sm rounded-2xl p-5 flex flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <div className="bg-hob-indigo/10 text-hob-indigo p-2.5 rounded-xl">{icon}</div>
+        <h2 className="font-serif text-xl font-bold text-hob-indigo">{title}</h2>
+      </div>
+      <p className="text-sm text-gray-500 flex-1">{text}</p>
+      <Link to={to}>
+        <Button size="sm" className="w-full sm:w-auto">
+          {action}
+        </Button>
+      </Link>
     </div>
   );
 }

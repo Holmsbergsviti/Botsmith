@@ -21,7 +21,7 @@ const ru: Record<string, string> = {
   'Delete bot': 'Удалить бота',
   'Messages today': 'Сообщений сегодня',
   'This week': 'За неделю',
-  'Menus, questions, quizzes, forms and payments. A published flow takes priority over the commands below.': 'Меню, вопросы, квизы, формы и оплаты. Опубликованный сценарий важнее команд ниже.',
+  'Menus, questions, quizzes, forms and payments, step by step.': 'Меню, вопросы, викторины, формы и платежи — шаг за шагом.',
   'Open flow builder': 'Открыть конструктор сценариев',
   'A page that opens inside Telegram: products, forms, a goal bar and a leaderboard.': 'Страница, которая открывается внутри Telegram: товары, формы, шкала цели и рейтинг.',
   'Open app builder': 'Открыть конструктор приложения',
