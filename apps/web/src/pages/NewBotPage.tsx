@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import ImageField from '../components/ImageField';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle, ChevronRight, ChevronLeft, Bot } from 'lucide-react';
 import { botsApi } from '../lib/api';
@@ -19,7 +18,6 @@ interface WizardState {
   verifiedUsername: string;
   name: string;
   welcomeMessage: string;
-  avatarUrl: string;
 }
 
 export default function NewBotPage() {
@@ -33,7 +31,6 @@ export default function NewBotPage() {
     verifiedUsername: '',
     name: '',
     welcomeMessage: t("Welcome! I'm ready to help."),
-    avatarUrl: '',
   });
   const [validating, setValidating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -84,7 +81,6 @@ export default function NewBotPage() {
       await botsApi.update(botId, {
         name: state.name || state.verifiedBotName,
         welcomeMessage: state.welcomeMessage,
-        ...(state.avatarUrl ? { avatarUrl: state.avatarUrl } : {}),
       });
 
       // Activate the bot
@@ -222,11 +218,6 @@ export default function NewBotPage() {
                 onChange={(e) => setState((s) => ({ ...s, welcomeMessage: e.target.value }))}
                 hint={t('Sent when a user starts a conversation with your bot.')}
                 rows={4}
-              />
-              <ImageField
-                label={t('Bot picture (optional)')}
-                value={state.avatarUrl}
-                onValue={(v) => setState((s) => ({ ...s, avatarUrl: v }))}
               />
               <div className="flex gap-3">
                 <Button variant="ghost" onClick={() => setStep(1)} className="flex-1">

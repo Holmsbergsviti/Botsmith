@@ -47,7 +47,6 @@ const ru: Record<string, string> = {
   'Bot display name': 'Отображаемое имя бота',
   'Welcome message': 'Приветственное сообщение',
   'Sent when a user starts a conversation with your bot.': 'Отправляется, когда человек начинает разговор с ботом.',
-  'Avatar URL (optional)': 'Ссылка на аватар (необязательно)',
   'Choose a template': 'Выберите шаблон',
   'Start with a template or launch from scratch.': 'Начните с шаблона или с чистого листа.',
   'Start from scratch': 'С чистого листа',
