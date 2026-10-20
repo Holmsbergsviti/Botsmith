@@ -64,6 +64,9 @@ export const appRoutes: FastifyPluginAsync = async (fastify) => {
     // accepts https addresses, so this is skipped (with a notice) in local dev.
     let warning: string | undefined;
     const url = miniAppUrl(bot.id);
+    if (bot.isDemo) {
+      return reply.send({ publishedAt: updated.publishedAt, url, warning: 'Published. It opens in Telegram once you connect your bot on the bot page.' });
+    }
     try {
       if (!url?.startsWith('https://')) throw new Error('Mini Apps need an https address');
       await setMenuButtonWebApp(decryptToken(bot.token), result.data.buttonText, url);

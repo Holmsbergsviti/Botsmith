@@ -49,6 +49,11 @@ export const botsApi = {
   create: (data: { token: string; name?: string }) =>
     api.post<{ bot: Bot; joined: boolean }>('/bots', data),
   merge: (id: string) => api.post<{ bot: { id: string } }>(`/bots/${id}/merge`),
+  /** A practice bot: build and test without a Telegram bot */
+  practice: (name?: string) => api.post<{ bot: { id: string; name: string } }>('/bots/practice', name ? { name } : {}),
+  /** Connect a practice bot to a real Telegram bot and put it live */
+  connect: (id: string, token: string) =>
+    api.post<{ bot: { id: string; username?: string; isActive: boolean } }>(`/bots/${id}/connect`, { token }),
   update: (id: string, data: Partial<Pick<Bot, 'name' | 'welcomeMessage' | 'avatarUrl'>>) =>
     api.patch<{ bot: Bot }>(`/bots/${id}`, data),
   delete: (id: string) => api.delete(`/bots/${id}`),
@@ -317,6 +322,8 @@ export interface Bot {
   shared?: boolean;
   /** Other accounts that share this bot */
   memberCount?: number;
+  /** A practice bot, not connected to Telegram yet */
+  practice?: boolean;
   /** A second copy of a Telegram bot that's in Botsmith elsewhere (added before bots were shared) */
   duplicate?: boolean;
   duplicateOf?: { id: string; name: string; yours: boolean } | null;

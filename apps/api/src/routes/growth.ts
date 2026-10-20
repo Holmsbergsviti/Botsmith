@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { decryptToken } from '../lib/crypto.js';
 import { cancelGiveaway, drawGiveaway, postGiveaway } from '../lib/giveaways.js';
 import { accessibleBot } from '../lib/access.js';
+import { CONNECT_FIRST } from '../lib/botService.js';
 
 // Giveaways and the referral leaderboard. Mounted under /api/bots/:id
 
@@ -35,6 +36,7 @@ const growthRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post('/giveaways', { preHandler: [fastify.authenticate] }, async (request, reply) => {
     const bot = await ownedBot(request);
     if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    if (bot.isDemo) return reply.status(400).send({ error: CONNECT_FIRST });
     const body = giveawayBody.safeParse(request.body);
     if (!body.success) return reply.status(400).send({ error: body.error.issues[0]?.message ?? 'Invalid giveaway' });
     const chat = await fastify.prisma.telegramChat.findFirst({ where: { id: body.data.chatId, botId: bot.id, isAdmin: true } });

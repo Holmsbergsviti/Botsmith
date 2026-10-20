@@ -85,7 +85,7 @@ export async function createBotForUser(
  */
 export async function backfillTelegramBotIds(fastify: FastifyInstance): Promise<void> {
   const missing = await fastify.prisma.bot.findMany({
-    where: { telegramBotId: null },
+    where: { telegramBotId: null, isDemo: false },
     orderBy: [{ isActive: 'desc' }, { updatedAt: 'desc' }],
     select: { id: true, token: true },
   });
@@ -102,8 +102,8 @@ export async function backfillTelegramBotIds(fastify: FastifyInstance): Promise<
 }
 
 /** For a bot that's a second copy of a Telegram bot already in Botsmith: the copy that has the id. */
-export async function liveCopyOf(fastify: FastifyInstance, bot: Pick<Bot, 'id' | 'token' | 'telegramBotId'>) {
-  if (bot.telegramBotId) return null;
+export async function liveCopyOf(fastify: FastifyInstance, bot: Pick<Bot, 'id' | 'token' | 'telegramBotId' | 'isDemo'>) {
+  if (bot.telegramBotId || bot.isDemo) return null;
   let telegramBotId: string;
   try {
     telegramBotId = telegramIdFromToken(decryptToken(bot.token));
@@ -113,8 +113,51 @@ export async function liveCopyOf(fastify: FastifyInstance, bot: Pick<Bot, 'id' |
   return fastify.prisma.bot.findUnique({ where: { telegramBotId } });
 }
 
+export const CONNECT_FIRST = 'Connect your Telegram bot first: open the bot page and paste its token from @BotFather.';
+
+/** A practice bot: everything can be built and tested, but nothing reaches Telegram until a token is connected. */
+export async function createPracticeBot(fastify: FastifyInstance, userId: string, name = 'My first bot'): Promise<Bot> {
+  const owner = await fastify.prisma.user.findUnique({ where: { id: userId }, select: { plan: true } });
+  const plan = planInfo(owner?.plan);
+  const existingCount = await fastify.prisma.bot.count({ where: { userId } });
+  if (plan.bots !== null && existingCount >= plan.bots) {
+    throw new BotError(`Your ${plan.name} plan allows ${plan.bots} bot${plan.bots === 1 ? '' : 's'}. Upgrade on your Account page to add more.`);
+  }
+  return fastify.prisma.bot.create({
+    data: {
+      userId,
+      // A placeholder that's never a valid token, so nothing can be sent to Telegram with it
+      token: encryptToken(`practice:${crypto.randomBytes(12).toString('hex')}`),
+      name,
+      isDemo: true,
+      isActive: false,
+    },
+  });
+}
+
+/** Turns a practice bot into a real one by connecting a Telegram bot token. */
+export async function connectToken(fastify: FastifyInstance, bot: Bot, token: string): Promise<Bot> {
+  if (!bot.isDemo) throw new BotError('This bot is already connected to Telegram.');
+  if (!isBotToken(token)) throw new BotError('That doesn\'t look like a bot token. Copy it again from @BotFather.');
+  const telegramBotId = telegramIdFromToken(token);
+  if (await fastify.prisma.bot.findUnique({ where: { telegramBotId }, select: { id: true } })) {
+    throw new BotError('That Telegram bot is already in Botsmith. Add it from "New bot" to share it instead.', 409);
+  }
+  let botInfo;
+  try {
+    botInfo = await getMe(token);
+  } catch {
+    throw new BotError('Invalid bot token. Please check and try again.');
+  }
+  return fastify.prisma.bot.update({
+    where: { id: bot.id },
+    data: { token: encryptToken(token), telegramBotId, username: botInfo.username, isDemo: false },
+  });
+}
+
 /** Points Telegram at our webhook with a fresh secret and marks the bot live. */
 export async function activateBot(fastify: FastifyInstance, bot: Bot): Promise<Bot> {
+  if (bot.isDemo) throw new BotError(CONNECT_FIRST);
   const apiUrl = process.env.API_URL;
   if (!apiUrl) throw new BotError('API_URL is not configured', 500);
 
@@ -129,6 +172,7 @@ export async function activateBot(fastify: FastifyInstance, bot: Bot): Promise<B
 }
 
 export async function pauseBot(fastify: FastifyInstance, bot: Bot): Promise<Bot> {
+  if (bot.isDemo) return bot;
   try {
     await deleteWebhook(decryptToken(bot.token));
   } catch (err) {

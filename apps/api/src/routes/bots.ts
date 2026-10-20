@@ -1,9 +1,12 @@
 import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { deleteWebhook } from '../lib/telegram.js';
+import { deleteWebhook, setMenuButtonWebApp, setMyCommands } from '../lib/telegram.js';
 import { decryptToken, adminLinkCode } from '../lib/crypto.js';
-import { BotError, activateBot, createBotForUser, liveCopyOf, pauseBot } from '../lib/botService.js';
+import { BotError, activateBot, connectToken, createBotForUser, createPracticeBot, liveCopyOf, pauseBot } from '../lib/botService.js';
 import { accessibleBot, accessibleBots } from '../lib/access.js';
+import { commandMenu } from '@hob/flow';
+import { loadPublishedFlow } from '../lib/runtime.js';
+import { loadPublishedApp, miniAppUrl } from '../lib/app.js';
 
 const createBotSchema = z.object({
   token: z.string().trim().min(1, 'Bot token is required'),
@@ -45,7 +48,9 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
       // Shared with you by another account
       shared: bot.userId !== request.user.userId,
       // A second copy of a Telegram bot that's also in Botsmith elsewhere (added before bots were shared)
-      duplicate: !bot.telegramBotId,
+      duplicate: !bot.telegramBotId && !bot.isDemo,
+      // A practice bot, not connected to Telegram yet
+      practice: bot.isDemo,
     }));
 
     return reply.send({ bots: botsWithStats });
@@ -120,6 +125,7 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
         adminLinked: !!bot.adminChatId,
         adminLinkCode: adminLinkCode(bot.id),
         shared: bot.userId !== request.user.userId,
+        practice: bot.isDemo,
         memberCount: bot._count.members,
         // This is a second copy of a Telegram bot that's in Botsmith elsewhere
         duplicateOf: live ? { id: live.id, name: live.name, yours: live.userId === request.user.userId } : null,
@@ -202,6 +208,44 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
 
     await fastify.prisma.bot.delete({ where: { id } });
     return reply.status(204).send();
+  });
+
+  // Try Botsmith without a Telegram bot: a practice bot to build and test
+  fastify.post('/practice', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const body = z.object({ name: z.string().trim().min(1).max(64).optional() }).safeParse(request.body ?? {});
+    try {
+      const bot = await createPracticeBot(fastify, request.user.userId, body.success ? body.data.name : undefined);
+      return reply.status(201).send({ bot: { id: bot.id, name: bot.name, practice: true } });
+    } catch (err) {
+      if (err instanceof BotError) return reply.status(err.status).send({ error: err.message });
+      throw err;
+    }
+  });
+
+  // Connect a practice bot to a real Telegram bot, then put it live
+  fastify.post('/:id/connect', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const body = z.object({ token: z.string().trim().min(1, 'Paste the token from @BotFather') }).safeParse(request.body);
+    if (!body.success) return reply.status(400).send({ error: body.error.errors[0]?.message ?? 'Paste the token' });
+    const bot = await fastify.prisma.bot.findFirst({ where: accessibleBot(id, request.user.userId) });
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    try {
+      let connected = await connectToken(fastify, bot, body.data.token);
+      connected = await activateBot(fastify, connected);
+      // What was published while practising goes live too: the "/" menu and the Mini App button
+      const token = body.data.token;
+      const flow = await loadPublishedFlow(fastify, connected.id);
+      if (flow) await setMyCommands(token, commandMenu(flow)).catch((err) => fastify.log.warn({ err }, 'setMyCommands failed'));
+      const app = await loadPublishedApp(fastify, connected.id);
+      const url = miniAppUrl(connected.id);
+      if (app && url?.startsWith('https://')) {
+        await setMenuButtonWebApp(token, app.buttonText, url).catch((err) => fastify.log.warn({ err }, 'setChatMenuButton failed'));
+      }
+      return reply.send({ bot: { id: connected.id, username: connected.username, isActive: connected.isActive } });
+    } catch (err) {
+      if (err instanceof BotError) return reply.status(err.status).send({ error: err.message });
+      throw err;
+    }
   });
 
   // A duplicate copy: join the live copy of the same Telegram bot and delete this one

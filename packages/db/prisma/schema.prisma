@@ -41,6 +41,8 @@ model Bot {
   // Telegram's id for the bot (the digits before ":" in its token). One Telegram
   // bot is one Botsmith bot; other accounts that add it join it as members.
   telegramBotId  String?        @unique
+  // A practice bot: build and test without a Telegram bot, connect a token later to go live
+  isDemo         Boolean        @default(false)
   members        BotMember[]
   name           String
   username       String?
