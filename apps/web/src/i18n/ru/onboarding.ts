@@ -90,5 +90,6 @@ const ru: Record<string, string> = {
   'Build it yourself from nothing.': 'Соберите всё сами с чистого листа.',
   'Your older text commands live in the flow builder now.': 'Ваши старые текстовые команды теперь в конструкторе сценариев.',
   'Move them in the flow builder': 'Перенести в конструктор',
+  'Add a block here': 'Добавить блок сюда',
 };
 export default ru;
