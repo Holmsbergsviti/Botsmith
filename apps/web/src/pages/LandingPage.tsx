@@ -214,7 +214,7 @@ export default function LandingPage() {
       </section>
 
       {/* Product news sign-up */}
-      <section className="bg-hob-indigo text-white py-16 sm:py-24">
+      <section className="bg-hob-indigo text-white pt-16 pb-12 sm:pt-24 sm:pb-16">
         <div className="max-w-xl mx-auto px-4 sm:px-6 text-center">
           <h2 className="font-serif text-2xl sm:text-3xl font-bold mb-4">{t('Get notified about new features')}</h2>
           <p className="text-white/70 mb-8">
@@ -249,18 +249,16 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="bg-hob-charcoal text-white/60">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-12 pb-[max(2rem,env(safe-area-inset-bottom))]">
-          <div className="flex flex-col sm:flex-row items-center sm:items-start justify-between gap-8">
-            <div className="text-center sm:text-left">
-              <div className="flex items-center justify-center sm:justify-start gap-2">
-                <Bot className="w-5 h-5 text-hob-gold" />
-                <span className="font-serif font-bold text-white">Botsmith</span>
-              </div>
-              <p className="text-sm italic mt-2">{t('Your bots deserve a proper home.')}</p>
+      {/* Footer: continues the indigo block above, with a hairline instead of a second dark band */}
+      <footer className="bg-hob-indigo text-white/60">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 border-t border-white/10 pt-8 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-5">
+            <div className="flex items-center gap-2">
+              <Bot className="w-5 h-5 text-hob-gold" />
+              <span className="font-serif font-bold text-white">Botsmith</span>
+              <span className="hidden md:inline text-sm italic text-white/50 ml-3">{t('Your bots deserve a proper home.')}</span>
             </div>
-            <nav className="flex flex-wrap justify-center sm:justify-end gap-x-6 gap-y-3 text-sm">
+            <nav className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
               <Link to="/login" className="hover:text-white transition-colors">{t('Log in')}</Link>
               <Link to="/register" className="hover:text-white transition-colors">{t('Sign up')}</Link>
               <Link to="/templates" className="hover:text-white transition-colors">{t('Templates')}</Link>
@@ -269,7 +267,7 @@ export default function LandingPage() {
               <Link to="/privacy" className="hover:text-white transition-colors">{t('Privacy')}</Link>
             </nav>
           </div>
-          <p className="mt-10 pt-6 border-t border-white/10 text-center sm:text-left text-xs text-white/40">© {new Date().getFullYear()} Botsmith</p>
+          <p className="mt-6 text-center sm:text-left text-xs text-white/40">© {new Date().getFullYear()} Botsmith</p>
         </div>
       </footer>
     </div>
