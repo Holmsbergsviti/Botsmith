@@ -47,7 +47,9 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-hob-cream flex items-center justify-center px-4 relative">
-      <LanguageSwitch className="absolute top-4 right-4 text-xs font-semibold rounded-lg px-2 py-1 border border-gray-200 text-gray-600 hover:text-hob-indigo hover:border-hob-indigo/40 transition-colors" />
+      <div className="absolute top-4 right-4">
+        <LanguageSwitch />
+      </div>
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2 font-serif font-bold text-2xl text-hob-indigo">

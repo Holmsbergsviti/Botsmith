@@ -156,12 +156,26 @@ export function LanguageSwitch({ className, dark }: { className?: string; dark?:
       aria-label={`${t('Switch language')}: ${next.label}`}
       className={
         className ??
-        `text-xs font-semibold rounded-lg px-2 py-1 border transition-colors ${
-          dark ? 'border-white/20 text-white/80 hover:text-white hover:border-white/40' : 'border-gray-200 text-gray-600 hover:text-hob-indigo hover:border-hob-indigo/40'
+        // Both languages show, the current one lit: a tap switches to the other
+        `group inline-flex h-9 items-center rounded-full p-0.5 text-xs font-semibold transition-colors ${
+          dark ? 'bg-white/10 hover:bg-white/15' : 'bg-gray-100 hover:bg-gray-200'
         }`
       }
     >
-      {next.short}
+      {className ? (
+        next.short
+      ) : (
+        LANGUAGES.map((l) => (
+          <span
+            key={l.id}
+            className={`rounded-full px-2.5 py-1.5 transition-colors ${
+              l.id === lang ? (dark ? 'bg-white text-hob-indigo shadow-sm' : 'bg-white text-hob-indigo shadow-sm') : dark ? 'text-white/60' : 'text-gray-500'
+            }`}
+          >
+            {l.short}
+          </span>
+        ))
+      )}
     </button>
   );
 }
