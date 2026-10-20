@@ -32,9 +32,11 @@ import {
   Wand2,
   Plus,
   Play,
+  ListOrdered,
+  Network,
 } from 'lucide-react';
 import { flowSchema, type Flow, type FlowNode, type NodeType } from '@hob/flow';
-import { botsApi, flowsApi } from '../lib/api';
+import { botsApi, commandsApi, flowsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
 import HomeLogo from '../components/layout/HomeLogo';
@@ -42,6 +44,8 @@ import DraftStatus from '../components/layout/DraftStatus';
 import Spinner from '../components/ui/Spinner';
 import BlockNode, { type BlockNodeType } from '../components/flow/BlockNode';
 import Inspector from '../components/flow/Inspector';
+import StepsView from '../components/flow/StepsView';
+import { addCommand, commandsToBlocks, insertStep, removeCommand, removeStep, type Slot } from '../components/flow/steps';
 import TestChat from '../components/flow/TestChat';
 import { FLOW_TEMPLATES, type FlowTemplate } from '../components/flow/templates';
 import { localizeNodes } from '../components/flow/localize';
@@ -100,6 +104,29 @@ function FlowEditor() {
   const [panel, setPanel] = useState<'edit' | 'test'>('edit');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
+  // Steps: the bot as a plain list (the default). Map: the canvas with arrows, for people who want it.
+  const [view, setViewState] = useState<'steps' | 'map'>(() => {
+    try {
+      return localStorage.getItem('hob_flow_view') === 'map' ? 'map' : 'steps';
+    } catch {
+      return 'steps';
+    }
+  });
+  const setView = (next: 'steps' | 'map') => {
+    setViewState(next);
+    try {
+      localStorage.setItem('hob_flow_view', next);
+    } catch {
+      /* storage can be blocked */
+    }
+  };
+  // Text commands from before the flow builder: moved into the flow, then deleted once it's saved
+  const { data: oldCommands } = useQuery({
+    queryKey: ['commands', botId],
+    queryFn: () => commandsApi.list(botId!).then((r) => r.data.commands),
+    enabled: !!botId,
+  });
+  const movedCommandIds = useRef<string[]>([]);
   // On phones the canvas fills the screen; adding, editing and testing open as sheets
   const [mobileSheet, setMobileSheet] = useState<'add' | 'edit' | 'test' | null>(null);
   // Bumped to restart the test chat when the whole flow is replaced
@@ -330,6 +357,13 @@ function FlowEditor() {
     setSaving(true);
     try {
       await flowsApi.save(botId!, { version: 1, nodes: blocks });
+      // Commands that were moved into the flow are now part of it
+      const moved = movedCommandIds.current;
+      movedCommandIds.current = [];
+      if (moved.length) {
+        await Promise.allSettled(moved.map((cid) => commandsApi.delete(botId!, cid)));
+        qc.invalidateQueries({ queryKey: ['commands', botId] });
+      }
       setDirty(false);
       qc.invalidateQueries({ queryKey: ['flow', botId] });
       return true;
@@ -395,6 +429,31 @@ function FlowEditor() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+
+  const startTriggers = new Set((blocks ?? []).flatMap((b) => (b.type === 'start' ? [b.trigger.toLowerCase()] : [])));
+  const unmoved = (oldCommands ?? []).filter((c) => !startTriggers.has(c.trigger.toLowerCase()));
+
+  // Picking a step: edit it on the right (a sheet on phones)
+  const selectStep = (id: string) => {
+    selectOnly([id]);
+    setPanel('edit');
+    if (window.matchMedia('(max-width: 1023px)').matches) setMobileSheet('edit');
+  };
+  const insertAt = (slot: Slot, type: NodeType) => {
+    const result = insertStep(blocks ?? [], slot.from, slot.handle, type, t);
+    update(() => result.blocks);
+    selectStep(result.added.id);
+  };
+  const newCommand = () => {
+    const result = addCommand(blocks ?? [], t);
+    update(() => result.blocks);
+    selectStep(result.added.id);
+  };
+  const moveCommands = () => {
+    movedCommandIds.current = [...movedCommandIds.current, ...unmoved.map((c) => c.id)];
+    update((prev) => [...prev, ...commandsToBlocks(unmoved, prev)]);
+    toast(t('Moved. Press Save draft to keep them.'), 'info');
+  };
 
   const selected = selectedIds.size === 1 ? (blocks?.find((b) => selectedIds.has(b.id)) ?? null) : null;
 
@@ -512,6 +571,14 @@ function FlowEditor() {
         </Link>
         <span className="hidden sm:inline text-gray-300">/</span>
         <h1 className="hidden sm:block font-serif font-bold text-hob-indigo">{t('Flow builder')}</h1>
+        <div className="flex items-center gap-0.5 p-0.5 bg-gray-100 rounded-lg text-xs font-medium" role="group" aria-label={t('View')}>
+          <button onClick={() => setView('steps')} className={`inline-flex items-center gap-1 px-2 py-1 rounded-md ${view === 'steps' ? 'bg-white shadow-sm text-hob-indigo' : 'text-gray-500'}`}>
+            <ListOrdered className="w-3.5 h-3.5" /> {t('Steps')}
+          </button>
+          <button onClick={() => setView('map')} className={`inline-flex items-center gap-1 px-2 py-1 rounded-md ${view === 'map' ? 'bg-white shadow-sm text-hob-indigo' : 'text-gray-500'}`}>
+            <Network className="w-3.5 h-3.5" /> {t('Map')}
+          </button>
+        </div>
         <DraftStatus className="hidden md:inline-flex ml-2" dirty={dirty} unpublished={!!remote?.hasUnpublishedChanges} publishedAt={remote?.publishedAt} />
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           {problem && (
@@ -585,7 +652,7 @@ function FlowEditor() {
 
       <div className="flex-1 flex min-h-0 relative">
         {/* Palette */}
-        <aside className="hidden lg:block w-52 shrink-0 bg-white border-r border-gray-200 p-3 space-y-1.5 overflow-y-auto">
+        <aside className={`${view === 'map' ? 'hidden lg:block' : 'hidden'} w-52 shrink-0 bg-white border-r border-gray-200 p-3 space-y-1.5 overflow-y-auto`}>
           {paletteContent}
         </aside>
 
@@ -600,6 +667,25 @@ function FlowEditor() {
           }}
           onDrop={onDrop}
         >
+          {view === 'steps' ? (
+            <StepsView
+              blocks={blocks}
+              selectedId={selected?.id ?? null}
+              oldCommands={unmoved.length}
+              onSelect={selectStep}
+              onInsert={insertAt}
+              onRemoveStep={(id) => {
+                update((prev) => removeStep(prev, id, t));
+                setSelectedIds((prev) => new Set([...prev].filter((x) => x !== id)));
+              }}
+              onRemoveCommand={(id) => {
+                update((prev) => removeCommand(prev, id, t));
+                selectOnly([]);
+              }}
+              onAddCommand={newCommand}
+              onImportCommands={moveCommands}
+            />
+          ) : (
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -637,13 +723,14 @@ function FlowEditor() {
               </NodeToolbar>
             )}
           </ReactFlow>
+          )}
 
           {/* Phones: floating buttons over the canvas */}
           <div
             className="lg:hidden absolute inset-x-0 bottom-0 z-10 p-3 flex items-end gap-2 pointer-events-none"
             style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
           >
-            {selected || selectedIds.size > 1 ? (
+            {view === 'map' && (selected || selectedIds.size > 1) ? (
               // Something is selected: what you can do with it
               <div className="pointer-events-auto flex-1 flex items-center gap-1 rounded-2xl bg-white shadow-lg border border-gray-200 p-1.5">
                 <span className="flex-1 min-w-0 px-2 text-sm font-medium text-hob-charcoal truncate">
@@ -677,6 +764,7 @@ function FlowEditor() {
                 >
                   <Play className="w-4 h-4" /> {t('Test the bot')}
                 </button>
+                {view === 'map' && (
                 <button
                   onClick={() => setMobileSheet('add')}
                   aria-label={t('Add a block')}
@@ -684,6 +772,7 @@ function FlowEditor() {
                 >
                   <Plus className="w-5 h-5" /> {t('Add')}
                 </button>
+                )}
               </>
             )}
           </div>

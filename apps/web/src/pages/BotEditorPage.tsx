@@ -339,7 +339,8 @@ export default function BotEditorPage() {
         />}
 
         {/* Commands: the flow builder covers most needs, so the plain list is tucked away */}
-        <details className="group" open={!!commandsData && commandsData.length > 0}>
+        {!!commandsData && commandsData.length > 0 && (
+        <details className="group" open>
           <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2 select-none">
             {t('Advanced: text commands')}
           </summary>
@@ -349,12 +350,13 @@ export default function BotEditorPage() {
               {t('Commands')}
               <InfoTip>{t('A command is a word starting with / that people type to get a fixed reply, like /prices. The flow builder can do the same and more.')}</InfoTip>
             </h2>
-            <Link to={`/bots/${id}/commands/new`}>
+            <Link to={`/bots/${id}/flow`}>
               <Button size="sm" variant="secondary">
-                <Plus className="w-4 h-4" /> {t('Add command')}
+                <Workflow className="w-4 h-4" /> {t('Move them in the flow builder')}
               </Button>
             </Link>
           </div>
+          <p className="px-4 sm:px-6 py-3 text-sm text-gray-500 border-b border-gray-100">{t('Your older text commands live in the flow builder now.')}</p>
 
           {loadingCmds ? (
             <div className="flex justify-center py-12"><Spinner /></div>
@@ -384,6 +386,7 @@ export default function BotEditorPage() {
           )}
         </div>
         </details>
+        )}
       </main>
     </div>
   );

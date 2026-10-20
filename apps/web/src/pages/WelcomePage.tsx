@@ -1,25 +1,35 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Calendar, HelpCircle, Sparkles, ShoppingBag, Target, Utensils } from 'lucide-react';
+import { Calendar, ChevronLeft, HelpCircle, MessageCircle, Smartphone, Sparkles, ShoppingBag, Target, Utensils } from 'lucide-react';
 import { botsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
 import Spinner from '../components/ui/Spinner';
 import { GOALS } from '../content/goals';
+import { FLOW_TEMPLATES } from '../components/flow/templates';
+import { APP_TEMPLATES } from '../components/miniapp/appBlocks';
 import { useT } from '../i18n';
 
-const ICONS = { digital: ShoppingBag, booking: Calendar, 'scored-quiz': Sparkles, faq: HelpCircle, leads: Target, menu: Utensils };
+const ICONS = { sell: ShoppingBag, book: Calendar, quiz: Sparkles, help: HelpCircle, leads: Target, other: Utensils };
+
+type Goal = (typeof GOALS)[number];
+type Kind = 'chat' | 'app';
 
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
 
-/** First stop after sign-up: pick a goal, get a draft bot with that template, no Telegram bot needed yet. */
+/**
+ * First stop after sign-up, in three taps: what the bot is for, what to build (chat or Mini App),
+ * and a starting template. It ends in a draft bot, so no Telegram bot is needed yet.
+ */
 export default function WelcomePage() {
   const { t } = useT();
   const { toast } = useToast();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const [goal, setGoal] = useState<Goal | null>(null);
+  const [kind, setKind] = useState<Kind | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const start = async (template: string) => {
@@ -27,44 +37,122 @@ export default function WelcomePage() {
     try {
       const { data } = await botsApi.practice(t('My first bot'));
       qc.invalidateQueries({ queryKey: ['bots'] });
-      navigate(`/bots/${data.bot.id}/flow?template=${template}`);
+      const query = template ? `?template=${template}` : '';
+      navigate(`/bots/${data.bot.id}/${kind === 'app' ? 'app' : 'flow'}${query}`);
     } catch (err) {
       toast(errorMessage(err, t('Could not create a draft')), 'error');
       setBusy(null);
     }
   };
 
+  const back = () => (kind ? setKind(null) : setGoal(null));
+  const cards =
+    goal && kind === 'chat'
+      ? goal.flow.map((id) => FLOW_TEMPLATES.find((tpl) => tpl.id === id)).flatMap((tpl) => (tpl ? [tpl] : []))
+      : goal && kind === 'app'
+        ? goal.app.map((id) => APP_TEMPLATES.find((tpl) => tpl.id === id)).flatMap((tpl) => (tpl ? [tpl] : []))
+        : [];
+
   return (
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
       <main className="max-w-3xl mx-auto px-4 py-10 sm:py-14">
-        <h1 className="font-serif text-3xl font-bold text-hob-indigo text-center mb-2">{t("What's your bot for?")}</h1>
-        <p className="text-gray-500 text-center mb-8">{t('Pick one and we will set up a draft you can try right away. No Telegram needed yet.')}</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {GOALS.map(({ template, title, hint }) => {
-            const Icon = ICONS[template as keyof typeof ICONS];
-            return (
-            <button
-              key={template}
-              disabled={busy !== null}
-              onClick={() => start(template)}
-              className="text-left bg-white rounded-2xl border border-gray-100 p-5 flex items-start gap-4 hover:border-hob-indigo/40 hover:shadow-md transition disabled:opacity-60"
-            >
-              <span className="bg-hob-indigo/10 text-hob-indigo p-3 rounded-xl">{busy === template ? <Spinner /> : <Icon className="w-6 h-6" />}</span>
-              <span>
-                <span className="block font-semibold text-hob-charcoal">{t(title)}</span>
-                <span className="block text-sm text-gray-500">{t(hint)}</span>
-              </span>
-            </button>
-            );
-          })}
-        </div>
-        <p className="text-center text-sm text-gray-500 mt-8">
-          {t('Already have a bot key from @BotFather?')}{' '}
-          <Link to="/bots/new" className="font-semibold text-hob-indigo underline">
-            {t('Add it now')}
-          </Link>
-        </p>
+        {goal && (
+          <button onClick={back} disabled={busy !== null} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-hob-indigo mb-4">
+            <ChevronLeft className="w-4 h-4" /> {t('Back')}
+          </button>
+        )}
+
+        {!goal && (
+          <>
+            <h1 className="font-serif text-3xl font-bold text-hob-indigo text-center mb-2">{t("What's your bot for?")}</h1>
+            <p className="text-gray-500 text-center mb-8">{t('Pick one and we will set up a draft you can try right away. No Telegram needed yet.')}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {GOALS.map((g) => {
+                const Icon = ICONS[g.id];
+                return (
+                  <button
+                    key={g.id}
+                    onClick={() => setGoal(g)}
+                    className="text-left bg-white rounded-2xl border border-gray-100 p-5 flex items-start gap-4 hover:border-hob-indigo/40 hover:shadow-md transition"
+                  >
+                    <span className="bg-hob-indigo/10 text-hob-indigo p-3 rounded-xl">
+                      <Icon className="w-6 h-6" />
+                    </span>
+                    <span>
+                      <span className="block font-semibold text-hob-charcoal">{t(g.title)}</span>
+                      <span className="block text-sm text-gray-500">{t(g.hint)}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-center text-sm text-gray-500 mt-8">
+              {t('Already have a bot key from @BotFather?')}{' '}
+              <Link to="/bots/new" className="font-semibold text-hob-indigo underline">
+                {t('Add it now')}
+              </Link>
+            </p>
+          </>
+        )}
+
+        {goal && !kind && (
+          <>
+            <h1 className="font-serif text-3xl font-bold text-hob-indigo text-center mb-2">{t('What do you want to build?')}</h1>
+            <p className="text-gray-500 text-center mb-8">{t('You can add the other one later.')}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button onClick={() => setKind('chat')} className="text-left bg-white rounded-2xl border-2 border-hob-indigo/30 p-5 hover:border-hob-indigo hover:shadow-md transition">
+                <span className="inline-flex bg-hob-indigo/10 text-hob-indigo p-3 rounded-xl mb-3">
+                  <MessageCircle className="w-6 h-6" />
+                </span>
+                <span className="block font-semibold text-hob-charcoal">{t('A chat bot')}</span>
+                <span className="block text-sm text-gray-500">{t('It talks with people step by step: menus, questions, buttons and orders.')}</span>
+                <span className="inline-block mt-2 text-xs font-semibold text-hob-indigo">{t('Best for most bots')}</span>
+              </button>
+              <button onClick={() => setKind('app')} className="text-left bg-white rounded-2xl border border-gray-200 p-5 hover:border-hob-indigo hover:shadow-md transition">
+                <span className="inline-flex bg-hob-gold/20 text-hob-indigo p-3 rounded-xl mb-3">
+                  <Smartphone className="w-6 h-6" />
+                </span>
+                <span className="block font-semibold text-hob-charcoal">{t('A Mini App')}</span>
+                <span className="block text-sm text-gray-500">{t('A page that opens inside Telegram, like a small website with products and forms.')}</span>
+              </button>
+            </div>
+          </>
+        )}
+
+        {goal && kind && (
+          <>
+            <h1 className="font-serif text-3xl font-bold text-hob-indigo text-center mb-2">{t('Pick a starting point')}</h1>
+            <p className="text-gray-500 text-center mb-8">{t('You can change everything afterwards.')}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {cards.map((tpl) => (
+                <button
+                  key={tpl.id}
+                  disabled={busy !== null}
+                  onClick={() => start(tpl.id)}
+                  className="text-left bg-white rounded-2xl border border-gray-100 p-5 flex items-start gap-4 hover:border-hob-indigo/40 hover:shadow-md transition disabled:opacity-60"
+                >
+                  <span className="text-3xl">{busy === tpl.id ? <Spinner /> : tpl.emoji}</span>
+                  <span>
+                    <span className="block font-semibold text-hob-charcoal">{t(tpl.name)}</span>
+                    <span className="block text-sm text-gray-500">{t(tpl.description)}</span>
+                  </span>
+                </button>
+              ))}
+              <button
+                disabled={busy !== null}
+                onClick={() => start('')}
+                className="text-left bg-white rounded-2xl border border-dashed border-gray-300 p-5 flex items-start gap-4 hover:border-hob-indigo/40 transition disabled:opacity-60"
+              >
+                <span className="text-3xl">{busy === '' ? <Spinner /> : '✨'}</span>
+                <span>
+                  <span className="block font-semibold text-hob-charcoal">{t('Start empty')}</span>
+                  <span className="block text-sm text-gray-500">{t('Build it yourself from nothing.')}</span>
+                </span>
+              </button>
+            </div>
+          </>
+        )}
       </main>
     </div>
   );
