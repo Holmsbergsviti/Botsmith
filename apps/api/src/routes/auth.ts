@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { estimateBill } from '@hob/flow';
 import { botLimit, monthlyPeople, planInfo, starsEarned } from '../lib/plans.js';
 import { aiAnswersThisMonth } from '../lib/ai.js';
+import { passwordProblem } from '../lib/passwordPolicy.js';
 import { LIMITS, blockedFor, clearAttempts, clientIp, recordAttempt, tooMany } from '../lib/throttle.js';
 
 const registerSchema = z.object({
@@ -18,7 +19,7 @@ const registerSchema = z.object({
 
 const loginSchema = z.object({
   email: z.string().trim().email(),
-  password: z.string().min(1),
+  password: z.string().min(1).max(1000),
 });
 
 const passwordSchema = z.object({
@@ -46,6 +47,8 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.status(400).send({ error: result.error.errors[0]?.message ?? 'Validation error' });
     }
     const { email, password } = result.data;
+    const weak = passwordProblem(password, email);
+    if (weak) return reply.status(400).send({ error: weak });
 
     // A handful of sign-ups per address per hour stops scripted mass registration
     const limits = [LIMITS.registerIp(clientIp(request))];
@@ -194,6 +197,8 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
     }
     const user = await fastify.prisma.user.findUnique({ where: { id: request.user.userId } });
     if (!user) return reply.status(404).send({ error: 'User not found' });
+    const weak = passwordProblem(result.data.newPassword, result.data.email ?? user.email);
+    if (weak) return reply.status(400).send({ error: weak });
     const limits = [LIMITS.password(user.id)];
     const wait = await blockedFor(fastify, limits);
     if (wait) return reply.status(429).send({ error: tooMany(wait) });
