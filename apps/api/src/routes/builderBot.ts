@@ -43,6 +43,9 @@ export function builderWebhookSecret(): string {
 const webUrl = () => (process.env.WEB_URL ?? process.env.API_URL ?? '').replace(/\/$/, '');
 
 /** Mini App link that signs the person in and opens a page of the dashboard. */
+// Using Botsmith from Telegram means agreeing to the same terms as signing up on the website
+const legalNote = () =>
+  webUrl() ? `\n\nBy using Botsmith you agree to the <a href="${webUrl()}/terms">terms</a> and <a href="${webUrl()}/privacy">privacy policy</a>.` : '';
 const appUrl = (path = '/dashboard') => `${webUrl()}/tg?next=${encodeURIComponent(path)}`;
 const openApp = (text: string, path?: string): Button => ({ text, web_app: { url: appUrl(path) } });
 
@@ -162,7 +165,7 @@ async function handleUpdate(fastify: FastifyInstance, token: string, update: Upd
   switch (command) {
     case '/start':
     case '/help':
-      return void (await send(chatId, `Hi ${escapeHtml(msg.from.first_name ?? 'there')}! ${HELP}`, [
+      return void (await send(chatId, `Hi ${escapeHtml(msg.from.first_name ?? 'there')}! ${HELP}${legalNote()}`, [
         [openApp('🚀 Open Botsmith')],
         [{ text: '🤖 Open BotFather', url: 'https://t.me/BotFather' }],
       ]));

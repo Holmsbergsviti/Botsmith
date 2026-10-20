@@ -123,6 +123,12 @@ module shared by the API and the editor (`pnpm --filter @hob/flow test`).
 - Mini App form posts and purchases are accepted only with Telegram-signed `initData`.
 - *Send to webhook* blocks only call public https URLs.
 
+## Terms and privacy
+
+`/terms` and `/privacy` are rendered from `apps/web/src/content/legal.ts`. Before launch, fill in `LEGAL`
+(who runs Botsmith, a contact email and the governing law) and bump `updated` whenever the text changes.
+Sign-up requires ticking the agreement (`acceptTerms`), stored as `User.termsAcceptedAt`.
+
 ## Tech stack
 
 TypeScript · Fastify · React + Vite + Tailwind · Prisma + PostgreSQL (Supabase) · Turborepo + pnpm ·

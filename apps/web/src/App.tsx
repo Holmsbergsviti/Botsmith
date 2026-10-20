@@ -22,6 +22,7 @@ import AnalyticsPage from './pages/AnalyticsPage';
 import InlinePage from './pages/InlinePage';
 import AccountPage from './pages/AccountPage';
 import WhatsNewPage from './pages/WhatsNewPage';
+import LegalPage from './pages/LegalPage';
 import TelegramEntryPage from './pages/TelegramEntryPage';
 import BroadcastsPage from './pages/BroadcastsPage';
 import TemplatesPage from './pages/TemplatesPage';
@@ -202,6 +203,8 @@ export default function App() {
             element={<TemplatesPage />}
           />
           <Route path="/whats-new" element={<WhatsNewPage />} />
+          <Route path="/terms" element={<LegalPage page="terms" />} />
+          <Route path="/privacy" element={<LegalPage page="privacy" />} />
           <Route path="/tg" element={<TelegramEntryPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

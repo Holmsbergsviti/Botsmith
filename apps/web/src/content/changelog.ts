@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-20',
+    title: 'Terms of service and privacy policy',
+    tag: 'New',
+    items: [
+      'Added a terms of service and a privacy policy that say what Botsmith collects, why, who it is shared with and how to delete it',
+      'Signing up now asks you to agree to them, and the Botsmith bot links to them',
+    ],
+  },
+  {
+    date: '2026-10-20',
     title: 'Try Botsmith without a bot',
     tag: 'New',
     items: [

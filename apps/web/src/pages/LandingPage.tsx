@@ -250,11 +250,13 @@ export default function LandingPage() {
             <span className="font-serif font-bold text-white">Botsmith</span>
           </div>
           <p className="text-sm italic">Your bots deserve a proper home.</p>
-          <div className="flex gap-4 text-sm">
+          <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm">
             <Link to="/login" className="hover:text-white transition-colors">Login</Link>
             <Link to="/register" className="hover:text-white transition-colors">Sign up</Link>
             <Link to="/templates" className="hover:text-white transition-colors">Templates</Link>
             <Link to="/whats-new" className="hover:text-white transition-colors">What's new</Link>
+            <Link to="/terms" className="hover:text-white transition-colors">Terms</Link>
+            <Link to="/privacy" className="hover:text-white transition-colors">Privacy</Link>
           </div>
         </div>
       </footer>
