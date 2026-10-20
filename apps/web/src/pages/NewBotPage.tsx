@@ -1,19 +1,16 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { CheckCircle, ChevronRight, ChevronLeft, Bot } from 'lucide-react';
-import { botsApi, templatesApi } from '../lib/api';
+import { botsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
 import Button from '../components/ui/Button';
 import PracticeButton from '../components/PracticeButton';
 import Input from '../components/ui/Input';
 import Textarea from '../components/ui/Textarea';
-import Badge from '../components/ui/Badge';
-import Spinner from '../components/ui/Spinner';
 import { useT, withNodes } from '../i18n';
 
-type StepId = 1 | 2 | 3;
+type StepId = 1 | 2;
 
 interface WizardState {
   token: string;
@@ -22,7 +19,6 @@ interface WizardState {
   name: string;
   welcomeMessage: string;
   avatarUrl: string;
-  templateId: string;
 }
 
 export default function NewBotPage() {
@@ -37,17 +33,11 @@ export default function NewBotPage() {
     name: '',
     welcomeMessage: t("Welcome! I'm ready to help."),
     avatarUrl: '',
-    templateId: '',
   });
   const [validating, setValidating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [tokenError, setTokenError] = useState('');
   const [createdBotId, setCreatedBotId] = useState('');
-
-  const { data: templateData, isLoading: loadingTemplates } = useQuery({
-    queryKey: ['templates'],
-    queryFn: () => templatesApi.list().then((r) => r.data.templates),
-  });
 
   const validateToken = async () => {
     if (!state.token.trim()) { setTokenError(t('Please enter a bot token')); return; }
@@ -96,16 +86,12 @@ export default function NewBotPage() {
         ...(state.avatarUrl ? { avatarUrl: state.avatarUrl } : {}),
       });
 
-      // Apply template if chosen
-      if (state.templateId) {
-        await botsApi.applyTemplate(botId, state.templateId);
-      }
-
       // Activate the bot
       await botsApi.activate(botId);
 
       toast(t('Your bot is live! 🚀'), 'success');
-      navigate(`/bots/${botId}`);
+      // Templates live in one place, the flow builder's picker
+      navigate(`/bots/${botId}/flow`);
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? t('Setup failed');
       toast(msg, 'error');
@@ -117,7 +103,6 @@ export default function NewBotPage() {
   const steps = [
     { id: 1, label: t('Connect token') },
     { id: 2, label: t('Customize') },
-    { id: 3, label: t('Choose template') },
   ];
 
   return (
@@ -126,7 +111,7 @@ export default function NewBotPage() {
       <main className="max-w-2xl mx-auto px-6 py-12">
         <div className="text-center mb-10">
           <h1 className="font-serif text-4xl font-bold text-hob-indigo">{t('Create a new bot')}</h1>
-          <p className="text-gray-500 mt-2">{t('Get your bot up and running in 3 steps.')}</p>
+          <p className="text-gray-500 mt-2">{t('Get your bot up and running in 2 steps.')}</p>
         </div>
 
         {/* Step indicator */}
@@ -248,101 +233,15 @@ export default function NewBotPage() {
                 <Button variant="ghost" onClick={() => setStep(1)} className="flex-1">
                   <ChevronLeft className="w-4 h-4" /> {t('Back')}
                 </Button>
-                <Button onClick={() => setStep(3)} className="flex-1" size="lg">
-                  {t('Next')} <ChevronRight className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {/* Step 3: Template */}
-          {step === 3 && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="font-serif text-2xl font-bold text-hob-indigo mb-2">{t('Choose a template')}</h2>
-                <p className="text-gray-500 text-sm">{t('Start with a template or launch from scratch.')}</p>
-              </div>
-
-              {loadingTemplates ? (
-                <div className="flex justify-center py-8"><Spinner /></div>
-              ) : (
-                <div className="space-y-3">
-                  {/* Scratch option */}
-                  <TemplateOption
-                    selected={state.templateId === ''}
-                    onClick={() => setState((s) => ({ ...s, templateId: '' }))}
-                    name={t('Start from scratch')}
-                    description={t('Add commands manually in the bot editor.')}
-                    category={t('Custom')}
-                  />
-                  {templateData?.map((tpl) => (
-                    <TemplateOption
-                      key={tpl.id}
-                      selected={state.templateId === tpl.id}
-                      onClick={() => setState((s) => ({ ...s, templateId: tpl.id }))}
-                      name={t(tpl.name)}
-                      description={t(tpl.description)}
-                      category={t(tpl.category)}
-                    />
-                  ))}
-                </div>
-              )}
-
-              <div className="flex gap-3">
-                <Button variant="ghost" onClick={() => setStep(2)} className="flex-1">
-                  <ChevronLeft className="w-4 h-4" /> {t('Back')}
-                </Button>
-                <Button
-                  onClick={handleFinish}
-                  loading={submitting}
-                  variant="secondary"
-                  className="flex-1"
-                  size="lg"
-                >
+                <Button onClick={handleFinish} loading={submitting} variant="secondary" className="flex-1" size="lg">
                   {t('Launch bot')} 🚀
                 </Button>
               </div>
             </div>
           )}
+
         </div>
       </main>
     </div>
-  );
-}
-
-function TemplateOption({
-  selected,
-  onClick,
-  name,
-  description,
-  category,
-}: {
-  selected: boolean;
-  onClick: () => void;
-  name: string;
-  description: string;
-  category: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`w-full text-left p-4 rounded-xl border-2 transition-all ${
-        selected
-          ? 'border-hob-indigo bg-hob-indigo/5'
-          : 'border-gray-200 hover:border-hob-indigo/40'
-      }`}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="font-semibold text-sm text-hob-charcoal">{name}</span>
-            <Badge variant="category">{category}</Badge>
-          </div>
-          <p className="text-xs text-gray-500">{description}</p>
-        </div>
-        {selected && <CheckCircle className="w-5 h-5 text-hob-indigo shrink-0 mt-0.5" />}
-      </div>
-    </button>
   );
 }
