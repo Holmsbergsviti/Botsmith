@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'Up to date: the new way to start',
+    tag: 'Improved',
+    items: [
+      'The home page and the Botsmith bot in Telegram now describe the new start: say what your bot is for, build and test it, publish when ready',
+      'In Telegram, /mybots shows drafts with a Publish button',
+      'The newsletter form on the home page shows clear errors and a tidier footer',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Grow prices in cents per person',
     tag: 'Improved',
     items: [

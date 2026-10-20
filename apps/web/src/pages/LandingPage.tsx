@@ -39,8 +39,9 @@ export default function LandingPage() {
     try {
       await waitlistApi.join(email);
       setJoined(true);
-    } catch {
-      setJoinError(t('Something went wrong. Please try again.'));
+    } catch (err) {
+      // The server's own message (invalid email, too many tries) is already in the reader's language
+      setJoinError((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? t('Something went wrong. Please try again.'));
     } finally {
       setJoining(false);
     }
@@ -49,20 +50,20 @@ export default function LandingPage() {
   const howItWorks = [
     {
       step: '01',
-      title: t('Get your token from @BotFather'),
-      description: t('Create a bot on Telegram and copy your API token. Takes less than 2 minutes.'),
+      title: t('Say what your bot is for'),
+      description: t('Pick a goal and a starting template and you get a draft bot in seconds. No Telegram bot needed yet.'),
       icon: <MessageSquare className="w-6 h-6" />,
     },
     {
       step: '02',
-      title: t('Build with our visual editor'),
-      description: t('Start from a template, connect blocks, and try it in the built-in test chat. No code required.'),
+      title: t('Build it and try it'),
+      description: t('Edit it step by step or as a Mini App, and try it in the built-in test chat. No code required.'),
       icon: <Zap className="w-6 h-6" />,
     },
     {
       step: '03',
-      title: t('Go live instantly'),
-      description: t("Hit 'Activate' and your bot is live. We handle hosting, uptime, and delivery."),
+      title: t('Publish to Telegram'),
+      description: t('When you like it, press Publish and we walk you through @BotFather. Hosting, uptime and delivery are on us.'),
       icon: <Globe className="w-6 h-6" />,
     },
   ];
@@ -212,15 +213,15 @@ export default function LandingPage() {
         />
       </section>
 
-      {/* Waitlist */}
-      <section className="bg-hob-indigo text-white py-20">
-        <div className="max-w-xl mx-auto px-6 text-center">
+      {/* Product news sign-up */}
+      <section className="bg-hob-indigo text-white py-16 sm:py-24">
+        <div className="max-w-xl mx-auto px-4 sm:px-6 text-center">
           <h2 className="font-serif text-3xl font-bold mb-4">{t('Get notified about new features')}</h2>
           <p className="text-white/70 mb-8">
-            {t("Paid plans and new blocks are on the way. Leave your email and we'll tell you when they launch.")}
+            {t("New blocks and features are on the way. Leave your email and we'll tell you when they launch.")}
           </p>
           {joined ? (
-            <div className="bg-white/10 rounded-xl p-6">
+            <div className="bg-white/10 rounded-2xl p-6 animate-fade-up">
               <CheckCircleIcon className="w-12 h-12 text-hob-gold mx-auto mb-3" />
               <p className="text-lg font-semibold">{t("You're on the list!")} 🎉</p>
               <p className="text-white/60 text-sm mt-1">{t("We'll email you when there's news.")}</p>
@@ -229,37 +230,46 @@ export default function LandingPage() {
             <form onSubmit={handleWaitlist} className="flex flex-col sm:flex-row gap-3">
               <input
                 type="email"
+                name="email"
+                autoComplete="email"
                 required
+                aria-label={t('Email')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="your@email.com"
-                className="flex-1 px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 outline-none focus:border-hob-gold"
+                className="h-12 flex-1 min-w-0 px-4 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 outline-none transition-colors focus:border-hob-gold focus:bg-white/15"
               />
-              <Button type="submit" variant="secondary" loading={joining}>
+              <Button type="submit" variant="secondary" size="lg" loading={joining} className="h-12 sm:px-8">
                 {t('Notify me')}
               </Button>
             </form>
           )}
-          {joinError && <p className="text-sm text-red-300 mt-3">{joinError}</p>}
+          {joinError && <p className="text-sm text-red-300 mt-3" role="alert">{joinError}</p>}
+          {!joined && <p className="text-xs text-white/40 mt-4">{t('One email when there is real news. No spam.')}</p>}
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="bg-hob-charcoal text-white/60 py-12">
-        <div className="max-w-5xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <Bot className="w-5 h-5 text-hob-gold" />
-            <span className="font-serif font-bold text-white">Botsmith</span>
+      <footer className="bg-hob-charcoal text-white/60">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-12 pb-[max(2rem,env(safe-area-inset-bottom))]">
+          <div className="flex flex-col sm:flex-row items-center sm:items-start justify-between gap-8">
+            <div className="text-center sm:text-left">
+              <div className="flex items-center justify-center sm:justify-start gap-2">
+                <Bot className="w-5 h-5 text-hob-gold" />
+                <span className="font-serif font-bold text-white">Botsmith</span>
+              </div>
+              <p className="text-sm italic mt-2">{t('Your bots deserve a proper home.')}</p>
+            </div>
+            <nav className="flex flex-wrap justify-center sm:justify-end gap-x-6 gap-y-3 text-sm">
+              <Link to="/login" className="hover:text-white transition-colors">{t('Log in')}</Link>
+              <Link to="/register" className="hover:text-white transition-colors">{t('Sign up')}</Link>
+              <Link to="/templates" className="hover:text-white transition-colors">{t('Templates')}</Link>
+              <Link to="/whats-new" className="hover:text-white transition-colors">{t("What's new")}</Link>
+              <Link to="/terms" className="hover:text-white transition-colors">{t('Terms')}</Link>
+              <Link to="/privacy" className="hover:text-white transition-colors">{t('Privacy')}</Link>
+            </nav>
           </div>
-          <p className="text-sm italic">{t('Your bots deserve a proper home.')}</p>
-          <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm">
-            <Link to="/login" className="hover:text-white transition-colors">{t('Log in')}</Link>
-            <Link to="/register" className="hover:text-white transition-colors">{t('Sign up')}</Link>
-            <Link to="/templates" className="hover:text-white transition-colors">{t('Templates')}</Link>
-            <Link to="/whats-new" className="hover:text-white transition-colors">{t("What's new")}</Link>
-            <Link to="/terms" className="hover:text-white transition-colors">{t('Terms')}</Link>
-            <Link to="/privacy" className="hover:text-white transition-colors">{t('Privacy')}</Link>
-          </div>
+          <p className="mt-10 pt-6 border-t border-white/10 text-center sm:text-left text-xs text-white/40">© {new Date().getFullYear()} Botsmith</p>
         </div>
       </footer>
     </div>

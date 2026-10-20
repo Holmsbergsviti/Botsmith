@@ -50,18 +50,19 @@ const appUrl = (path = '/dashboard') => `${webUrl()}/tg?next=${encodeURIComponen
 const openApp = (text: string, path?: string): Button => ({ text, web_app: { url: appUrl(path) } });
 
 const HELP = [
-  'I build Telegram bots for you, no code needed. 🤖',
+  'I help you build a Telegram bot, no code needed. 🤖',
   '',
-  '<b>Make a bot</b>',
-  '1. Open @BotFather and send /newbot',
-  '2. Pick a name and a username',
-  '3. Copy the token BotFather gives you and send it to me',
+  '<b>How it works</b>',
+  '1. Tap <b>Build a bot</b> and say what it is for',
+  '2. Pick a starting point and make it yours: menus, questions, forms, payments or a Mini App',
+  '3. Try it in the test chat, then press <b>Publish to Telegram</b>. Only then do you need a token from @BotFather, and Botsmith walks you through it',
   '',
-  'I connect it right away. Then tap <b>Open builder</b> to design what it says: menus, questions, forms, payments, Mini Apps.',
+  '<b>Already made a bot in @BotFather?</b>',
+  'Send me its token and I connect it right away.',
   '',
   '<b>Commands</b>',
-  '/newbot: how to add a bot',
-  '/mybots: your bots, switch them on or off, open the builder',
+  '/mybots: your bots and drafts',
+  '/newbot: connect a bot you already made',
   '/app: open Botsmith',
   '/help: this message',
 ].join('\n');
@@ -166,22 +167,30 @@ async function handleUpdate(fastify: FastifyInstance, token: string, update: Upd
     case '/start':
     case '/help':
       return void (await send(chatId, `Hi ${escapeHtml(msg.from.first_name ?? 'there')}! ${HELP}${legalNote()}`, [
-        [openApp('🚀 Open Botsmith')],
-        [{ text: '🤖 Open BotFather', url: 'https://t.me/BotFather' }],
+        [openApp('🚀 Build a bot', '/welcome')],
+        [openApp('📂 Your bots')],
       ]));
     case '/newbot':
       return void (await send(
         chatId,
-        '1. Open @BotFather and send /newbot\n2. Choose a name and a username ending in "bot"\n3. Send me the token it gives you (it looks like <code>123456:ABC-DEF…</code>)',
-        [[{ text: '🤖 Open BotFather', url: 'https://t.me/BotFather' }]],
+        'Building something new? Tap <b>Build a bot</b>: you only need a token when you publish, and Botsmith guides you then.\n\n' +
+          'Already made a bot?\n1. Open @BotFather and send /newbot, or pick your bot and tap API Token\n2. Send me the token (it looks like <code>123456:ABC-DEF…</code>)',
+        [[openApp('🚀 Build a bot', '/welcome')], [{ text: '🤖 Open BotFather', url: 'https://t.me/BotFather' }]],
       ));
     case '/app':
       return void (await send(chatId, 'Everything in one place:', [[openApp('🚀 Open Botsmith')]]));
     case '/mybots': {
       const bots = await fastify.prisma.bot.findMany({ where: accessibleBots(user.id), orderBy: { createdAt: 'asc' } });
-      if (!bots.length) return void (await send(chatId, 'You have no bots yet. Send /newbot to see how to add one.'));
+      if (!bots.length) return void (await send(chatId, 'You have no bots yet. Tap below to build your first one.', [[openApp('🚀 Build a bot', '/welcome')]]));
       for (const bot of bots) {
         const handle = bot.username ? `@${bot.username}` : bot.name;
+        // A draft isn't on Telegram yet: it gets a Publish button instead of on/off
+        if (bot.isDemo) {
+          await send(chatId, `<b>${escapeHtml(bot.name)}</b> · 📝 draft, not live yet`, [
+            [openApp('🛠 Builder', `/bots/${bot.id}/flow`), openApp('🚀 Publish', `/bots/${bot.id}?publish=1`)],
+          ]);
+          continue;
+        }
         await send(chatId, `<b>${escapeHtml(handle)}</b> · ${bot.isActive ? '🟢 live' : '⏸ paused'}`, [
           [openApp('🛠 Builder', `/bots/${bot.id}/flow`), openApp('💬 Inbox', `/bots/${bot.id}/inbox`)],
           [
@@ -195,8 +204,8 @@ async function handleUpdate(fastify: FastifyInstance, token: string, update: Upd
     default:
       return void (await send(
         chatId,
-        "To add a bot, send me its token from @BotFather. To manage your bots, send /mybots or open Botsmith.",
-        [[openApp('🚀 Open Botsmith')]],
+        'To connect a bot you already made, send me its token from @BotFather. To build a new one, tap below. To manage your bots, send /mybots.',
+        [[openApp('🚀 Build a bot', '/welcome')]],
       ));
   }
 }
@@ -236,7 +245,7 @@ export async function setupBuilderBot(fastify: FastifyInstance): Promise<void> {
     await botApi(token, 'setMyCommands', {
       commands: [
         { command: 'mybots', description: 'Your bots' },
-        { command: 'newbot', description: 'Add a bot' },
+        { command: 'newbot', description: 'Connect a bot you made' },
         { command: 'app', description: 'Open Botsmith' },
         { command: 'help', description: 'How it works' },
       ],
