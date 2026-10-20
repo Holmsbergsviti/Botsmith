@@ -9,7 +9,6 @@ import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
 import InfoTip from '../components/InfoTip';
 import PublishDialog from '../components/PublishDialog';
-import ImageField from '../components/ImageField';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import Input from '../components/ui/Input';
@@ -46,7 +45,7 @@ export default function BotEditorPage() {
   const [searchParams] = useSearchParams();
   const [publishing, setPublishing] = useState(searchParams.get('publish') === '1');
   const [editSettings, setEditSettings] = useState(false);
-  const [settingsForm, setSettingsForm] = useState({ name: '', welcomeMessage: '', avatarUrl: '' });
+  const [settingsForm, setSettingsForm] = useState({ name: '', welcomeMessage: '' });
   const [savingSettings, setSavingSettings] = useState(false);
   const [toggling, setToggling] = useState(false);
 
@@ -55,7 +54,6 @@ export default function BotEditorPage() {
     setSettingsForm({
       name: botData.name,
       welcomeMessage: botData.welcomeMessage,
-      avatarUrl: botData.avatarUrl ?? '',
     });
     setEditSettings(true);
   };
@@ -66,7 +64,6 @@ export default function BotEditorPage() {
       await botsApi.update(id!, {
         name: settingsForm.name,
         welcomeMessage: settingsForm.welcomeMessage,
-        avatarUrl: settingsForm.avatarUrl || undefined,
       });
       qc.invalidateQueries({ queryKey: ['bot', id] });
       setEditSettings(false);
@@ -239,11 +236,6 @@ export default function BotEditorPage() {
                 value={settingsForm.welcomeMessage}
                 onChange={(e) => setSettingsForm((s) => ({ ...s, welcomeMessage: e.target.value }))}
                 rows={3}
-              />
-              <ImageField
-                label={t('Bot picture (optional)')}
-                value={settingsForm.avatarUrl}
-                onValue={(v) => setSettingsForm((s) => ({ ...s, avatarUrl: v }))}
               />
               <div className="flex gap-3">
                 <Button variant="ghost" onClick={() => setEditSettings(false)}>{t('Cancel')}</Button>

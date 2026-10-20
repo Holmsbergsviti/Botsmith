@@ -57,7 +57,6 @@ const ru: Record<string, string> = {
   'Copy link': 'Копировать ссылку',
   'Choose photo': 'Выбрать фото',
   'Remove photo': 'Убрать фото',
-  'Bot picture (optional)': 'Картинка бота (необязательно)',
   'Only JPG, PNG or WebP photos': 'Только фото JPG, PNG или WebP',
   'Photos can be up to 5 MB': 'Фото может весить до 5 МБ',
   'Could not upload the photo. Try again.': 'Не удалось загрузить фото. Попробуйте ещё раз.',

@@ -34,7 +34,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: 'Choose photos from your gallery',
     tag: 'New',
     items: [
-      'Pick a photo from your phone gallery or computer for your bot picture, messages, broadcasts, channel posts and Mini App blocks',
+      'Pick a photo from your phone gallery or computer for messages, broadcasts, channel posts and Mini App blocks',
       'Photos are shrunk before uploading; JPG, PNG and WebP up to 5 MB. Pasting an image link still works',
     ],
   },
