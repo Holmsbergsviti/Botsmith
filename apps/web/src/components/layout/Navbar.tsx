@@ -30,7 +30,7 @@ export default function Navbar() {
           {user && (
             <div className="flex md:hidden items-center gap-2">
               <Link
-                to="/bots/new"
+                to="/welcome"
                 className="flex items-center gap-1 bg-hob-gold text-hob-charcoal text-sm font-semibold px-3 py-2 rounded-lg"
               >
                 <Plus className="w-4 h-4" /> {t('New bot')}
@@ -55,7 +55,7 @@ export default function Navbar() {
                 <BookTemplate className="w-4 h-4" /> {t('Templates')}
               </Link>
               <Link
-                to="/bots/new"
+                to="/welcome"
                 className="flex items-center gap-1.5 bg-hob-gold text-hob-charcoal text-sm font-semibold px-3 py-1.5 rounded-lg hover:bg-yellow-400 transition-colors"
               >
                 <Plus className="w-4 h-4" /> {t('New bot')}

@@ -146,7 +146,7 @@ export default function TemplatesPage() {
                   {t('Use in {bot}', { bot: targetBot.name })}
                 </Button>
               ) : (
-                <Link to="/bots/new" className="mt-2">
+                <Link to="/welcome" className="mt-2">
                   <Button size="sm" variant="ghost" className="w-full">{t('Add a bot first')}</Button>
                 </Link>
               )}

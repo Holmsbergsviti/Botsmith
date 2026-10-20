@@ -50,7 +50,7 @@ export default function DashboardPage() {
             </h1>
             <p className="text-gray-500 mt-1">{t('Manage your bots and track performance.')}</p>
           </div>
-          <Link to="/bots/new">
+          <Link to="/welcome">
             <Button variant="secondary" size="md">
               <Plus className="w-4 h-4" /> {t('New bot')}
             </Button>
