@@ -49,6 +49,8 @@ export default function PricingPlans({
   const { t, locale } = useT();
   // Numbers in the reader's style: 1,000 in English, 1 000 in Russian
   const num = (n: number) => n.toLocaleString(locale);
+  // Small prices read better as cents per person: 0.5¢ beats $5 per 1,000
+  const cents = (n: number) => (Math.round(n * 10) / 10).toLocaleString(locale);
 
   return (
     <div className="space-y-6">
@@ -142,7 +144,7 @@ export default function PricingPlans({
                           {t('{usd} for {people} people ({cents}¢ each)', {
                             usd: formatUsd(bill.usage),
                             people: num(people),
-                            cents: bill.centsPerPerson,
+                            cents: cents(bill.centsPerPerson),
                             count: people,
                           })}
                           {bill.ai > 0 && <> + {t('{usd} AI answers', { usd: formatUsd(bill.ai) })}</>}
@@ -170,9 +172,9 @@ export default function PricingPlans({
                   plan.bots === null ? t('Unlimited bots') : t('{count} bot', { count: plan.bots }),
                   t('{percent}% of your sales (only if you sell)', { percent: Math.round(plan.salesFee * 100) }),
                   plan.ai
-                    ? t('AI answers: {answers} a month included, then {usd} per 1,000 (free with your own Anthropic key)', {
+                    ? t('AI answers: {answers} a month included, then {cents}¢ each (free with your own Anthropic key)', {
                         answers: num(plan.aiIncluded),
-                        usd: formatUsd(AI_PRICE_PER_1000),
+                        cents: cents(AI_PRICE_PER_1000 / 10),
                       })
                     : t('No AI answers'),
                   ...(plan.branding ? [t('"Powered by Botsmith" on simple replies')] : []),
@@ -202,7 +204,7 @@ export default function PricingPlans({
           <thead>
             <tr className="text-left text-xs text-gray-400">
               <th className="py-1 font-medium">{t('People a month')}</th>
-              <th className="py-1 font-medium text-right">{t('Per 1,000 extra people')}</th>
+              <th className="py-1 font-medium text-right">{t('Per extra person')}</th>
             </tr>
           </thead>
           <tbody>
@@ -215,7 +217,7 @@ export default function PricingPlans({
                       ? t('{from} to {to}', { from: num(from + 1), to: num(band.upTo) })
                       : t('Over {from}', { from: num(from) })}
                   </td>
-                  <td className="py-2 text-right font-semibold tabular-nums">{formatUsd(band.per1000)}</td>
+                  <td className="py-2 text-right font-semibold tabular-nums">{cents(band.per1000 / 10)}¢</td>
                 </tr>
               );
             })}

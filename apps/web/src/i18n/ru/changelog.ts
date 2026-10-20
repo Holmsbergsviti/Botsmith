@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Grow prices in cents per person': 'Цены Grow — в центах за человека',
+  'Grow now starts at $4.99 a month for 500 people, about 1¢ each': 'Теперь Grow стоит от $4,99 в месяц за 500 человек — около 1¢ за каждого',
+  'The price bands are shown per person (0.5¢, 0.3¢, 0.2¢, 0.1¢) instead of per 1,000 people': 'Диапазоны цен теперь показаны за человека (0,5¢, 0,3¢, 0,2¢, 0,1¢), а не за 1 000 человек',
+  'AI answers past the included ones cost 0.1¢ each': 'Ответы ИИ сверх включённых стоят 0,1¢ за каждый',
   'Lower prices on Grow': 'Цены на Grow снижены',
   'Grow now starts at $5 a month for 500 people, down from $9': 'Теперь Grow стоит от $5 в месяц за 500 человек вместо $9',
   'Extra people cost less too: 5,000 people is now $27.50 a month instead of $54, and 25,000 is $87.50 instead of $194': 'Дополнительные люди тоже обходятся дешевле: 5 000 человек — теперь $27,50 в месяц вместо $54, а 25 000 — $87,50 вместо $194',

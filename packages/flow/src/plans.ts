@@ -46,7 +46,7 @@ export const PLANS: Record<PlanId, PlanInfo> = {
   GROW: {
     id: 'GROW',
     name: 'Grow',
-    blurb: 'Pay as you grow; each person gets cheaper as you scale',
+    blurb: 'Pay as you grow: about 1¢ per person, and less as you scale',
     people: 500,
     peopleLimit: null,
     bots: null,
@@ -59,7 +59,7 @@ export const PLANS: Record<PlanId, PlanInfo> = {
 };
 
 /** Grow's monthly base fee in US dollars, which includes PLANS.GROW.people people. */
-export const GROW_BASE_PRICE = 5;
+export const GROW_BASE_PRICE = 4.99;
 
 /** Price per 1,000 extra people, by audience size. Falls as the audience grows. */
 export const PRICE_BANDS: { upTo: number; per1000: number }[] = [
