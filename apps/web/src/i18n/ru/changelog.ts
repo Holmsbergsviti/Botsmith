@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Build your bot as a list of steps': 'Собирайте бота списком шагов',
+  'After you say what your bot is for, choose a chat bot or a Mini App, then a starting template': 'Скажите, для чего вам бот, выберите чат-бота или мини-приложение, а затем шаблон',
+  'The flow builder opens as a simple list: each command and what the bot does after it. The old map is one tap away': 'Конструктор открывается простым списком: каждая команда и то, что бот делает дальше. Прежняя схема — в одно касание',
+  'Add and remove steps without drawing arrows, and your older text commands move into the same list': 'Добавляйте и удаляйте шаги без стрелок, а старые текстовые команды переезжают в тот же список',
   'Continue with Google': 'Войти через Google',
   'Sign up or log in with your Google account, no password to remember': 'Регистрируйтесь и входите через аккаунт Google — запоминать пароль не нужно',
   'If you already have a Botsmith account with the same email, Google sign-in opens that account': 'Если у вас уже есть аккаунт Botsmith с тем же email, вход через Google откроет его',

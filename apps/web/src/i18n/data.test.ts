@@ -48,8 +48,12 @@ describe('i18n data', () => {
     expect(missing(CHANGELOG.flatMap((e) => [e.tag, e.title, ...e.items]))).toEqual([]);
   });
 
-  it('translates the welcome goals', () => {
+  it('translates the welcome goals and points at real templates', () => {
     expect(missing(GOALS.flatMap((g) => [g.title, g.hint]))).toEqual([]);
+    const flows = new Set(FLOW_TEMPLATES.map((tpl) => tpl.id));
+    const apps = new Set(APP_TEMPLATES.map((tpl) => tpl.id));
+    expect(GOALS.flatMap((g) => g.flow).filter((id) => !flows.has(id))).toEqual([]);
+    expect(GOALS.flatMap((g) => g.app).filter((id) => !apps.has(id))).toEqual([]);
   });
 
   it('translates plans', () => {

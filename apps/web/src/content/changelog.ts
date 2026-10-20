@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'Build your bot as a list of steps',
+    tag: 'New',
+    items: [
+      'After you say what your bot is for, choose a chat bot or a Mini App, then a starting template',
+      'The flow builder opens as a simple list: each command and what the bot does after it. The old map is one tap away',
+      'Add and remove steps without drawing arrows, and your older text commands move into the same list',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Continue with Google',
     tag: 'New',
     items: [
