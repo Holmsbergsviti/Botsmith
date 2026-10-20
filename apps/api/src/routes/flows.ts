@@ -68,6 +68,10 @@ const flowRoutes: FastifyPluginAsync = async (fastify) => {
     // Keep Telegram's "/" menu in sync with the flow's commands. Not fatal: the
     // flow is live either way, so report it as a warning for the editor to show.
     let warning: string | undefined;
+    // Practice bots aren't in Telegram yet; the flow goes live once a token is connected
+    if (bot.isDemo) {
+      return reply.send({ publishedAt: updated.publishedAt, warning: 'Published. It goes live in Telegram once you connect your bot on the bot page.' });
+    }
     try {
       await setMyCommands(decryptToken(bot.token), commandMenu(result.data));
     } catch (err) {

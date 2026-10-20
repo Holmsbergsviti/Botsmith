@@ -4,6 +4,7 @@ import { decryptToken } from '../lib/crypto.js';
 import { loadPublishedFlow } from '../lib/runtime.js';
 import { sendFlowMessage } from '../lib/telegram.js';
 import { accessibleBot } from '../lib/access.js';
+import { CONNECT_FIRST } from '../lib/botService.js';
 
 // Live chat: owners read conversations and reply as a person. Mounted under /api/bots/:id
 
@@ -101,6 +102,7 @@ const inboxRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post('/conversations/:botUserId/reply', { preHandler: [fastify.authenticate] }, async (request, reply) => {
     const bot = await ownedBot(request);
     if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    if (bot.isDemo) return reply.status(400).send({ error: CONNECT_FIRST });
     const { botUserId } = request.params as { botUserId: string };
     const body = replyBody.safeParse(request.body);
     if (!body.success) return reply.status(400).send({ error: 'Write a message first' });

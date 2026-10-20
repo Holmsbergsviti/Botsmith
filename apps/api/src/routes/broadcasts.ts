@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { Prisma } from '@hob/db';
 import { audience, sendBroadcastBatch } from '../lib/broadcasting.js';
 import { accessibleBot } from '../lib/access.js';
+import { CONNECT_FIRST } from '../lib/botService.js';
 
 // Broadcasts to everyone (or one tag), now or later, once or repeating.
 // Mounted under /api/bots/:id. Sending happens in batches (see lib/broadcasting).
@@ -45,6 +46,7 @@ const broadcastRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post('/broadcasts', { preHandler: [fastify.authenticate] }, async (request, reply) => {
     const bot = await ownedBot(request);
     if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    if (bot.isDemo) return reply.status(400).send({ error: CONNECT_FIRST });
     const body = createBody.safeParse(request.body);
     if (!body.success) return reply.status(400).send({ error: body.error.issues[0]?.message ?? 'Invalid broadcast' });
 
@@ -75,6 +77,7 @@ const broadcastRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post('/broadcasts/:bid/send', { preHandler: [fastify.authenticate] }, async (request, reply) => {
     const bot = await ownedBot(request);
     if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    if (bot.isDemo) return reply.status(400).send({ error: CONNECT_FIRST });
     const { bid } = request.params as { bid: string };
     const broadcast = await fastify.prisma.broadcast.findFirst({ where: { id: bid, botId: bot.id } });
     if (!broadcast) return reply.status(404).send({ error: 'Broadcast not found' });
