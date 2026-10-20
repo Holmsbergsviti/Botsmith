@@ -91,21 +91,21 @@ const ru: Record<string, string> = {
   'Unlimited bots': 'Без ограничения числа ботов',
   '{count} bot': '{count} бот|{count} бота|{count} ботов',
   '{percent}% of your sales (only if you sell)': '{percent}% от ваших продаж (только если вы продаёте)',
-  'AI answers: {answers} a month included, then {usd} per 1,000 (free with your own Anthropic key)':
-    'Ответы ИИ: {answers} в месяц включено, дальше {usd} за 1 000 (бесплатно с вашим собственным ключом Anthropic)',
+  'AI answers: {answers} a month included, then {cents}¢ each (free with your own Anthropic key)':
+    'Ответы ИИ: {answers} в месяц включено, дальше {cents}¢ за каждый (бесплатно с вашим собственным ключом Anthropic)',
   'No AI answers': 'Без ответов ИИ',
   '"Powered by Botsmith" on simple replies': 'Подпись «Powered by Botsmith» в простых ответах',
   'The more people, the less each costs': 'Чем больше людей, тем дешевле каждый',
   'On Grow, {usd} covers your first {people} people. Each band after that is cheaper.':
     'На тарифе Grow {usd} покрывают первого {people} человека. Каждый следующий диапазон дешевле.|На тарифе Grow {usd} покрывают первых {people} человека. Каждый следующий диапазон дешевле.|На тарифе Grow {usd} покрывают первых {people} человек. Каждый следующий диапазон дешевле.',
   'People a month': 'Людей в месяц',
-  'Per 1,000 extra people': 'За каждую 1 000 человек сверх',
+  'Per extra person': 'За каждого следующего человека',
   '{from} to {to}': 'от {from} до {to}',
   'Over {from}': 'Более {from}',
 
   // Plan texts from packages/flow/src/plans.ts
   'Try Botsmith with a small audience': 'Попробуйте Botsmith на небольшой аудитории',
-  'Pay as you grow; each person gets cheaper as you scale': 'Платите по мере роста: чем больше аудитория, тем дешевле каждый человек',
+  'Pay as you grow: about 1¢ per person, and less as you scale': 'Платите по мере роста: около 1¢ за человека, а чем больше аудитория, тем дешевле',
   'Every builder and block': 'Все конструкторы и блоки',
   'No Botsmith branding': 'Без брендинга Botsmith',
   'Priority support': 'Приоритетная поддержка',

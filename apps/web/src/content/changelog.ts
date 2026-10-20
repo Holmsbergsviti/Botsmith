@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'Grow prices in cents per person',
+    tag: 'Improved',
+    items: [
+      'Grow now starts at $4.99 a month for 500 people, about 1¢ each',
+      'The price bands are shown per person (0.5¢, 0.3¢, 0.2¢, 0.1¢) instead of per 1,000 people',
+      'AI answers past the included ones cost 0.1¢ each',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Add blocks anywhere in your Mini App',
     tag: 'Improved',
     items: [
