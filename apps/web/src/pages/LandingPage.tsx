@@ -12,32 +12,13 @@ const TEMPLATE_COUNT = FLOW_TEMPLATES.length + APP_TEMPLATES.length;
 import { useAuth } from '../context/AuthContext';
 import PricingPlans from '../components/pricing/PricingPlans';
 import { PLANS } from '@hob/flow';
-
-const HOW_IT_WORKS = [
-  {
-    step: '01',
-    title: 'Get your token from @BotFather',
-    description: 'Create a bot on Telegram and copy your API token. Takes less than 2 minutes.',
-    icon: <MessageSquare className="w-6 h-6" />,
-  },
-  {
-    step: '02',
-    title: 'Build with our visual editor',
-    description: 'Start from a template, connect blocks, and try it in the built-in test chat. No code required.',
-    icon: <Zap className="w-6 h-6" />,
-  },
-  {
-    step: '03',
-    title: 'Go live instantly',
-    description: "Hit 'Activate' and your bot is live. We handle hosting, uptime, and delivery.",
-    icon: <Globe className="w-6 h-6" />,
-  },
-];
+import { useT } from '../i18n';
 
 // Only list what the product really does today
 
 export default function LandingPage() {
   const { user } = useAuth();
+  const { t } = useT();
   const location = useLocation();
   // Links like /#pricing scroll to their section
   useEffect(() => {
@@ -59,11 +40,32 @@ export default function LandingPage() {
       await waitlistApi.join(email);
       setJoined(true);
     } catch {
-      setJoinError('Something went wrong. Please try again.');
+      setJoinError(t('Something went wrong. Please try again.'));
     } finally {
       setJoining(false);
     }
   };
+
+  const howItWorks = [
+    {
+      step: '01',
+      title: t('Get your token from @BotFather'),
+      description: t('Create a bot on Telegram and copy your API token. Takes less than 2 minutes.'),
+      icon: <MessageSquare className="w-6 h-6" />,
+    },
+    {
+      step: '02',
+      title: t('Build with our visual editor'),
+      description: t('Start from a template, connect blocks, and try it in the built-in test chat. No code required.'),
+      icon: <Zap className="w-6 h-6" />,
+    },
+    {
+      step: '03',
+      title: t('Go live instantly'),
+      description: t("Hit 'Activate' and your bot is live. We handle hosting, uptime, and delivery."),
+      icon: <Globe className="w-6 h-6" />,
+    },
+  ];
 
   return (
     <div className="bg-hob-cream min-h-screen">
@@ -78,21 +80,21 @@ export default function LandingPage() {
             transition={{ duration: 0.35 }}
           >
             <div className="inline-flex items-center gap-2 bg-white/10 text-hob-gold text-sm font-medium px-4 py-1.5 rounded-full mb-8">
-              <Star className="w-4 h-4" /> Now in public beta
+              <Star className="w-4 h-4" /> {t('Now in public beta')}
             </div>
             <h1 className="font-serif text-5xl sm:text-7xl font-bold leading-tight mb-6">
-              Every bot has
+              {t('Every bot has')}
               <br />
-              <span className="text-hob-gold italic">a home.</span>
+              <span className="text-hob-gold italic">{t('a home.')}</span>
             </h1>
             <p className="text-lg sm:text-xl text-white/80 max-w-2xl mx-auto mb-10">
-              Build, host, and manage Telegram bots without writing a single line of code.
-              From simple FAQ bots to complex menus — launch in minutes.
+              {t('Build, host, and manage Telegram bots without writing a single line of code.')}{' '}
+              {t('From simple FAQ bots to complex menus — launch in minutes.')}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link to={user ? '/dashboard' : '/register'}>
                 <Button size="lg" variant="secondary" className="w-full sm:w-auto">
-                  {user ? 'Go to your bots' : "Start building — it's free"} <ArrowRight className="w-5 h-5" />
+                  {user ? t('Go to your bots') : t("Start building — it's free")} <ArrowRight className="w-5 h-5" />
                 </Button>
               </Link>
               <Link to="/templates">
@@ -101,7 +103,7 @@ export default function LandingPage() {
                   variant="ghost"
                   className="w-full sm:w-auto border-white/30 text-white hover:bg-white/10 hover:text-white"
                 >
-                  Browse templates
+                  {t('Browse templates')}
                 </Button>
               </Link>
             </div>
@@ -113,12 +115,12 @@ export default function LandingPage() {
       <section className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
         <div className="text-center mb-16">
           <h2 className="font-serif text-4xl font-bold text-hob-indigo mb-4">
-            Up and running in 3 steps
+            {t('Up and running in 3 steps')}
           </h2>
-          <p className="text-gray-500 text-lg">No DevOps, no servers, no surprises.</p>
+          <p className="text-gray-500 text-lg">{t('No DevOps, no servers, no surprises.')}</p>
         </div>
         <div className="grid md:grid-cols-3 gap-8">
-          {HOW_IT_WORKS.map((item) => (
+          {howItWorks.map((item) => (
             <div
               key={item.step}
               className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100"
@@ -140,16 +142,16 @@ export default function LandingPage() {
           <div className="grid md:grid-cols-2 gap-16 items-center">
             <div>
               <h2 className="font-serif text-4xl font-bold text-hob-indigo mb-6">
-                Everything your bot needs, nothing it doesn't.
+                {t("Everything your bot needs, nothing it doesn't.")}
               </h2>
               <ul className="space-y-4">
                 {[
-                  { icon: <Zap className="w-5 h-5" />, text: 'Drag-and-drop flows with menus, questions and forms' },
-                  { icon: <Globe className="w-5 h-5" />, text: 'Mini Apps that open right inside Telegram' },
-                  { icon: <Star className="w-5 h-5" />, text: 'Sell with Telegram Stars, no payment setup' },
-                  { icon: <Users className="w-5 h-5" />, text: 'Inbox, broadcasts and tags for your audience' },
-                  { icon: <Shield className="w-5 h-5" />, text: 'Bot tokens encrypted at rest with AES-256' },
-                  { icon: <Bot className="w-5 h-5" />, text: `${TEMPLATE_COUNT} ready-made templates to start fast` },
+                  { icon: <Zap className="w-5 h-5" />, text: t('Drag-and-drop flows with menus, questions and forms') },
+                  { icon: <Globe className="w-5 h-5" />, text: t('Mini Apps that open right inside Telegram') },
+                  { icon: <Star className="w-5 h-5" />, text: t('Sell with Telegram Stars, no payment setup') },
+                  { icon: <Users className="w-5 h-5" />, text: t('Inbox, broadcasts and tags for your audience') },
+                  { icon: <Shield className="w-5 h-5" />, text: t('Bot tokens encrypted at rest with AES-256') },
+                  { icon: <Bot className="w-5 h-5" />, text: t('{count} ready-made templates to start fast', { count: TEMPLATE_COUNT }) },
                 ].map((feat, i) => (
                   <li key={i} className="flex items-center gap-3 text-hob-charcoal">
                     <span className="text-hob-indigo">{feat.icon}</span>
@@ -163,27 +165,27 @@ export default function LandingPage() {
                 <div className="w-3 h-3 rounded-full bg-red-400" />
                 <div className="w-3 h-3 rounded-full bg-yellow-400" />
                 <div className="w-3 h-3 rounded-full bg-green-400" />
-                <span className="ml-2">Bot Editor</span>
+                <span className="ml-2">{t('Bot Editor')}</span>
               </div>
               <div className="space-y-3 text-sm font-mono">
                 <div className="bg-white/10 rounded-lg p-3">
                   <span className="text-hob-gold">/start</span>
                   <span className="text-white/60 ml-2">→</span>
-                  <span className="text-white/80 ml-2">👋 Welcome to AcmeBot!</span>
+                  <span className="text-white/80 ml-2">👋 {t('Welcome to AcmeBot!')}</span>
                 </div>
                 <div className="bg-white/10 rounded-lg p-3">
                   <span className="text-hob-gold">/help</span>
                   <span className="text-white/60 ml-2">→</span>
-                  <span className="text-white/80 ml-2">Here's what I can do...</span>
+                  <span className="text-white/80 ml-2">{t("Here's what I can do...")}</span>
                 </div>
                 <div className="bg-white/10 rounded-lg p-3">
                   <span className="text-hob-gold">/menu</span>
                   <span className="text-white/60 ml-2">→</span>
-                  <span className="text-white/80 ml-2">🍽️ Our menu... [buttons]</span>
+                  <span className="text-white/80 ml-2">🍽️ {t('Our menu... [buttons]')}</span>
                 </div>
                 <div className="text-center mt-4">
                   <span className="inline-flex items-center gap-1 bg-green-500/20 text-green-300 text-xs px-3 py-1 rounded-full">
-                    <span className="w-1.5 h-1.5 rounded-full bg-green-400" /> Live
+                    <span className="w-1.5 h-1.5 rounded-full bg-green-400" /> {t('Live')}
                   </span>
                 </div>
               </div>
@@ -195,15 +197,15 @@ export default function LandingPage() {
       {/* Pricing */}
       <section id="pricing" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
         <div className="text-center mb-10">
-          <h2 className="font-serif text-4xl font-bold text-hob-indigo mb-4">Pay for the people you reach</h2>
-          <p className="text-gray-500 text-lg">Start free. As you grow, you pay more in total and less for each person.</p>
+          <h2 className="font-serif text-4xl font-bold text-hob-indigo mb-4">{t('Pay for the people you reach')}</h2>
+          <p className="text-gray-500 text-lg">{t('Start free. As you grow, you pay more in total and less for each person.')}</p>
         </div>
         <PricingPlans
           action={(plan, recommended) => (
             // Signed-in people manage their plan from the account page
             <Link to={user ? '/account#plan' : '/register'}>
               <Button variant={recommended ? 'primary' : 'ghost'} className="w-full">
-                {user ? `See ${PLANS[plan].name}` : plan === 'FREE' ? 'Start free' : 'Start free, grow later'}
+                {user ? t('See {plan}', { plan: PLANS[plan].name }) : plan === 'FREE' ? t('Start free') : t('Start free, grow later')}
               </Button>
             </Link>
           )}
@@ -213,15 +215,15 @@ export default function LandingPage() {
       {/* Waitlist */}
       <section className="bg-hob-indigo text-white py-20">
         <div className="max-w-xl mx-auto px-6 text-center">
-          <h2 className="font-serif text-3xl font-bold mb-4">Get notified about new features</h2>
+          <h2 className="font-serif text-3xl font-bold mb-4">{t('Get notified about new features')}</h2>
           <p className="text-white/70 mb-8">
-            Paid plans and new blocks are on the way. Leave your email and we'll tell you when they launch.
+            {t("Paid plans and new blocks are on the way. Leave your email and we'll tell you when they launch.")}
           </p>
           {joined ? (
             <div className="bg-white/10 rounded-xl p-6">
               <CheckCircleIcon className="w-12 h-12 text-hob-gold mx-auto mb-3" />
-              <p className="text-lg font-semibold">You're on the list! 🎉</p>
-              <p className="text-white/60 text-sm mt-1">We'll email you when there's news.</p>
+              <p className="text-lg font-semibold">{t("You're on the list!")} 🎉</p>
+              <p className="text-white/60 text-sm mt-1">{t("We'll email you when there's news.")}</p>
             </div>
           ) : (
             <form onSubmit={handleWaitlist} className="flex flex-col sm:flex-row gap-3">
@@ -234,7 +236,7 @@ export default function LandingPage() {
                 className="flex-1 px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 outline-none focus:border-hob-gold"
               />
               <Button type="submit" variant="secondary" loading={joining}>
-                Notify me
+                {t('Notify me')}
               </Button>
             </form>
           )}
@@ -249,14 +251,14 @@ export default function LandingPage() {
             <Bot className="w-5 h-5 text-hob-gold" />
             <span className="font-serif font-bold text-white">Botsmith</span>
           </div>
-          <p className="text-sm italic">Your bots deserve a proper home.</p>
+          <p className="text-sm italic">{t('Your bots deserve a proper home.')}</p>
           <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm">
-            <Link to="/login" className="hover:text-white transition-colors">Login</Link>
-            <Link to="/register" className="hover:text-white transition-colors">Sign up</Link>
-            <Link to="/templates" className="hover:text-white transition-colors">Templates</Link>
-            <Link to="/whats-new" className="hover:text-white transition-colors">What's new</Link>
-            <Link to="/terms" className="hover:text-white transition-colors">Terms</Link>
-            <Link to="/privacy" className="hover:text-white transition-colors">Privacy</Link>
+            <Link to="/login" className="hover:text-white transition-colors">{t('Log in')}</Link>
+            <Link to="/register" className="hover:text-white transition-colors">{t('Sign up')}</Link>
+            <Link to="/templates" className="hover:text-white transition-colors">{t('Templates')}</Link>
+            <Link to="/whats-new" className="hover:text-white transition-colors">{t("What's new")}</Link>
+            <Link to="/terms" className="hover:text-white transition-colors">{t('Terms')}</Link>
+            <Link to="/privacy" className="hover:text-white transition-colors">{t('Privacy')}</Link>
           </div>
         </div>
       </footer>
