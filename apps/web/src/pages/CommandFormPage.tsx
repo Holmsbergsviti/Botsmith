@@ -10,6 +10,7 @@ import Input from '../components/ui/Input';
 import Textarea from '../components/ui/Textarea';
 import Spinner from '../components/ui/Spinner';
 import SortableList from '../components/ui/SortableList';
+import { useT } from '../i18n';
 
 interface KbRow {
   /** Local id so rows can be dragged into a new order */
@@ -23,6 +24,7 @@ export default function CommandFormPage() {
   const { id: botId, cid } = useParams<{ id: string; cid: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { t } = useT();
   const isEdit = cid !== undefined;
 
   const { data: existing, isLoading } = useQuery({
@@ -96,9 +98,9 @@ export default function CommandFormPage() {
   const validate = () => {
     const errs: typeof errors = {};
     if (!trigger || !trigger.startsWith('/') || !/^\/[a-zA-Z0-9_]+$/.test(trigger)) {
-      errs.trigger = 'Trigger must start with / and contain only letters, numbers, underscores';
+      errs.trigger = t('Trigger must start with / and contain only letters, numbers, underscores');
     }
-    if (!responseText.trim()) errs.responseText = 'Response text is required';
+    if (!responseText.trim()) errs.responseText = t('Response text is required');
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -115,14 +117,14 @@ export default function CommandFormPage() {
       };
       if (isEdit) {
         await commandsApi.update(botId!, cid!, payload);
-        toast('Command updated!', 'success');
+        toast(t('Command updated!'), 'success');
       } else {
         await commandsApi.create(botId!, payload);
-        toast('Command created!', 'success');
+        toast(t('Command created!'), 'success');
       }
       navigate(`/bots/${botId}`);
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Failed to save command';
+      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? t('Failed to save command');
       toast(msg, 'error');
     } finally {
       setSaving(false);
@@ -143,43 +145,43 @@ export default function CommandFormPage() {
       <Navbar />
       <main className="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
         <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo mb-6">
-          <ChevronLeft className="w-4 h-4" /> Back to bot
+          <ChevronLeft className="w-4 h-4" /> {t('Back to bot')}
         </Link>
 
         <h1 className="font-serif text-3xl font-bold text-hob-indigo mb-8">
-          {isEdit ? 'Edit command' : 'New command'}
+          {isEdit ? t('Edit command') : t('New command')}
         </h1>
 
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 space-y-6">
           <Input
-            label="Trigger"
+            label={t('Trigger')}
             value={trigger}
             onChange={(e) => setTrigger(e.target.value)}
             placeholder="/start"
             error={errors.trigger}
-            hint="Must start with / (e.g. /help, /menu)"
+            hint={t('Must start with / (e.g. /help, /menu)')}
           />
 
           <Textarea
-            label="Response Text"
+            label={t('Response text')}
             value={responseText}
             onChange={(e) => setResponseText(e.target.value)}
             error={errors.responseText}
-            hint="Supports Telegram Markdown: *bold*, _italic_, `code`"
+            hint={t('Supports Telegram Markdown: *bold*, _italic_, `code`')}
             rows={5}
           />
 
           {/* Inline Keyboard Builder */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <label className="text-sm font-medium text-hob-charcoal">Inline Keyboard (optional)</label>
+              <label className="text-sm font-medium text-hob-charcoal">{t('Inline keyboard (optional)')}</label>
               <Button type="button" variant="ghost" size="sm" onClick={addRow}>
-                <Plus className="w-4 h-4" /> Add row
+                <Plus className="w-4 h-4" /> {t('Add row')}
               </Button>
             </div>
 
             {rows.length === 0 && (
-              <p className="text-xs text-gray-400 italic">No inline keyboard. Click "Add row" to create buttons.</p>
+              <p className="text-xs text-gray-400 italic">{t('No inline keyboard. Click "Add row" to create buttons.')}</p>
             )}
 
             <SortableList
@@ -190,7 +192,7 @@ export default function CommandFormPage() {
               renderItem={(row, ri, handle) => (
                 <div className="bg-gray-50 rounded-xl p-3 space-y-2">
                   <div className="flex items-center justify-between text-xs text-gray-500 font-medium">
-                    <div className="flex items-center gap-1">{handle} Row {ri + 1}</div>
+                    <div className="flex items-center gap-1">{handle} {t('Row {n}', { n: ri + 1 })}</div>
                     <button type="button" onClick={() => removeRow(ri)} className="text-red-400 hover:text-red-600">
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -198,20 +200,20 @@ export default function CommandFormPage() {
                   {row.buttons.map((btn, bi) => (
                     <div key={bi} className="grid grid-cols-3 gap-2 items-end">
                       <Input
-                        label={bi === 0 ? 'Button text' : undefined}
+                        label={bi === 0 ? t('Button text') : undefined}
                         value={btn.text}
                         onChange={(e) => updateButton(ri, bi, 'text', e.target.value)}
-                        placeholder="Click me"
+                        placeholder={t('Click me')}
                       />
                       <Input
-                        label={bi === 0 ? 'Callback data' : undefined}
+                        label={bi === 0 ? t('Callback data') : undefined}
                         value={btn.callbackData}
                         onChange={(e) => updateButton(ri, bi, 'callbackData', e.target.value)}
                         placeholder="/command"
                       />
                       <div className="flex gap-1 items-end">
                         <Input
-                          label={bi === 0 ? 'URL (optional)' : undefined}
+                          label={bi === 0 ? t('URL (optional)') : undefined}
                           value={btn.url}
                           onChange={(e) => updateButton(ri, bi, 'url', e.target.value)}
                           placeholder="https://..."
@@ -228,7 +230,7 @@ export default function CommandFormPage() {
                     </div>
                   ))}
                   <Button type="button" variant="ghost" size="sm" onClick={() => addButton(ri)}>
-                    <Plus className="w-3.5 h-3.5" /> Add button
+                    <Plus className="w-3.5 h-3.5" /> {t('Add button')}
                   </Button>
                 </div>
               )}
@@ -237,10 +239,10 @@ export default function CommandFormPage() {
 
           <div className="flex gap-3 pt-2">
             <Link to={`/bots/${botId}`} className="flex-1">
-              <Button variant="ghost" type="button" className="w-full">Cancel</Button>
+              <Button variant="ghost" type="button" className="w-full">{t('Cancel')}</Button>
             </Link>
             <Button type="submit" loading={saving} className="flex-1" size="lg">
-              {isEdit ? 'Save changes' : 'Create command'}
+              {isEdit ? t('Save changes') : t('Create command')}
             </Button>
           </div>
         </form>

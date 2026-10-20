@@ -12,6 +12,7 @@ import Textarea from '../components/ui/Textarea';
 import Spinner from '../components/ui/Spinner';
 import SortableList from '../components/ui/SortableList';
 import { newId } from '../components/flow/blocks';
+import { useT, withNodes } from '../i18n';
 
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
@@ -19,6 +20,7 @@ const errorMessage = (err: unknown, fallback: string) =>
 export default function InlinePage() {
   const { id: botId } = useParams<{ id: string }>();
   const { toast } = useToast();
+  const { t } = useT();
   const qc = useQueryClient();
   const { data: bot } = useQuery({ queryKey: ['bot', botId], queryFn: () => botsApi.get(botId!).then((r) => r.data.bot), enabled: !!botId });
   const { data, isLoading } = useQuery({ queryKey: ['inline', botId], queryFn: () => inlineApi.get(botId!).then((r) => r.data.items), enabled: !!botId });
@@ -42,9 +44,9 @@ export default function InlinePage() {
       }));
       const { data: saved } = await inlineApi.save(botId!, clean);
       qc.setQueryData(['inline', botId], saved.items);
-      toast('Inline answers saved', 'success');
+      toast(t('Inline answers saved'), 'success');
     } catch (err) {
-      toast(errorMessage(err, 'Could not save'), 'error');
+      toast(errorMessage(err, t('Could not save')), 'error');
     } finally {
       setSaving(false);
     }
@@ -57,20 +59,27 @@ export default function InlinePage() {
       <Navbar />
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
         <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo">
-          <ChevronLeft className="w-4 h-4" /> {bot?.name ?? 'Bot'}
+          <ChevronLeft className="w-4 h-4" /> {bot?.name ?? t('Bot')}
         </Link>
 
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 space-y-4">
           <div className="flex items-center gap-2">
             <AtSign className="w-5 h-5 text-hob-indigo" />
-            <h1 className="font-serif text-2xl font-bold text-hob-indigo">Inline answers</h1>
+            <h1 className="font-serif text-2xl font-bold text-hob-indigo">{t('Inline answers')}</h1>
           </div>
           <p className="text-sm text-gray-600">
-            People can type <strong>{handle}</strong> in any chat, even ones your bot isn't in, and pick one of these answers to send there.
-            Good for prices, addresses, promo codes or links people share with friends.
+            {withNodes(
+              t(
+                "People can type {bot} in any chat, even ones your bot isn't in, and pick one of these answers to send there. Good for prices, addresses, promo codes or links people share with friends.",
+              ),
+              { bot: <strong>{handle}</strong> },
+            )}
           </p>
           <div className="rounded-xl bg-amber-50 text-amber-900 text-sm p-4">
-            Turn it on once in Telegram: open @BotFather, send <code>/setinline</code>, choose {handle}, and type a hint like "Search answers…".
+            {withNodes(t('Turn it on once in Telegram: open @BotFather, send {command}, choose {bot}, and type a hint like "Search answers…".'), {
+              command: <code>/setinline</code>,
+              bot: handle,
+            })}
           </div>
         </section>
 
@@ -79,7 +88,7 @@ export default function InlinePage() {
         ) : (
           <div className="grid lg:grid-cols-[1fr_320px] gap-8 items-start">
             <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 space-y-4">
-              {!items.length && <p className="text-sm text-gray-400">No answers yet.</p>}
+              {!items.length && <p className="text-sm text-gray-400">{t('No answers yet.')}</p>}
               <SortableList
                 className="space-y-3"
                 items={items}
@@ -90,27 +99,27 @@ export default function InlinePage() {
                     <div className="flex gap-1 items-center">
                       {dragHandle}
                       <div className="flex-1">
-                        <Input aria-label="Title" placeholder="Title, e.g. Opening hours" value={item.title} onChange={(e) => set(i, { title: e.target.value })} />
+                        <Input aria-label={t('Title')} placeholder={t('Title, e.g. Opening hours')} value={item.title} onChange={(e) => set(i, { title: e.target.value })} />
                       </div>
                       <button
                         className="p-2 text-gray-400 hover:text-red-600"
-                        title="Remove answer"
+                        title={t('Remove answer')}
                         onClick={() => setItems((all) => all.filter((_, j) => j !== i))}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
-                    <Input aria-label="Short description" placeholder="Short description (optional)" value={item.description ?? ''} onChange={(e) => set(i, { description: e.target.value })} />
-                    <Textarea aria-label="Message" rows={3} placeholder="The message that gets sent" value={item.text} onChange={(e) => set(i, { text: e.target.value })} />
+                    <Input aria-label={t('Short description')} placeholder={t('Short description (optional)')} value={item.description ?? ''} onChange={(e) => set(i, { description: e.target.value })} />
+                    <Textarea aria-label={t('Message')} rows={3} placeholder={t('The message that gets sent')} value={item.text} onChange={(e) => set(i, { text: e.target.value })} />
                     <div className="grid grid-cols-2 gap-2">
                       <Input
-                        aria-label="Button label"
-                        placeholder="Button (optional)"
+                        aria-label={t('Button label')}
+                        placeholder={t('Button (optional)')}
                         value={item.button?.label ?? ''}
                         onChange={(e) => set(i, { button: { label: e.target.value, url: item.button?.url ?? '' } })}
                       />
                       <Input
-                        aria-label="Button link"
+                        aria-label={t('Button link')}
                         placeholder="https://…"
                         value={item.button?.url ?? ''}
                         onChange={(e) => set(i, { button: { label: item.button?.label ?? '', url: e.target.value } })}
@@ -122,23 +131,23 @@ export default function InlinePage() {
               <div className="flex gap-2">
                 {items.length < 50 && (
                   <Button size="sm" variant="ghost" onClick={() => setItems((all) => [...all, { id: newId(), title: '', text: '' }])}>
-                    <Plus className="w-3.5 h-3.5" /> Answer
+                    <Plus className="w-3.5 h-3.5" /> {t('Answer')}
                   </Button>
                 )}
                 <Button size="sm" onClick={save} loading={saving}>
-                  <Save className="w-4 h-4" /> Save
+                  <Save className="w-4 h-4" /> {t('Save')}
                 </Button>
               </div>
             </section>
 
             <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3 lg:sticky lg:top-6">
-              <p className="font-medium text-hob-charcoal">Preview</p>
+              <p className="font-medium text-hob-charcoal">{t('Preview')}</p>
               <div className="flex items-center gap-1 rounded-xl border border-gray-200 px-3 py-2 text-sm">
                 <span className="text-sky-700">{handle}</span>
                 <input
-                  aria-label="Try a search"
+                  aria-label={t('Try a search')}
                   className="flex-1 outline-none bg-transparent"
-                  placeholder="type to search"
+                  placeholder={t('type to search')}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
@@ -152,11 +161,11 @@ export default function InlinePage() {
                 ))}
                 {!query.trim() && bot?.username && (
                   <li className="py-2">
-                    <p className="text-sm font-medium">Share {bot.name}</p>
+                    <p className="text-sm font-medium">{t('Share {bot}', { bot: bot.name })}</p>
                     <p className="text-xs text-gray-500">https://t.me/{bot.username}</p>
                   </li>
                 )}
-                {query.trim() && !preview.length && <li className="py-2 text-xs text-gray-400">Nothing matches.</li>}
+                {query.trim() && !preview.length && <li className="py-2 text-xs text-gray-400">{t('Nothing matches.')}</li>}
               </ul>
             </section>
           </div>

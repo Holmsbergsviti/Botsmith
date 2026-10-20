@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { videoEmbedUrl, type AppBlock, type AppStats, type MiniApp } from '@hob/flow';
 import SortableList from '../ui/SortableList';
+import { useT } from '../../i18n';
 
 // Renders a Mini App page. Used both inside Telegram (the real app) and as the
 // live preview in the app builder, so what people design is what they get.
@@ -33,6 +34,7 @@ const T = {
 
 export default function AppRenderer({ app, stats, handlers, selectedId, onSelect, onReorder }: Props) {
   const preview = !!onSelect;
+  const { t } = useT();
 
   const wrap = (block: AppBlock, handle?: React.ReactNode) => (
     <div
@@ -78,13 +80,14 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
       ) : (
         app.blocks.map((block) => wrap(block))
       )}
-      {!app.blocks.length && <p style={{ color: T.hint }} className="text-center py-10">Add blocks to build your app.</p>}
+      {!app.blocks.length && <p style={{ color: T.hint }} className="text-center py-10">{t('Add blocks to build your app.')}</p>}
     </div>
   );
 }
 
 function Block({ block, app, stats, handlers }: { block: AppBlock; app: MiniApp; stats: AppStats; handlers: AppHandlers }) {
   const accent = app.accent;
+  const { t } = useT();
   switch (block.type) {
     case 'header':
       return (
@@ -144,7 +147,7 @@ function Block({ block, app, stats, handlers }: { block: AppBlock; app: MiniApp;
         <div className="rounded-xl p-4" style={{ background: T.card }}>
           <h2 className="font-semibold mb-2">{block.title}</h2>
           {!rows.length ? (
-            <p className="text-sm" style={{ color: T.hint }}>No one yet. Be the first!</p>
+            <p className="text-sm" style={{ color: T.hint }}>{t('No one yet. Be the first!')}</p>
           ) : (
             <ol className="space-y-1.5">
               {rows.map((r, i) => (
@@ -200,7 +203,7 @@ function Block({ block, app, stats, handlers }: { block: AppBlock; app: MiniApp;
               onClick={() => handlers.onLink(block.mapUrl ?? `https://maps.google.com/?q=${encodeURIComponent(block.address!)}`)}
             />
           )}
-          {!block.address && block.mapUrl && <ContactRow icon="📍" label="Open the map" onClick={() => handlers.onLink(block.mapUrl!)} />}
+          {!block.address && block.mapUrl && <ContactRow icon="📍" label={t('Open the map')} onClick={() => handlers.onLink(block.mapUrl!)} />}
           {block.hours && <p className="flex gap-3"><span>🕒</span><span className="whitespace-pre-wrap">{block.hours}</span></p>}
         </div>
       );
@@ -211,7 +214,7 @@ function Block({ block, app, stats, handlers }: { block: AppBlock; app: MiniApp;
           {embed ? (
             <iframe
               src={embed}
-              title={block.caption ?? 'Video'}
+              title={block.caption ?? t('Video')}
               className="w-full aspect-video rounded-xl"
               allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
               allowFullScreen
@@ -244,7 +247,7 @@ function Block({ block, app, stats, handlers }: { block: AppBlock; app: MiniApp;
           {block.title && <h2 className="font-semibold text-lg">{block.title}</h2>}
           {block.items.map((item, i) => (
             <div key={i} className="rounded-xl p-4" style={{ background: T.card }}>
-              <p className="text-sm" aria-label={`${item.rating} out of 5`}>
+              <p className="text-sm" aria-label={t('{rating} out of 5', { rating: item.rating })}>
                 {'★'.repeat(item.rating)}
                 <span style={{ opacity: 0.3 }}>{'★'.repeat(5 - item.rating)}</span>
               </p>
@@ -282,6 +285,7 @@ function ContactRow({ icon, label, onClick }: { icon: string; label: string; onC
 
 /** Days, hours, minutes and seconds to go, ticking every second. */
 function Countdown({ block, accent }: { block: Extract<AppBlock, { type: 'countdown' }>; accent: string }) {
+  const { t } = useT();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -291,15 +295,15 @@ function Countdown({ block, accent }: { block: Extract<AppBlock, { type: 'countd
   if (!left) {
     return (
       <div className="rounded-xl p-4 text-center font-semibold" style={{ background: T.card }}>
-        {block.doneText || "It's started! 🎉"}
+        {block.doneText || t("It's started! 🎉")}
       </div>
     );
   }
   const parts = [
-    [Math.floor(left / 86_400_000), 'days'],
-    [Math.floor(left / 3_600_000) % 24, 'hours'],
-    [Math.floor(left / 60_000) % 60, 'min'],
-    [Math.floor(left / 1000) % 60, 'sec'],
+    [Math.floor(left / 86_400_000), t('days')],
+    [Math.floor(left / 3_600_000) % 24, t('hours')],
+    [Math.floor(left / 60_000) % 60, t('min')],
+    [Math.floor(left / 1000) % 60, t('sec')],
   ] as const;
   return (
     <div className="rounded-xl p-4 text-center space-y-2" style={{ background: T.card }}>
@@ -326,6 +330,7 @@ function Product({
   onBuy: AppHandlers['onBuy'];
 }) {
   const [busy, setBusy] = useState(false);
+  const { t } = useT();
   return (
     <div className="rounded-xl overflow-hidden" style={{ background: T.card }}>
       {block.imageUrl && <img src={block.imageUrl} alt="" className="w-full h-44 object-cover" />}
@@ -345,7 +350,7 @@ function Product({
           className="w-full py-2.5 rounded-xl font-semibold text-white disabled:opacity-60"
           style={{ background: accent }}
         >
-          {busy ? '…' : `Buy for ${block.price} ⭐`}
+          {busy ? '…' : t('Buy for {stars} ⭐', { stars: block.price })}
         </button>
       </div>
     </div>
@@ -361,6 +366,7 @@ function Form({
   accent: string;
   onSubmit: AppHandlers['onSubmit'];
 }) {
+  const { t } = useT();
   const [values, setValues] = useState<Record<string, string>>({});
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -368,7 +374,7 @@ function Form({
   if (state === 'done') {
     return (
       <div className="rounded-xl p-4 text-center" style={{ background: T.card }}>
-        ✅ {block.successText || 'Thanks! We got it.'}
+        ✅ {block.successText || t('Thanks! We got it.')}
       </div>
     );
   }
@@ -386,7 +392,7 @@ function Form({
           await onSubmit(block.id, values);
           setState('done');
         } catch (err) {
-          setError(err instanceof Error ? err.message : 'Could not send. Try again.');
+          setError(err instanceof Error ? err.message : t('Could not send. Try again.'));
           setState('idle');
         }
       }}
@@ -420,7 +426,7 @@ function Form({
       ))}
       {error && <p className="text-sm text-red-500">{error}</p>}
       <button disabled={state === 'sending'} className="w-full py-2.5 rounded-xl font-semibold text-white disabled:opacity-60" style={{ background: accent }}>
-        {state === 'sending' ? 'Sending…' : block.submitLabel}
+        {state === 'sending' ? t('Sending…') : block.submitLabel}
       </button>
     </form>
   );

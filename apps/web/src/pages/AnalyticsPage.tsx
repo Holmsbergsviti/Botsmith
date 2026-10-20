@@ -7,13 +7,15 @@ import Navbar from '../components/layout/Navbar';
 import Spinner from '../components/ui/Spinner';
 import { BLOCKS, summary } from '../components/flow/blocks';
 import { cn } from '../lib/utils';
+import { activeLocale, useT } from '../i18n';
 
 const RANGES = [7, 30, 90] as const;
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-const shortDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const shortDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(activeLocale(), { month: 'short', day: 'numeric' });
 
 export default function AnalyticsPage() {
   const { id: botId } = useParams<{ id: string }>();
+  const { t } = useT();
   const [days, setDays] = useState<(typeof RANGES)[number]>(30);
   const { data: bot } = useQuery({ queryKey: ['bot', botId], queryFn: () => botsApi.get(botId!).then((r) => r.data.bot), enabled: !!botId });
   const { data, isLoading } = useQuery({
@@ -30,15 +32,15 @@ export default function AnalyticsPage() {
       <Navbar />
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
         <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo">
-          <ChevronLeft className="w-4 h-4" /> {bot?.name ?? 'Bot'}
+          <ChevronLeft className="w-4 h-4" /> {bot?.name ?? t('Bot')}
         </Link>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <BarChart3 className="w-5 h-5 text-hob-indigo" />
-            <h1 className="font-serif text-2xl font-bold text-hob-indigo">Analytics</h1>
+            <h1 className="font-serif text-2xl font-bold text-hob-indigo">{t('Analytics')}</h1>
           </div>
-          <div className="inline-flex rounded-xl border border-gray-200 bg-white p-0.5" role="group" aria-label="Time range">
+          <div className="inline-flex rounded-xl border border-gray-200 bg-white p-0.5" role="group" aria-label={t('Time range')}>
             {RANGES.map((r) => (
               <button
                 key={r}
@@ -46,7 +48,7 @@ export default function AnalyticsPage() {
                 aria-pressed={days === r}
                 className={cn('px-3 py-1.5 text-sm rounded-lg', days === r ? 'bg-hob-indigo text-white' : 'text-gray-600 hover:text-hob-indigo')}
               >
-                {r} days
+                {t('{count} days', { count: r })}
               </button>
             ))}
           </div>
@@ -57,32 +59,32 @@ export default function AnalyticsPage() {
         ) : (
           <>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <Tile label="People in total" value={data.totalPeople} />
-              <Tile label={`New in ${days} days`} value={sum(data.series.newPeople)} />
-              <Tile label={`Messages received in ${days} days`} value={sum(data.series.messagesIn)} />
-              <Tile label={`Stars earned in ${days} days`} value={`${sum(data.series.stars)} ⭐`} />
+              <Tile label={t('People in total')} value={data.totalPeople} />
+              <Tile label={t('New in {count} days', { count: days })} value={sum(data.series.newPeople)} />
+              <Tile label={t('Messages received in {count} days', { count: days })} value={sum(data.series.messagesIn)} />
+              <Tile label={t('Stars earned in {count} days', { count: days })} value={`${sum(data.series.stars)} ⭐`} />
             </div>
 
             <div className="grid md:grid-cols-2 gap-4">
-              <DailyChart title="New people" days={data.days} values={data.series.newPeople} />
-              <DailyChart title="Active people (sent a message)" days={data.days} values={data.series.activePeople} />
-              <DailyChart title="Messages received" days={data.days} values={data.series.messagesIn} />
-              <DailyChart title="Stars earned" days={data.days} values={data.series.stars} unit="⭐" />
+              <DailyChart title={t('New people')} days={data.days} values={data.series.newPeople} />
+              <DailyChart title={t('Active people (sent a message)')} days={data.days} values={data.series.activePeople} />
+              <DailyChart title={t('Messages received')} days={data.days} values={data.series.messagesIn} />
+              <DailyChart title={t('Stars earned')} days={data.days} values={data.series.stars} unit="⭐" />
             </div>
 
             <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 space-y-3">
-              <h2 className="font-serif text-xl font-bold text-hob-indigo">Most used blocks</h2>
+              <h2 className="font-serif text-xl font-bold text-hob-indigo">{t('Most used blocks')}</h2>
               <p className="text-sm text-gray-500">
-                How many times each block of your flow ran. A big drop between one block and the next shows where people stop.
+                {t('How many times each block of your flow ran. A big drop between one block and the next shows where people stop.')}
               </p>
               {!data.blocks.length ? (
-                <p className="text-sm text-gray-400 py-6 text-center">No flow activity in this period yet.</p>
+                <p className="text-sm text-gray-400 py-6 text-center">{t('No flow activity in this period yet.')}</p>
               ) : (
                 <table className="w-full text-sm">
                   <thead className="sr-only">
                     <tr>
-                      <th>Block</th>
-                      <th>Times run</th>
+                      <th>{t('Block')}</th>
+                      <th>{t('Times run')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -91,7 +93,7 @@ export default function AnalyticsPage() {
                       return (
                         <tr key={b.nodeId} className="border-t border-gray-50">
                           <td className="py-2 pr-4 w-1/2">
-                            <span className="text-xs text-gray-400 block">{node ? BLOCKS[node.type].label : 'Deleted block'}</span>
+                            <span className="text-xs text-gray-400 block">{node ? t(BLOCKS[node.type].label) : t('Deleted block')}</span>
                             <span className="line-clamp-1 text-hob-charcoal">{node ? summary(node) : b.nodeId}</span>
                           </td>
                           <td className="py-2">
@@ -109,7 +111,7 @@ export default function AnalyticsPage() {
                 </table>
               )}
             </section>
-            <p className="text-xs text-gray-400">Days are counted in UTC. Block counts start from when this page was added.</p>
+            <p className="text-xs text-gray-400">{t('Days are counted in UTC. Block counts start from when this page was added.')}</p>
           </>
         )}
       </main>
@@ -128,6 +130,7 @@ function Tile({ label, value }: { label: string; value: React.ReactNode }) {
 
 /** One series of daily bars with a hover readout. */
 function DailyChart({ title, days, values, unit = '' }: { title: string; days: string[]; values: number[]; unit?: string }) {
+  const { t } = useT();
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(1, ...values);
   const W = 600;
@@ -147,7 +150,7 @@ function DailyChart({ title, days, values, unit = '' }: { title: string; days: s
         viewBox={`0 0 ${W} ${H + 18}`}
         className="w-full h-auto"
         role="img"
-        aria-label={`${title}, ${days.length} days, ${sum(values)} in total`}
+        aria-label={t('{title}, {count} days, {total} in total', { title, count: days.length, total: sum(values) })}
         onMouseLeave={() => setHover(null)}
       >
         <line x1={0} x2={W} y1={H} y2={H} stroke="currentColor" className="text-gray-200" strokeWidth={1} />

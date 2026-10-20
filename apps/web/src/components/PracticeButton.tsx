@@ -5,6 +5,7 @@ import { FlaskConical } from 'lucide-react';
 import { botsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Button from './ui/Button';
+import { useT } from '../i18n';
 
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
@@ -14,6 +15,7 @@ export default function PracticeButton({ variant = 'ghost', size = 'md', classNa
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { toast } = useToast();
+  const { t } = useT();
   const [busy, setBusy] = useState(false);
   return (
     <Button
@@ -26,16 +28,16 @@ export default function PracticeButton({ variant = 'ghost', size = 'md', classNa
         try {
           const { data } = await botsApi.practice();
           qc.invalidateQueries({ queryKey: ['bots'] });
-          toast('Practice bot ready. Build and test everything; connect Telegram when you want to go live.', 'success');
+          toast(t('Practice bot ready. Build and test everything; connect Telegram when you want to go live.'), 'success');
           navigate(`/bots/${data.bot.id}/flow?template=menu`);
         } catch (err) {
-          toast(errorMessage(err, 'Could not create a practice bot'), 'error');
+          toast(errorMessage(err, t('Could not create a practice bot')), 'error');
         } finally {
           setBusy(false);
         }
       }}
     >
-      <FlaskConical className="w-4 h-4" /> Try without a bot
+      <FlaskConical className="w-4 h-4" /> {t('Try without a bot')}
     </Button>
   );
 }

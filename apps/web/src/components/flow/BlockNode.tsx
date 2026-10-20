@@ -3,15 +3,17 @@ import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
 import type { FlowNode } from '@hob/flow';
 import { BLOCKS, outHandles, summary } from './blocks';
 import { cn } from '../../lib/utils';
+import { useT } from '../../i18n';
 
 // `active` marks the block the test chat is currently on
 export type BlockNodeType = Node<{ block: FlowNode; active?: boolean }, 'block'>;
 
 export default function BlockNode({ data, selected }: NodeProps<BlockNodeType>) {
   const { block, active } = data;
+  const { t } = useT();
   const meta = BLOCKS[block.type];
   const Icon = meta.icon;
-  const handles = outHandles(block);
+  const handles = outHandles(block, t);
   const urlButtons = block.type === 'message' ? (block.buttons ?? []).filter((b) => b.url) : [];
 
   return (
@@ -27,11 +29,11 @@ export default function BlockNode({ data, selected }: NodeProps<BlockNodeType>) 
 
       <div className={cn('flex items-center gap-2 px-3 py-2 rounded-t-2xl text-xs font-semibold', meta.accent)}>
         <Icon className="w-3.5 h-3.5" />
-        {meta.label}
+        {t(meta.label)}
       </div>
-      <p className="px-3 py-2 text-sm text-hob-charcoal line-clamp-3 whitespace-pre-wrap break-words">{summary(block)}</p>
+      <p className="px-3 py-2 text-sm text-hob-charcoal line-clamp-3 whitespace-pre-wrap break-words">{summary(block, t)}</p>
       {block.type === 'message' && block.buttonStyle === 'keyboard' && !!block.buttons?.length && (
-        <p className="px-3 -mt-1 pb-2 text-[11px] text-gray-500">⌨️ Shown as keyboard buttons</p>
+        <p className="px-3 -mt-1 pb-2 text-[11px] text-gray-500">⌨️ {t('Shown as keyboard buttons')}</p>
       )}
 
       {urlButtons.length > 0 && (

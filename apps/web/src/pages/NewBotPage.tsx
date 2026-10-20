@@ -11,6 +11,7 @@ import Input from '../components/ui/Input';
 import Textarea from '../components/ui/Textarea';
 import Badge from '../components/ui/Badge';
 import Spinner from '../components/ui/Spinner';
+import { useT, withNodes } from '../i18n';
 
 type StepId = 1 | 2 | 3;
 
@@ -27,13 +28,14 @@ interface WizardState {
 export default function NewBotPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { t } = useT();
   const [step, setStep] = useState<StepId>(1);
   const [state, setState] = useState<WizardState>({
     token: '',
     verifiedBotName: '',
     verifiedUsername: '',
     name: '',
-    welcomeMessage: "Welcome! I'm ready to help.",
+    welcomeMessage: t("Welcome! I'm ready to help."),
     avatarUrl: '',
     templateId: '',
   });
@@ -48,7 +50,7 @@ export default function NewBotPage() {
   });
 
   const validateToken = async () => {
-    if (!state.token.trim()) { setTokenError('Please enter a bot token'); return; }
+    if (!state.token.trim()) { setTokenError(t('Please enter a bot token')); return; }
     setTokenError('');
     setValidating(true);
     try {
@@ -60,7 +62,7 @@ export default function NewBotPage() {
       const res = await botsApi.create({ token: state.token.trim() });
       // Already in Botsmith under another account: now shared, so open it as it is
       if (res.data.joined) {
-        toast('This bot was already set up in another Botsmith account. You now share it and edit the same bot.', 'success');
+        toast(t('This bot was already set up in another Botsmith account. You now share it and edit the same bot.'), 'success');
         navigate(`/bots/${res.data.bot.id}`);
         return;
       }
@@ -74,7 +76,7 @@ export default function NewBotPage() {
       setCreatedBotId(res.data.bot.id);
       setStep(2);
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Invalid token';
+      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? t('Invalid token');
       setTokenError(msg);
     } finally {
       setValidating(false);
@@ -83,7 +85,7 @@ export default function NewBotPage() {
 
   const handleFinish = async () => {
     const botId = createdBotId;
-    if (!botId) { toast('Bot creation failed', 'error'); return; }
+    if (!botId) { toast(t('Bot creation failed'), 'error'); return; }
 
     setSubmitting(true);
     try {
@@ -102,10 +104,10 @@ export default function NewBotPage() {
       // Activate the bot
       await botsApi.activate(botId);
 
-      toast('Your bot is live! 🚀', 'success');
+      toast(t('Your bot is live! 🚀'), 'success');
       navigate(`/bots/${botId}`);
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Setup failed';
+      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? t('Setup failed');
       toast(msg, 'error');
     } finally {
       setSubmitting(false);
@@ -113,9 +115,9 @@ export default function NewBotPage() {
   };
 
   const steps = [
-    { id: 1, label: 'Connect Token' },
-    { id: 2, label: 'Customize' },
-    { id: 3, label: 'Choose Template' },
+    { id: 1, label: t('Connect token') },
+    { id: 2, label: t('Customize') },
+    { id: 3, label: t('Choose template') },
   ];
 
   return (
@@ -123,8 +125,8 @@ export default function NewBotPage() {
       <Navbar />
       <main className="max-w-2xl mx-auto px-6 py-12">
         <div className="text-center mb-10">
-          <h1 className="font-serif text-4xl font-bold text-hob-indigo">Create a new bot</h1>
-          <p className="text-gray-500 mt-2">Get your bot up and running in 3 steps.</p>
+          <h1 className="font-serif text-4xl font-bold text-hob-indigo">{t('Create a new bot')}</h1>
+          <p className="text-gray-500 mt-2">{t('Get your bot up and running in 3 steps.')}</p>
         </div>
 
         {/* Step indicator */}
@@ -155,33 +157,40 @@ export default function NewBotPage() {
           {step === 1 && (
             <div className="space-y-6">
               <div>
-                <h2 className="font-serif text-2xl font-bold text-hob-indigo mb-2">Connect your bot token</h2>
+                <h2 className="font-serif text-2xl font-bold text-hob-indigo mb-2">{t('Connect your bot token')}</h2>
                 <p className="text-gray-500 text-sm leading-relaxed">
-                  1. Open Telegram and search for{' '}
-                  <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer" className="text-hob-indigo font-semibold underline">
-                    @BotFather
-                  </a>
+                  {withNodes(t('1. Open Telegram and search for {botfather}'), {
+                    botfather: (
+                      <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer" className="text-hob-indigo font-semibold underline">
+                        @BotFather
+                      </a>
+                    ),
+                  })}
                   <br />
-                  2. Send <code className="bg-gray-100 px-1.5 py-0.5 rounded text-xs">/newbot</code> and follow the prompts.
+                  {withNodes(t('2. Send {command} and follow the prompts.'), {
+                    command: <code className="bg-gray-100 px-1.5 py-0.5 rounded text-xs">/newbot</code>,
+                  })}
                   <br />
-                  3. Copy the API token and paste it below.
+                  {t('3. Copy the API token and paste it below.')}
                 </p>
               </div>
               <Input
-                label="Bot Token"
+                label={t('Bot token')}
                 type="text"
                 value={state.token}
                 onChange={(e) => setState((s) => ({ ...s, token: e.target.value }))}
                 placeholder="1234567890:ABCDefGHIjklMNOpqrsTUVwxyz"
                 error={tokenError}
-                hint="Your token is encrypted before storage. We never expose raw tokens."
+                hint={t('Your token is encrypted before storage. We never expose raw tokens.')}
               />
               {state.verifiedUsername && (
                 <div className="flex items-center gap-2 bg-green-50 border border-green-200 text-green-700 text-sm px-4 py-3 rounded-xl">
                   <CheckCircle className="w-4 h-4" />
                   <span>
-                    Verified! Connected to{' '}
-                    <strong>@{state.verifiedUsername}</strong> ({state.verifiedBotName})
+                    {withNodes(t('Verified! Connected to {bot}'), {
+                      bot: <strong>@{state.verifiedUsername}</strong>,
+                    })}{' '}
+                    ({state.verifiedBotName})
                   </span>
                 </div>
               )}
@@ -191,10 +200,10 @@ export default function NewBotPage() {
                 size="lg"
                 className="w-full"
               >
-                Verify & Continue <ChevronRight className="w-4 h-4" />
+                {t('Verify & continue')} <ChevronRight className="w-4 h-4" />
               </Button>
               <div className="border-t border-gray-100 pt-4 text-center space-y-2">
-                <p className="text-sm text-gray-500">No bot yet, or just looking around?</p>
+                <p className="text-sm text-gray-500">{t('No bot yet, or just looking around?')}</p>
                 <PracticeButton className="w-full" />
               </div>
             </div>
@@ -204,32 +213,32 @@ export default function NewBotPage() {
           {step === 2 && (
             <div className="space-y-6">
               <div>
-                <h2 className="font-serif text-2xl font-bold text-hob-indigo mb-2">Customize your bot</h2>
-                <p className="text-gray-500 text-sm">Give your bot a name and a welcome message.</p>
+                <h2 className="font-serif text-2xl font-bold text-hob-indigo mb-2">{t('Customize your bot')}</h2>
+                <p className="text-gray-500 text-sm">{t('Give your bot a name and a welcome message.')}</p>
               </div>
 
               <div className="flex items-center gap-3 bg-green-50 border border-green-200 text-green-700 text-sm px-4 py-3 rounded-xl">
                 <Bot className="w-5 h-5 shrink-0" />
                 <span>
-                  Connected to <strong>@{state.verifiedUsername}</strong>
+                  {withNodes(t('Connected to {bot}'), { bot: <strong>@{state.verifiedUsername}</strong> })}
                 </span>
               </div>
 
               <Input
-                label="Bot Display Name"
+                label={t('Bot display name')}
                 value={state.name}
                 onChange={(e) => setState((s) => ({ ...s, name: e.target.value }))}
                 placeholder={state.verifiedBotName}
               />
               <Textarea
-                label="Welcome Message"
+                label={t('Welcome message')}
                 value={state.welcomeMessage}
                 onChange={(e) => setState((s) => ({ ...s, welcomeMessage: e.target.value }))}
-                hint="Sent when a user starts a conversation with your bot."
+                hint={t('Sent when a user starts a conversation with your bot.')}
                 rows={4}
               />
               <Input
-                label="Avatar URL (optional)"
+                label={t('Avatar URL (optional)')}
                 type="url"
                 value={state.avatarUrl}
                 onChange={(e) => setState((s) => ({ ...s, avatarUrl: e.target.value }))}
@@ -237,10 +246,10 @@ export default function NewBotPage() {
               />
               <div className="flex gap-3">
                 <Button variant="ghost" onClick={() => setStep(1)} className="flex-1">
-                  <ChevronLeft className="w-4 h-4" /> Back
+                  <ChevronLeft className="w-4 h-4" /> {t('Back')}
                 </Button>
                 <Button onClick={() => setStep(3)} className="flex-1" size="lg">
-                  Next <ChevronRight className="w-4 h-4" />
+                  {t('Next')} <ChevronRight className="w-4 h-4" />
                 </Button>
               </div>
             </div>
@@ -250,8 +259,8 @@ export default function NewBotPage() {
           {step === 3 && (
             <div className="space-y-6">
               <div>
-                <h2 className="font-serif text-2xl font-bold text-hob-indigo mb-2">Choose a template</h2>
-                <p className="text-gray-500 text-sm">Start with a template or launch from scratch.</p>
+                <h2 className="font-serif text-2xl font-bold text-hob-indigo mb-2">{t('Choose a template')}</h2>
+                <p className="text-gray-500 text-sm">{t('Start with a template or launch from scratch.')}</p>
               </div>
 
               {loadingTemplates ? (
@@ -262,18 +271,18 @@ export default function NewBotPage() {
                   <TemplateOption
                     selected={state.templateId === ''}
                     onClick={() => setState((s) => ({ ...s, templateId: '' }))}
-                    name="Start from scratch"
-                    description="Add commands manually in the bot editor."
-                    category="Custom"
+                    name={t('Start from scratch')}
+                    description={t('Add commands manually in the bot editor.')}
+                    category={t('Custom')}
                   />
                   {templateData?.map((tpl) => (
                     <TemplateOption
                       key={tpl.id}
                       selected={state.templateId === tpl.id}
                       onClick={() => setState((s) => ({ ...s, templateId: tpl.id }))}
-                      name={tpl.name}
-                      description={tpl.description}
-                      category={tpl.category}
+                      name={t(tpl.name)}
+                      description={t(tpl.description)}
+                      category={t(tpl.category)}
                     />
                   ))}
                 </div>
@@ -281,7 +290,7 @@ export default function NewBotPage() {
 
               <div className="flex gap-3">
                 <Button variant="ghost" onClick={() => setStep(2)} className="flex-1">
-                  <ChevronLeft className="w-4 h-4" /> Back
+                  <ChevronLeft className="w-4 h-4" /> {t('Back')}
                 </Button>
                 <Button
                   onClick={handleFinish}
@@ -290,7 +299,7 @@ export default function NewBotPage() {
                   className="flex-1"
                   size="lg"
                 >
-                  Launch bot 🚀
+                  {t('Launch bot')} 🚀
                 </Button>
               </div>
             </div>

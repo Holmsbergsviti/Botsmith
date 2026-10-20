@@ -6,12 +6,12 @@ import { authApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
-import { LanguageSwitch, translateServerError, useT, withNodes } from '../i18n';
+import { LanguageSwitch, useT, withNodes } from '../i18n';
 
 export default function RegisterPage() {
   const { login } = useAuth();
   const { toast } = useToast();
-  const { t, lang } = useT();
+  const { t } = useT();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -38,8 +38,7 @@ export default function RegisterPage() {
       toast(t('Account created! Welcome to Botsmith 🎉'), 'success');
       navigate('/bots/new', { replace: true });
     } catch (err: unknown) {
-      const server = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
-      const msg = server ? translateServerError(lang, server) : t('Registration failed');
+      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? t('Registration failed');
       setErrors({ form: msg });
       toast(msg, 'error');
     } finally {

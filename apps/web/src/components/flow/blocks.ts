@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { FlowNode, NodeType } from '@hob/flow';
+import { english, type TFn } from '../../i18n';
 
 export interface BlockMeta {
   label: string;
@@ -28,7 +29,8 @@ export interface BlockMeta {
   accent: string;
 }
 
-// Labels are written as what the bot does, so the canvas reads like a script
+// Labels are written as what the bot does, so the canvas reads like a script.
+// They're English; show them through t() (the Russian is in i18n/ru/flow.ts).
 export const BLOCKS: Record<NodeType, BlockMeta> = {
   start: { label: 'Command', hint: 'Starts when someone sends a /command', icon: Flag, accent: 'bg-hob-indigo text-white' },
   message: { label: 'Send message', hint: 'Text or picture, with optional buttons', icon: MessageSquare, accent: 'bg-sky-100 text-sky-800' },
@@ -57,45 +59,46 @@ export const PALETTE_GROUPS: { title: string; types: NodeType[] }[] = [
 
 export const newId = () => Math.random().toString(36).slice(2, 8);
 
-export function createBlock(type: NodeType, position: { x: number; y: number }, existing: FlowNode[] = []): FlowNode {
+/** A new block with starter texts in the editor's language (`t`), since they become what the bot says */
+export function createBlock(type: NodeType, position: { x: number; y: number }, existing: FlowNode[] = [], t: TFn = english): FlowNode {
   const id = newId();
   switch (type) {
     case 'start': {
       const taken = new Set(existing.flatMap((n) => (n.type === 'start' ? [n.trigger.toLowerCase()] : [])));
-      const trigger = ['/start', '/menu', '/help'].find((t) => !taken.has(t)) ?? `/command${taken.size + 1}`;
+      const trigger = ['/start', '/menu', '/help'].find((cmd) => !taken.has(cmd)) ?? `/command${taken.size + 1}`;
       return { id, type, position, trigger, description: '' };
     }
     case 'message':
-      return { id, type, position, text: 'New message' };
+      return { id, type, position, text: t('New message') };
     case 'question':
-      return { id, type, position, text: 'What is your name?', variable: 'name', inputType: 'text' };
+      return { id, type, position, text: t('What is your name?'), variable: 'name', inputType: 'text' };
     case 'condition':
       return { id, type, position, variable: 'name', operator: 'exists' };
     case 'form':
-      return { id, type, position, formName: 'Leads', fields: ['name'], successText: 'Thanks, we got it!' };
+      return { id, type, position, formName: t('Leads'), fields: ['name'], successText: t('Thanks, we got it!') };
     case 'payment':
-      return { id, type, position, title: 'Order', description: 'Describe what the customer pays for', amount: 50, currency: 'XTR' };
+      return { id, type, position, title: t('Order'), description: t('Describe what the customer pays for'), amount: 50, currency: 'XTR' };
     case 'language':
       return {
         id,
         type,
         position,
-        text: 'Choose your language 🌍',
+        text: t('Choose your language 🌍'),
         languages: [
           { code: 'en', label: 'English' },
           { code: 'ru', label: 'Русский' },
         ],
       };
     case 'membership':
-      return { id, type, position, title: 'VIP club', description: 'Members-only posts and tips every week', amount: 100 };
+      return { id, type, position, title: t('VIP club'), description: t('Members-only posts and tips every week'), amount: 100 };
     case 'tag':
       return { id, type, position, add: ['lead'] };
     case 'notify':
-      return { id, type, position, text: 'New lead: {{name}}' };
+      return { id, type, position, text: t('New lead: {name}', { name: '{{name}}' }) };
     case 'webhook':
       return { id, type, position, url: 'https://hooks.zapier.com/hooks/catch/…' };
     case 'human':
-      return { id, type, position, text: 'Connecting you with our team. We usually reply within a few minutes.' };
+      return { id, type, position, text: t('Connecting you with our team. We usually reply within a few minutes.') };
     case 'random':
       return {
         id,
@@ -114,18 +117,18 @@ export function createBlock(type: NodeType, position: { x: number; y: number }, 
         id,
         type,
         position,
-        text: 'Which planet is the biggest?',
+        text: t('Which planet is the biggest?'),
         options: [
-          { id: right, label: 'Jupiter' },
-          { id: newId(), label: 'Mars' },
-          { id: newId(), label: 'Venus' },
+          { id: right, label: t('Jupiter') },
+          { id: newId(), label: t('Mars') },
+          { id: newId(), label: t('Venus') },
         ],
         correct: right,
         resetScore: !existing.some((n) => n.type === 'quiz'),
       };
     }
     case 'subscribe':
-      return { id, type, position, channel: '@your_channel', text: 'To continue, join our channel, then press "I\'ve joined".' };
+      return { id, type, position, channel: '@your_channel', text: t('To continue, join our channel, then press "I\'ve joined".') };
     case 'end':
       return { id, type, position };
   }
@@ -138,8 +141,8 @@ export interface OutHandle {
   target?: string;
 }
 
-/** The outgoing connection points a block exposes in the editor. */
-export function outHandles(node: FlowNode): OutHandle[] {
+/** The outgoing connection points a block exposes in the editor; `t` translates their labels. */
+export function outHandles(node: FlowNode, t: TFn = english): OutHandle[] {
   switch (node.type) {
     case 'end':
     case 'human':
@@ -159,14 +162,14 @@ export function outHandles(node: FlowNode): OutHandle[] {
     }
     case 'condition':
       return [
-        { id: 'next', label: 'yes', target: node.next },
-        { id: 'else', label: 'no', target: node.elseNext },
+        { id: 'next', label: t('yes'), target: node.next },
+        { id: 'else', label: t('no'), target: node.elseNext },
       ];
     case 'payment':
     case 'membership':
-      return [{ id: 'next', label: 'paid', target: node.next }];
+      return [{ id: 'next', label: t('paid'), target: node.next }];
     case 'subscribe':
-      return [{ id: 'next', label: 'joined', target: node.next }];
+      return [{ id: 'next', label: t('joined'), target: node.next }];
     default:
       return [{ id: 'next', label: '', target: node.next }];
   }
@@ -196,24 +199,24 @@ export const OPERATOR_TEXT: Record<string, string> = {
   lt: 'is less than',
 };
 
-export function summary(node: FlowNode): string {
+export function summary(node: FlowNode, t: TFn = english): string {
   switch (node.type) {
     case 'start': {
       const head = node.description ? `${node.trigger} · ${node.description}` : node.trigger;
-      return node.keywords?.length ? `${head}\nor words: ${node.keywords.join(', ')}` : head;
+      return node.keywords?.length ? `${head}\n${t('or words: {words}', { words: node.keywords.join(', ') })}` : head;
     }
     case 'message':
       return `${node.imageUrl ? '🖼 ' : ''}${node.text}`;
     case 'question':
       return node.text;
     case 'condition':
-      return `If ${node.variable} ${OPERATOR_TEXT[node.operator]}${node.operator === 'exists' ? '' : ` "${node.value ?? ''}"`}`;
+      return `${t('If')} ${node.variable} ${t(OPERATOR_TEXT[node.operator]!)}${node.operator === 'exists' ? '' : ` "${node.value ?? ''}"`}`;
     case 'form':
       return `${node.formName}: ${node.fields.join(', ')}`;
     case 'payment':
       return `${node.title} · ${node.amount} ⭐`;
     case 'membership':
-      return `${node.title} · ${node.amount} ⭐ a month`;
+      return `${node.title} · ${t('{stars} ⭐ a month', { stars: node.amount })}`;
     case 'language':
       return node.languages.map((l) => l.label).join(' · ');
     case 'tag':
@@ -222,23 +225,28 @@ export function summary(node: FlowNode): string {
         node.remove?.length ? `− ${node.remove.join(', ')}` : '',
       ]
         .filter(Boolean)
-        .join('  ') || 'No tags yet';
+        .join('  ') || t('No tags yet');
     case 'notify':
       return `🔔 ${node.text}`;
     case 'webhook':
       return node.url.replace(/^https:\/\//, '');
     case 'human':
-      return node.text || 'Hands the chat to you';
+      return node.text || t('Hands the chat to you');
     case 'random':
       return node.branches.map((b) => b.label).join(' / ');
     case 'subscribe':
-      return `Must join ${node.channel}`;
+      return t('Must join {channel}', { channel: node.channel });
     case 'quiz':
       return `${node.text}\n${node.options.map((o) => (o.id === node.correct ? `✓ ${o.label}` : o.label)).join(' · ')}`;
     case 'wait':
-      return `Wait ${node.amount} ${node.amount === 1 ? node.unit.replace(/s$/, '') : node.unit}`;
+      if (node.amount === 1) return { minutes: t('Wait 1 minute'), hours: t('Wait 1 hour'), days: t('Wait 1 day') }[node.unit];
+      return {
+        minutes: t('Wait {count} minutes', { count: node.amount }),
+        hours: t('Wait {count} hours', { count: node.amount }),
+        days: t('Wait {count} days', { count: node.amount }),
+      }[node.unit];
     case 'end':
-      return 'End of conversation';
+      return t('End of conversation');
   }
 }
 

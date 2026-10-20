@@ -11,6 +11,7 @@ import { APP_TEMPLATES, APP_CATEGORIES } from '../components/miniapp/appBlocks';
 import { BLOCKS } from '../components/flow/blocks';
 import { APP_BLOCKS } from '../components/miniapp/appBlocks';
 import { cn } from '../lib/utils';
+import { useT } from '../i18n';
 
 type Kind = 'bot' | 'app';
 
@@ -20,8 +21,8 @@ interface Card {
   emoji: string;
   category: string;
   description: string;
-  /** Short list of what's inside, e.g. "Ask a question ×3" */
-  parts: string[];
+  /** Block names inside, in English; translated and counted when shown ("Ask a question ×3") */
+  labels: string[];
 }
 
 const summarize = (labels: string[]) => {
@@ -32,16 +33,17 @@ const summarize = (labels: string[]) => {
 
 const BOT_CARDS: Card[] = FLOW_TEMPLATES.map((t) => ({
   ...t,
-  parts: summarize(t.nodes.filter((n) => n.type !== 'start').map((n) => BLOCKS[n.type].label)),
+  labels: t.nodes.filter((n) => n.type !== 'start').map((n) => BLOCKS[n.type].label),
 }));
 const APP_CARDS: Card[] = APP_TEMPLATES.map((t) => ({
   ...t,
-  parts: summarize(t.app.blocks.map((b) => APP_BLOCKS[b.type].label)),
+  labels: t.app.blocks.map((b) => APP_BLOCKS[b.type].label),
 }));
 
 export default function TemplatesPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t } = useT();
   const [kind, setKind] = useState<Kind>('bot');
   const [category, setCategory] = useState<string | null>(null);
   const [botId, setBotId] = useState<string>('');
@@ -68,9 +70,9 @@ export default function TemplatesPage() {
       <Navbar />
       <main className="max-w-6xl mx-auto px-6 py-12">
         <div className="mb-8">
-          <h1 className="font-serif text-4xl font-bold text-hob-indigo mb-3">Templates</h1>
+          <h1 className="font-serif text-4xl font-bold text-hob-indigo mb-3">{t('Templates')}</h1>
           <p className="text-gray-500 text-lg">
-            Start from a ready-made bot or Mini App, then change the texts, buttons and pictures to fit your business.
+            {t('Start from a ready-made bot or Mini App, then change the texts, buttons and pictures to fit your business.')}
           </p>
         </div>
 
@@ -89,14 +91,14 @@ export default function TemplatesPage() {
                 )}
               >
                 {k === 'bot' ? <MessageSquare className="w-4 h-4" /> : <Smartphone className="w-4 h-4" />}
-                {k === 'bot' ? `Chat bots (${BOT_CARDS.length})` : `Mini Apps (${APP_CARDS.length})`}
+                {k === 'bot' ? t('Chat bots ({count})', { count: BOT_CARDS.length }) : t('Mini Apps ({count})', { count: APP_CARDS.length })}
               </button>
             ))}
           </div>
 
           {user && bots && bots.length > 1 && (
             <label className="ml-auto flex items-center gap-2 text-sm text-gray-600">
-              Use in
+              {t('Use in')}
               <select
                 value={targetBot?.id ?? ''}
                 onChange={(e) => setBotId(e.target.value)}
@@ -111,41 +113,41 @@ export default function TemplatesPage() {
         </div>
 
         <div className="flex flex-wrap gap-1.5 mb-8">
-          <Chip active={!category} onClick={() => setCategory(null)}>All</Chip>
+          <Chip active={!category} onClick={() => setCategory(null)}>{t('All')}</Chip>
           {categories.map((c) => (
-            <Chip key={c} active={category === c} onClick={() => setCategory(c)}>{c}</Chip>
+            <Chip key={c} active={category === c} onClick={() => setCategory(c)}>{t(c)}</Chip>
           ))}
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {shown.map((t) => (
-            <div key={t.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 flex flex-col gap-3 hover:shadow-md transition-shadow">
+          {shown.map((card) => (
+            <div key={card.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 flex flex-col gap-3 hover:shadow-md transition-shadow">
               <div className="flex items-start justify-between gap-2">
-                <span className="text-3xl">{t.emoji}</span>
+                <span className="text-3xl">{card.emoji}</span>
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-hob-indigo/70 bg-hob-indigo/5 rounded-full px-2.5 py-1">
-                  {t.category}
+                  {t(card.category)}
                 </span>
               </div>
               <div>
-                <h3 className="font-serif text-xl font-bold text-hob-indigo mb-1">{t.name}</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">{t.description}</p>
+                <h3 className="font-serif text-xl font-bold text-hob-indigo mb-1">{t(card.name)}</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">{t(card.description)}</p>
               </div>
               <div className="flex flex-wrap gap-1 mt-auto">
-                {t.parts.slice(0, 6).map((p) => (
+                {summarize(card.labels.map((l) => t(l))).slice(0, 6).map((p) => (
                   <span key={p} className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">{p}</span>
                 ))}
               </div>
               {!user ? (
                 <Link to="/register" className="mt-2">
-                  <Button size="sm" className="w-full">Sign up to use this</Button>
+                  <Button size="sm" className="w-full">{t('Sign up to use this')}</Button>
                 </Link>
               ) : targetBot ? (
-                <Button size="sm" className="w-full mt-2" onClick={() => use(t.id)}>
-                  Use in {targetBot.name}
+                <Button size="sm" className="w-full mt-2" onClick={() => use(card.id)}>
+                  {t('Use in {bot}', { bot: targetBot.name })}
                 </Button>
               ) : (
                 <Link to="/bots/new" className="mt-2">
-                  <Button size="sm" variant="ghost" className="w-full">Add a bot first</Button>
+                  <Button size="sm" variant="ghost" className="w-full">{t('Add a bot first')}</Button>
                 </Link>
               )}
             </div>

@@ -19,6 +19,8 @@ import Spinner from '../components/ui/Spinner';
 import AppRenderer from '../components/miniapp/AppRenderer';
 import AppBlockInspector from '../components/miniapp/AppBlockInspector';
 import { APP_BLOCKS, APP_CATEGORIES, APP_PALETTE_GROUPS, APP_TEMPLATES, createAppBlock, type AppTemplate } from '../components/miniapp/appBlocks';
+import { useT } from '../i18n';
+import { localizeApp } from '../components/miniapp/localize';
 
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
@@ -41,6 +43,7 @@ const noop = async () => {};
 export default function AppBuilderPage() {
   const { id: botId } = useParams<{ id: string }>();
   const { toast } = useToast();
+  const { t, tMessage } = useT();
   const qc = useQueryClient();
 
   const { data: bot } = useQuery({
@@ -70,16 +73,16 @@ export default function AppBuilderPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
     if (!remote || app !== null) return;
-    const template = APP_TEMPLATES.find((t) => t.id === searchParams.get('template'));
+    const template = APP_TEMPLATES.find((tpl) => tpl.id === searchParams.get('template'));
     if (template) {
-      history.reset(structuredClone(template.app));
+      history.reset(localizeApp(template.app, t));
       setDirty(true);
       setSearchParams({}, { replace: true });
-      toast(`"${template.name}" loaded. Edit it, then Publish.`, 'info');
+      toast(t('"{name}" loaded. Edit it, then Publish.', { name: t(template.name) }), 'info');
     } else {
       history.reset(remote.draft);
     }
-  }, [remote, app, searchParams, setSearchParams, toast, history]);
+  }, [remote, app, searchParams, setSearchParams, toast, history, t]);
 
   const update = (fn: (prev: MiniApp) => MiniApp, options?: UpdateOptions) => {
     history.update(fn, options);
@@ -112,7 +115,7 @@ export default function AppBuilderPage() {
   const selected = app?.blocks.find((b) => b.id === selectedId) ?? null;
 
   const addBlock = (type: AppBlock['type']) => {
-    const block = createAppBlock(type);
+    const block = createAppBlock(type, t);
     // Insert after the selected block, or at the end
     setBlocks((blocks) => {
       const at = selectedId ? blocks.findIndex((b) => b.id === selectedId) + 1 : blocks.length;
@@ -132,8 +135,8 @@ export default function AppBuilderPage() {
       return next;
     });
 
-  const applyTemplate = (t: AppTemplate) => {
-    update(() => structuredClone(t.app));
+  const applyTemplate = (template: AppTemplate) => {
+    update(() => localizeApp(template.app, t));
     setSelectedId(null);
     setShowTemplates(false);
   };
@@ -147,7 +150,7 @@ export default function AppBuilderPage() {
       qc.invalidateQueries({ queryKey: ['app', botId] });
       return true;
     } catch (err) {
-      toast(errorMessage(err, 'Failed to save the app'), 'error');
+      toast(errorMessage(err, t('Failed to save the app')), 'error');
       return false;
     } finally {
       setSaving(false);
@@ -160,9 +163,12 @@ export default function AppBuilderPage() {
       if (dirty && !(await save())) return;
       const { data } = await appsApi.publish(botId!);
       qc.invalidateQueries({ queryKey: ['app', botId] });
-      toast(data.warning ?? 'Published! Open your bot in Telegram and tap the button next to the message box.', data.warning ? 'info' : 'success');
+      toast(
+        data.warning ? tMessage(data.warning) : t('Published! Open your bot in Telegram and tap the button next to the message box.'),
+        data.warning ? 'info' : 'success',
+      );
     } catch (err) {
-      toast(errorMessage(err, 'Failed to publish'), 'error');
+      toast(errorMessage(err, t('Failed to publish')), 'error');
     } finally {
       setPublishing(false);
     }
@@ -218,7 +224,7 @@ export default function AppBuilderPage() {
     <>
           {APP_PALETTE_GROUPS.map((group) => (
             <div key={group.title} className="space-y-1 pb-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 px-1 pt-1">{group.title}</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 px-1 pt-1">{t(group.title)}</p>
               {group.types.map((type) => {
                 const meta = APP_BLOCKS[type];
                 const Icon = meta.icon;
@@ -232,8 +238,8 @@ export default function AppBuilderPage() {
                       <Icon className="w-3.5 h-3.5" />
                     </span>
                     <span>
-                      <span className="block text-sm font-medium text-hob-charcoal">{meta.label}</span>
-                      <span className="block text-[11px] text-gray-500 leading-tight">{meta.hint}</span>
+                      <span className="block text-sm font-medium text-hob-charcoal">{t(meta.label)}</span>
+                      <span className="block text-[11px] text-gray-500 leading-tight">{t(meta.hint)}</span>
                     </span>
                   </button>
                 );
@@ -267,29 +273,29 @@ export default function AppBuilderPage() {
         <Link
           to={`/bots/${botId}`}
           className="inline-flex items-center gap-1 min-w-0 text-sm text-gray-500 hover:text-hob-indigo"
-          title="Back to the bot"
+          title={t('Back to the bot')}
         >
           <ChevronLeft className="w-5 h-5 sm:w-4 sm:h-4 shrink-0" />
-          <span className="truncate max-w-[30vw] sm:max-w-none">{bot?.name ?? 'Bot'}</span>
+          <span className="truncate max-w-[30vw] sm:max-w-none">{bot?.name ?? t('Bot')}</span>
         </Link>
         <span className="hidden sm:inline text-gray-300">/</span>
-        <h1 className="hidden sm:block font-serif font-bold text-hob-indigo">App builder</h1>
+        <h1 className="hidden sm:block font-serif font-bold text-hob-indigo">{t('App builder')}</h1>
         <DraftStatus className="hidden md:inline-flex ml-2" dirty={dirty} unpublished={!!remote?.hasUnpublishedChanges} publishedAt={remote?.publishedAt} />
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           {problem && (
-            <button className="md:hidden p-2 text-red-600" aria-label="Show the problem" onClick={() => toast(problem.message, 'error')}>
+            <button className="md:hidden p-2 text-red-600" aria-label={t('Show the problem')} onClick={() => toast(tMessage(problem.message), 'error')}>
               <AlertTriangle className="w-5 h-5" />
             </button>
           )}
           {problem && (
-            <span className="hidden md:inline-flex items-center gap-1 text-xs text-red-600 max-w-xs truncate" title={problem.message}>
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {problem.message}
+            <span className="hidden md:inline-flex items-center gap-1 text-xs text-red-600 max-w-xs truncate" title={tMessage(problem.message)}>
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {tMessage(problem.message)}
             </span>
           )}
           <button
             className="p-2.5 lg:p-1.5 rounded-lg text-gray-600 hover:bg-gray-100 disabled:opacity-30"
-            title={`Undo (${MOD}+Z)`}
-            aria-label="Undo"
+            title={`${t('Undo')} (${MOD}+Z)`}
+            aria-label={t('Undo')}
             disabled={!history.canUndo}
             onClick={() => {
               history.undo();
@@ -300,8 +306,8 @@ export default function AppBuilderPage() {
           </button>
           <button
             className="p-2.5 lg:p-1.5 rounded-lg text-gray-600 hover:bg-gray-100 disabled:opacity-30"
-            title={`Redo (${MOD}+Shift+Z)`}
-            aria-label="Redo"
+            title={`${t('Redo')} (${MOD}+Shift+Z)`}
+            aria-label={t('Redo')}
             disabled={!history.canRedo}
             onClick={() => {
               history.redo();
@@ -313,13 +319,13 @@ export default function AppBuilderPage() {
           <MoreMenu
             className="lg:hidden"
             items={[
-              { label: dirty ? 'Save draft (not live yet)' : 'Draft saved', icon: <Save className="w-4 h-4" />, onClick: () => void save(), disabled: !dirty || !!problem || saving },
-              { label: 'App settings', icon: <Settings className="w-4 h-4" />, onClick: () => { setSelectedId(null); setMobileSheet('edit'); } },
-              { label: 'Templates', icon: <LayoutTemplate className="w-4 h-4" />, onClick: () => setShowTemplates(true) },
+              { label: dirty ? t('Save draft (not live yet)') : t('Draft saved'), icon: <Save className="w-4 h-4" />, onClick: () => void save(), disabled: !dirty || !!problem || saving },
+              { label: t('App settings'), icon: <Settings className="w-4 h-4" />, onClick: () => { setSelectedId(null); setMobileSheet('edit'); } },
+              { label: t('Templates'), icon: <LayoutTemplate className="w-4 h-4" />, onClick: () => setShowTemplates(true) },
             ]}
           />
           <Button variant="ghost" size="sm" className="hidden lg:inline-flex" onClick={() => setShowTemplates(true)}>
-            <LayoutTemplate className="w-4 h-4" /> <span className="hidden xl:inline">Templates</span>
+            <LayoutTemplate className="w-4 h-4" /> <span className="hidden xl:inline">{t('Templates')}</span>
           </Button>
           <Button
             variant="ghost"
@@ -328,18 +334,18 @@ export default function AppBuilderPage() {
             onClick={() => void save()}
             loading={saving}
             disabled={!dirty || !!problem}
-            title="Keeps your changes as a draft. People in Telegram still see the published version until you Publish."
+            title={t('Keeps your changes as a draft. People in Telegram still see the published version until you Publish.')}
           >
-            <Save className="w-4 h-4" /> Save draft
+            <Save className="w-4 h-4" /> {t('Save draft')}
           </Button>
           <Button
             size="sm"
             onClick={publish}
             loading={publishing}
             disabled={!!problem}
-            title="Saves your changes and makes them live in Telegram"
+            title={t('Saves your changes and makes them live in Telegram')}
           >
-            <Rocket className="w-4 h-4" /> Publish
+            <Rocket className="w-4 h-4" /> {t('Publish')}
           </Button>
         </div>
       </header>
@@ -355,7 +361,7 @@ export default function AppBuilderPage() {
             <div className="rounded-[2rem] sm:rounded-[2.5rem] border-[6px] sm:border-[10px] border-hob-charcoal bg-white shadow-2xl overflow-hidden">
               <div className="flex items-center gap-2 px-4 py-2.5 border-b border-gray-100 text-sm" style={{ background: app.accent, color: 'white' }}>
                 <Smartphone className="w-4 h-4" />
-                <span className="font-semibold truncate">{bot?.name ?? 'Your bot'}</span>
+                <span className="font-semibold truncate">{bot?.name ?? t('Your bot')}</span>
               </div>
               <div className="h-[60vh] sm:h-[640px] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                 <AppRenderer
@@ -369,8 +375,10 @@ export default function AppBuilderPage() {
               </div>
             </div>
             <p className="text-center text-xs text-gray-400 mt-3">
-              <span className="lg:hidden">Preview with sample numbers. Tap a block to edit it.</span>
-              <span className="hidden lg:inline">Preview with sample numbers. Click a block to edit it, drag its grip to move it, press Delete to remove it.</span>
+              <span className="lg:hidden">{t('Preview with sample numbers. Tap a block to edit it.')}</span>
+              <span className="hidden lg:inline">
+                {t('Preview with sample numbers. Click a block to edit it, drag its grip to move it, press Delete to remove it.')}
+              </span>
             </p>
           </div>
         </div>
@@ -387,48 +395,48 @@ export default function AppBuilderPage() {
       >
         {selected ? (
           <div className="pointer-events-auto flex-1 flex items-center gap-1 rounded-2xl bg-white shadow-lg border border-gray-200 p-1.5">
-            <span className="flex-1 min-w-0 px-2 text-sm font-medium text-hob-charcoal truncate">{APP_BLOCKS[selected.type].label}</span>
+            <span className="flex-1 min-w-0 px-2 text-sm font-medium text-hob-charcoal truncate">{t(APP_BLOCKS[selected.type].label)}</span>
             <Button size="sm" onClick={() => setMobileSheet('edit')}>
-              <Pencil className="w-4 h-4" /> Edit
+              <Pencil className="w-4 h-4" /> {t('Edit')}
             </Button>
-            <MobileIcon label="Move up" onClick={() => move(selected.id, -1)}>
+            <MobileIcon label={t('Move up')} onClick={() => move(selected.id, -1)}>
               <ChevronUp className="w-5 h-5" />
             </MobileIcon>
-            <MobileIcon label="Move down" onClick={() => move(selected.id, 1)}>
+            <MobileIcon label={t('Move down')} onClick={() => move(selected.id, 1)}>
               <ChevronDown className="w-5 h-5" />
             </MobileIcon>
-            <MobileIcon label="Delete" danger onClick={removeSelected}>
+            <MobileIcon label={t('Delete')} danger onClick={removeSelected}>
               <Trash2 className="w-5 h-5" />
             </MobileIcon>
           </div>
         ) : (
           <button
             onClick={() => setMobileSheet('add')}
-            aria-label="Add a block"
+            aria-label={t('Add a block')}
             className="pointer-events-auto ml-auto inline-flex items-center gap-2 rounded-full bg-hob-indigo text-white shadow-lg px-5 py-3 text-sm font-semibold"
           >
-            <Plus className="w-5 h-5" /> Add
+            <Plus className="w-5 h-5" /> {t('Add')}
           </button>
         )}
       </div>
 
-      <Sheet open={mobileSheet === 'add'} title="Add a block" onClose={() => setMobileSheet(null)}>
+      <Sheet open={mobileSheet === 'add'} title={t('Add a block')} onClose={() => setMobileSheet(null)}>
         <PickerGrid
           groups={APP_PALETTE_GROUPS.map((g) => ({
-            title: g.title,
-            items: g.types.map((type) => ({ key: type, label: APP_BLOCKS[type].label, icon: APP_BLOCKS[type].icon })),
+            title: t(g.title),
+            items: g.types.map((type) => ({ key: type, label: t(APP_BLOCKS[type].label), icon: APP_BLOCKS[type].icon })),
           }))}
           onPick={(type) => addBlock(type as AppBlock['type'])}
         />
       </Sheet>
       <Sheet
         open={mobileSheet === 'edit'}
-        title={selected ? 'Edit block' : 'App settings'}
+        title={selected ? t('Edit block') : t('App settings')}
         tall
         onClose={() => setMobileSheet(null)}
         footer={
           <Button className="w-full" onClick={() => setMobileSheet(null)}>
-            Done
+            {t('Done')}
           </Button>
         }
       >
@@ -438,9 +446,9 @@ export default function AppBuilderPage() {
       {showTemplates && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setShowTemplates(false)}>
           <div className="bg-white rounded-2xl shadow-xl max-w-3xl w-full p-6 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <h2 className="font-serif text-2xl font-bold text-hob-indigo">Start from a template</h2>
+            <h2 className="font-serif text-2xl font-bold text-hob-indigo">{t('Start from a template')}</h2>
             <p className="text-sm text-gray-500 mb-5">
-              This replaces the blocks in the builder. Your live app doesn't change until you publish.
+              {t("This replaces the blocks in the builder. Your live app doesn't change until you publish.")}
             </p>
             <div className="flex flex-wrap gap-1.5 mb-4">
               {['All', ...APP_CATEGORIES].map((c) => (
@@ -449,26 +457,26 @@ export default function AppBuilderPage() {
                   onClick={() => setTemplateCategory(c)}
                   className={`px-3 py-1 rounded-full text-sm border ${templateCategory === c ? 'bg-hob-indigo text-white border-hob-indigo' : 'border-gray-200 text-gray-600 hover:border-hob-indigo'}`}
                 >
-                  {c}
+                  {c === 'All' ? t('All') : t(c)}
                 </button>
               ))}
             </div>
             <div className="grid sm:grid-cols-3 gap-3">
-              {APP_TEMPLATES.filter((t) => templateCategory === 'All' || t.category === templateCategory).map((t) => (
+              {APP_TEMPLATES.filter((tpl) => templateCategory === 'All' || tpl.category === templateCategory).map((tpl) => (
                 <button
-                  key={t.id}
-                  onClick={() => applyTemplate(t)}
+                  key={tpl.id}
+                  onClick={() => applyTemplate(tpl)}
                   className="text-left p-4 rounded-xl border border-gray-200 hover:border-hob-indigo hover:bg-hob-cream transition-colors"
                 >
-                  <span className="text-2xl">{t.emoji}</span>
-                  <span className="block font-semibold text-hob-charcoal mt-1">{t.name}</span>
-                  <span className="block text-[11px] font-semibold uppercase tracking-wide text-hob-indigo/60">{t.category}</span>
-                  <span className="block text-xs text-gray-500 mt-0.5">{t.description}</span>
+                  <span className="text-2xl">{tpl.emoji}</span>
+                  <span className="block font-semibold text-hob-charcoal mt-1">{t(tpl.name)}</span>
+                  <span className="block text-[11px] font-semibold uppercase tracking-wide text-hob-indigo/60">{t(tpl.category)}</span>
+                  <span className="block text-xs text-gray-500 mt-0.5">{t(tpl.description)}</span>
                 </button>
               ))}
             </div>
             <div className="mt-5 text-right">
-              <Button variant="ghost" size="sm" onClick={() => setShowTemplates(false)}>Cancel</Button>
+              <Button variant="ghost" size="sm" onClick={() => setShowTemplates(false)}>{t('Cancel')}</Button>
             </div>
           </div>
         </div>
@@ -489,52 +497,53 @@ function AppSettings({
   onTemplates: () => void;
 }) {
   const { toast } = useToast();
+  const { t } = useT();
   return (
     <div className="space-y-4 text-sm">
       <div>
-        <h2 className="font-serif text-lg font-bold text-hob-indigo">Your Mini App</h2>
+        <h2 className="font-serif text-lg font-bold text-hob-indigo">{t('Your Mini App')}</h2>
         <p className="text-xs text-gray-500">
-          A page that opens inside Telegram, like an app. After you publish, a button next to your bot's message box opens it.
+          {t("A page that opens inside Telegram, like an app. After you publish, a button next to your bot's message box opens it.")}
         </p>
       </div>
       <Input
-        label="Button text"
+        label={t('Button text')}
         value={app.buttonText}
-        hint="The label of the button that opens the app"
+        hint={t('The label of the button that opens the app')}
         onChange={(e) => onChange({ buttonText: e.target.value })}
       />
       <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
-        Main colour
+        {t('Main colour')}
         <span className="flex items-center gap-2">
           <input type="color" value={app.accent} onChange={(e) => onChange({ accent: e.target.value })} className="w-10 h-10 rounded-lg border border-gray-200" />
-          <span className="text-xs text-gray-500">Used for buttons and goal bars</span>
+          <span className="text-xs text-gray-500">{t('Used for buttons and goal bars')}</span>
         </span>
       </label>
       {url && (
         <div className="space-y-1">
-          <p className="font-medium text-hob-charcoal">App link</p>
+          <p className="font-medium text-hob-charcoal">{t('App link')}</p>
           <div className="flex gap-2">
             <code className="flex-1 truncate text-xs bg-gray-100 rounded-lg px-2 py-2">{url}</code>
             <button
               className="p-2 text-gray-500 hover:text-hob-indigo"
-              title="Copy link"
+              title={t('Copy link')}
               onClick={() => {
                 void navigator.clipboard.writeText(url);
-                toast('Link copied', 'info');
+                toast(t('Link copied'), 'info');
               }}
             >
               <Copy className="w-4 h-4" />
             </button>
           </div>
           <p className="text-xs text-gray-500">
-            To open the app from a message too, add a Link button in the flow builder with this link and tick "Open inside Telegram".
+            {t('To open the app from a message too, add a Link button in the flow builder with this link and tick "Open inside Telegram".')}
           </p>
         </div>
       )}
       <Button size="sm" variant="secondary" onClick={onTemplates}>
-        <LayoutTemplate className="w-4 h-4" /> Start from a template
+        <LayoutTemplate className="w-4 h-4" /> {t('Start from a template')}
       </Button>
-      <p className="text-xs text-gray-400">Click or tap a block in the preview to edit it. Add new ones with the Add button.</p>
+      <p className="text-xs text-gray-400">{t('Click or tap a block in the preview to edit it. Add new ones with the Add button.')}</p>
     </div>
   );
 }

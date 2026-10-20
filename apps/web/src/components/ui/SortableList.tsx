@@ -18,6 +18,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { useT } from '../../i18n';
 
 interface Props<T> {
   items: T[];
@@ -62,14 +63,15 @@ export default function SortableList<T>({ items, getId, onReorder, renderItem, c
 
 function SortableRow({ id, children }: { id: string; children: (handle: React.ReactNode) => React.ReactNode }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const { t } = useT();
   const handle = (
     <button
       type="button"
       ref={setActivatorNodeRef}
       {...attributes}
       {...listeners}
-      title="Drag to move"
-      aria-label="Drag to move"
+      title={t('Drag to move')}
+      aria-label={t('Drag to move')}
       className="p-1 text-gray-300 hover:text-gray-500 cursor-grab active:cursor-grabbing touch-none"
     >
       <GripVertical className="w-4 h-4" />

@@ -7,10 +7,12 @@ import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
 import Button from '../components/ui/Button';
 import Spinner from '../components/ui/Spinner';
+import { useT, withNodes } from '../i18n';
 
 export default function SubmissionsPage() {
   const { id: botId } = useParams<{ id: string }>();
   const { toast } = useToast();
+  const { t, locale } = useT();
   const [form, setForm] = useState<string | undefined>();
   const [downloading, setDownloading] = useState(false);
 
@@ -44,7 +46,7 @@ export default function SubmissionsPage() {
       a.click();
       URL.revokeObjectURL(url);
     } catch {
-      toast('Failed to export CSV', 'error');
+      toast(t('Failed to export CSV'), 'error');
     } finally {
       setDownloading(false);
     }
@@ -55,14 +57,14 @@ export default function SubmissionsPage() {
       <Navbar />
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
         <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo">
-          <ChevronLeft className="w-4 h-4" /> {bot?.name ?? 'Bot'}
+          <ChevronLeft className="w-4 h-4" /> {bot?.name ?? t('Bot')}
         </Link>
 
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm">
           <div className="flex flex-wrap items-center gap-3 px-4 sm:px-6 py-4 border-b border-gray-100">
-            <h1 className="font-serif text-xl font-bold text-hob-indigo mr-auto">Form submissions</h1>
+            <h1 className="font-serif text-xl font-bold text-hob-indigo mr-auto">{t('Form submissions')}</h1>
             <div className="flex flex-wrap gap-1.5">
-              <FilterChip active={!form} onClick={() => setForm(undefined)}>All</FilterChip>
+              <FilterChip active={!form} onClick={() => setForm(undefined)}>{t('All')}</FilterChip>
               {data?.forms.map((f) => (
                 <FilterChip key={f.name} active={form === f.name} onClick={() => setForm(f.name)}>
                   {f.name} ({f.count})
@@ -78,16 +80,16 @@ export default function SubmissionsPage() {
             <div className="flex justify-center py-12"><Spinner /></div>
           ) : !submissions.length ? (
             <p className="text-center py-16 text-gray-400">
-              No submissions yet. Add a <strong>Save form</strong> block to your flow to collect answers.
+              {withNodes(t('No submissions yet. Add a {block} block to your flow to collect answers.'), { block: <strong>{t('Save form')}</strong> })}
             </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="text-left text-xs uppercase tracking-wide text-gray-400">
                   <tr>
-                    <th className="px-4 sm:px-6 py-3 font-medium">When</th>
-                    <th className="px-3 py-3 font-medium">Form</th>
-                    <th className="px-3 py-3 font-medium">User</th>
+                    <th className="px-4 sm:px-6 py-3 font-medium">{t('When')}</th>
+                    <th className="px-3 py-3 font-medium">{t('Form')}</th>
+                    <th className="px-3 py-3 font-medium">{t('User')}</th>
                     {columns.map((c) => (
                       <th key={c} className="px-3 py-3 font-medium">{c}</th>
                     ))}
@@ -96,7 +98,7 @@ export default function SubmissionsPage() {
                 <tbody className="divide-y divide-gray-50">
                   {submissions.map((s) => (
                     <tr key={s.id} className="hover:bg-gray-50">
-                      <td className="px-4 sm:px-6 py-3 whitespace-nowrap text-gray-500">{new Date(s.createdAt).toLocaleString()}</td>
+                      <td className="px-4 sm:px-6 py-3 whitespace-nowrap text-gray-500">{new Date(s.createdAt).toLocaleString(locale)}</td>
                       <td className="px-3 py-3">{s.formName}</td>
                       <td className="px-3 py-3 text-gray-600">
                         {s.botUser?.username ? `@${s.botUser.username}` : s.botUser?.firstName ?? '—'}
@@ -115,18 +117,18 @@ export default function SubmissionsPage() {
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm">
           <div className="flex items-center gap-2 px-4 sm:px-6 py-4 border-b border-gray-100">
             <Star className="w-5 h-5 text-hob-gold" />
-            <h2 className="font-serif text-xl font-bold text-hob-indigo">Payments</h2>
+            <h2 className="font-serif text-xl font-bold text-hob-indigo">{t('Payments')}</h2>
             <span className="ml-auto text-sm text-gray-500">
-              {payments?.reduce((sum, p) => sum + p.amount, 0) ?? 0} ⭐ total
+              {t('{stars} ⭐ total', { stars: payments?.reduce((sum, p) => sum + p.amount, 0) ?? 0 })}
             </span>
           </div>
           {!payments?.length ? (
-            <p className="text-center py-12 text-gray-400">No payments yet.</p>
+            <p className="text-center py-12 text-gray-400">{t('No payments yet.')}</p>
           ) : (
             <div className="divide-y divide-gray-50">
               {payments.map((p) => (
                 <div key={p.id} className="flex items-center gap-4 px-4 sm:px-6 py-3 text-sm">
-                  <span className="text-gray-500 w-44">{new Date(p.createdAt).toLocaleString()}</span>
+                  <span className="text-gray-500 w-44">{new Date(p.createdAt).toLocaleString(locale)}</span>
                   <span className="flex-1">{p.botUser?.username ? `@${p.botUser.username}` : p.botUser?.firstName ?? '—'}</span>
                   <span className="font-semibold">{p.amount} ⭐</span>
                 </div>

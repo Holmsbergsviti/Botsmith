@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { AppBlock, AppBlockType, MiniApp } from '@hob/flow';
+import { english, type TFn } from '../../i18n';
 
 export const APP_BLOCKS: Record<AppBlockType, { label: string; hint: string; icon: LucideIcon }> = {
   header: { label: 'Header', hint: 'Title, subtitle and round picture', icon: Heading },
@@ -51,45 +52,46 @@ export const APP_PALETTE: AppBlockType[] = APP_PALETTE_GROUPS.flatMap((g) => g.t
 
 const newId = () => Math.random().toString(36).slice(2, 8);
 
-export function createAppBlock(type: AppBlockType): AppBlock {
+/** A new block with starter texts in the editor's language (`t`), since they become the owner's app */
+export function createAppBlock(type: AppBlockType, t: TFn = english): AppBlock {
   const id = newId();
   switch (type) {
     case 'header':
-      return { id, type, title: 'My app', subtitle: 'A short tagline' };
+      return { id, type, title: t('My app'), subtitle: t('A short tagline') };
     case 'text':
-      return { id, type, text: 'Tell people what this is about.' };
+      return { id, type, text: t('Tell people what this is about.') };
     case 'image':
       return { id, type, url: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800' };
     case 'button':
-      return { id, type, label: 'Visit website', action: 'link', url: 'https://example.com' };
+      return { id, type, label: t('Visit website'), action: 'link', url: 'https://example.com' };
     case 'product':
-      return { id, type, title: 'Product name', description: 'What the customer gets', price: 50 };
+      return { id, type, title: t('Product name'), description: t('What the customer gets'), price: 50 };
     case 'form':
       return {
         id,
         type,
-        formName: 'Signups',
-        submitLabel: 'Send',
-        successText: 'Thanks! We will be in touch.',
+        formName: t('Signups'),
+        submitLabel: t('Send'),
+        successText: t('Thanks! We will be in touch.'),
         fields: [
-          { name: 'name', label: 'Your name', type: 'text', required: true },
-          { name: 'phone', label: 'Phone', type: 'phone' },
+          { name: 'name', label: t('Your name'), type: 'text', required: true },
+          { name: 'phone', label: t('Phone'), type: 'phone' },
         ],
       };
     case 'progress':
-      return { id, type, label: 'Raised so far', goal: 1000, source: 'stars' };
+      return { id, type, label: t('Raised so far'), goal: 1000, source: 'stars' };
     case 'leaderboard':
-      return { id, type, title: 'Top supporters', limit: 10 };
+      return { id, type, title: t('Top supporters'), limit: 10 };
     case 'divider':
       return { id, type };
     case 'faq':
       return {
         id,
         type,
-        title: 'Questions',
+        title: t('Questions'),
         items: [
-          { q: 'How do I order?', a: 'Pick what you like and pay in Telegram Stars.' },
-          { q: 'When do I get it?', a: 'Right away, in this chat.' },
+          { q: t('How do I order?'), a: t('Pick what you like and pay in Telegram Stars.') },
+          { q: t('When do I get it?'), a: t('Right away, in this chat.') },
         ],
       };
     case 'gallery':
@@ -102,31 +104,31 @@ export function createAppBlock(type: AppBlockType): AppBlock {
         ],
       };
     case 'countdown':
-      return { id, type, label: 'Starts in', until: new Date(Date.now() + 7 * 86_400_000).toISOString(), doneText: "We're live! 🎉" };
+      return { id, type, label: t('Starts in'), until: new Date(Date.now() + 7 * 86_400_000).toISOString(), doneText: t("We're live! 🎉") };
     case 'contact':
-      return { id, type, phone: '+381 11 123 4567', email: 'hello@example.com', address: 'Main Street 1, Belgrade', hours: 'Mon–Fri 9:00–18:00' };
+      return { id, type, phone: '+381 11 123 4567', email: 'hello@example.com', address: t('Main Street 1, Belgrade'), hours: t('Mon–Fri 9:00–18:00') };
     case 'video':
-      return { id, type, url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', caption: 'Watch our story' };
+      return { id, type, url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', caption: t('Watch our story') };
     case 'list':
       return {
         id,
         type,
-        title: 'Why us',
+        title: t('Why us'),
         items: [
-          { emoji: '⚡', title: 'Fast', text: 'Done in minutes' },
-          { emoji: '💛', title: 'Friendly', text: 'Real people answer' },
+          { emoji: '⚡', title: t('Fast'), text: t('Done in minutes') },
+          { emoji: '💛', title: t('Friendly'), text: t('Real people answer') },
         ],
       };
     case 'reviews':
-      return { id, type, title: 'What people say', items: [{ name: 'Ana', text: 'Loved it, would recommend!', rating: 5 }] };
+      return { id, type, title: t('What people say'), items: [{ name: t('Ana'), text: t('Loved it, would recommend!'), rating: 5 }] };
     case 'rows':
       return {
         id,
         type,
-        title: 'Prices',
+        title: t('Prices'),
         rows: [
-          { label: 'Espresso', value: '2 €' },
-          { label: 'Cappuccino', value: '3 €' },
+          { label: t('Espresso'), value: '2 €' },
+          { label: t('Cappuccino'), value: '3 €' },
         ],
       };
   }

@@ -9,6 +9,7 @@ import Button from '../ui/Button';
 import SortableList from '../ui/SortableList';
 import { BLOCKS, LANGUAGE_NAMES, OPERATOR_TEXT, newId, summary } from './blocks';
 import { channelsApi } from '../../lib/api';
+import { useT } from '../../i18n';
 
 interface Props {
   block: FlowNode;
@@ -21,9 +22,14 @@ interface Props {
 const selectClass =
   'w-full px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white text-hob-charcoal outline-none focus:border-hob-indigo focus:ring-2 focus:ring-hob-indigo/20';
 
-const VARS_HINT = 'Use {{first_name}}, any saved answer like {{name}}, or {{ref_link}} and {{referrals}} for invites';
-
 export default function Inspector({ block, blocks, onChange, onDelete }: Props) {
+  const { t } = useT();
+  const VARS_HINT = t('Use {first_name}, any saved answer like {name}, or {ref_link} and {referrals} for invites', {
+    first_name: '{{first_name}}',
+    name: '{{name}}',
+    ref_link: '{{ref_link}}',
+    referrals: '{{referrals}}',
+  });
   const meta = BLOCKS[block.type];
   const variables = [...new Set(blocks.flatMap((b) => (b.type === 'question' ? [b.variable] : [])))];
   // Languages after the first (main) one, from the flow's Choose-language blocks
@@ -33,10 +39,10 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="font-serif text-lg font-bold text-hob-indigo">{meta.label}</h2>
-          <p className="text-xs text-gray-500">{meta.hint}</p>
+          <h2 className="font-serif text-lg font-bold text-hob-indigo">{t(meta.label)}</h2>
+          <p className="text-xs text-gray-500">{t(meta.hint)}</p>
         </div>
-        <Button variant="ghost" size="sm" onClick={onDelete} title="Delete block">
+        <Button variant="ghost" size="sm" onClick={onDelete} title={t('Delete block')}>
           <Trash2 className="w-3.5 h-3.5" />
         </Button>
       </div>
@@ -44,43 +50,43 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
       {block.type === 'start' && (
         <>
           <Input
-            label="Command"
+            label={t('Command')}
             value={block.trigger}
-            hint="What people type (or pick from the / menu), e.g. /start, /menu, /prices"
+            hint={t('What people type (or pick from the / menu), e.g. /start, /menu, /prices')}
             onChange={(e) => onChange({ ...block, trigger: e.target.value })}
           />
           <Input
-            label="Description in the / menu"
+            label={t('Description in the / menu')}
             value={block.description ?? ''}
-            placeholder="e.g. Main menu"
-            hint="Telegram shows this next to the command when people tap /"
+            placeholder={t('e.g. Main menu')}
+            hint={t('Telegram shows this next to the command when people tap /')}
             onChange={(e) => onChange({ ...block, description: e.target.value })}
           />
           <ListInput
-            label="Also start on these words (optional)"
+            label={t('Also start on these words (optional)')}
             value={block.keywords}
-            placeholder="price, how much, menu"
-            hint="Comma-separated. When a message contains one of them, this starts too. Great for FAQs."
+            placeholder={t('price, how much, menu')}
+            hint={t('Comma-separated. When a message contains one of them, this starts too. Great for FAQs.')}
             onChange={(keywords) => onChange({ ...block, keywords })}
           />
-          <GoTo label="First step" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+          <GoTo label={t('First step')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
         </>
       )}
 
       {block.type === 'message' && (
         <>
-          <Textarea label="Text" rows={5} value={block.text} hint={VARS_HINT} onChange={(e) => onChange({ ...block, text: e.target.value })} />
+          <Textarea label={t('Text')} rows={5} value={block.text} hint={VARS_HINT} onChange={(e) => onChange({ ...block, text: e.target.value })} />
           <Input
-            label="Picture (optional)"
+            label={t('Picture (optional)')}
             type="url"
             placeholder="https://… .jpg or .png"
             value={block.imageUrl ?? ''}
-            hint="A public image link. It's sent with the text as the caption."
+            hint={t('A public image link. It\'s sent with the text as the caption.')}
             onChange={(e) => onChange({ ...block, imageUrl: e.target.value || undefined })}
           />
 
           <div className="space-y-2">
-            <p className="text-sm font-medium text-hob-charcoal">Buttons</p>
+            <p className="text-sm font-medium text-hob-charcoal">{t('Buttons')}</p>
             {!!block.buttons?.length && (
               <div className="grid grid-cols-2 gap-1 p-1 bg-gray-100 rounded-xl text-xs font-medium">
                 {(['inline', 'keyboard'] as const).map((style) => (
@@ -91,15 +97,16 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
                       (block.buttonStyle ?? 'inline') === style ? 'bg-white shadow-sm text-hob-indigo' : 'text-gray-500'
                     }`}
                   >
-                    {style === 'inline' ? 'Under the message' : 'As keyboard'}
+                    {style === 'inline' ? t('Under the message') : t('As keyboard')}
                   </button>
                 ))}
               </div>
             )}
             {block.buttonStyle === 'keyboard' && !!block.buttons?.length && (
               <p className="text-xs text-gray-500">
-                Keyboard buttons replace the phone keyboard and stay there, like an app menu. Plain links can't go on
-                the keyboard, so use "Open inside Telegram" for links.
+                {t(
+                  'Keyboard buttons replace the phone keyboard and stay there, like an app menu. Plain links can\'t go on the keyboard, so use "Open inside Telegram" for links.',
+                )}
               </p>
             )}
             <SortableList
@@ -114,10 +121,10 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
                   <div className="rounded-xl border border-gray-200 bg-white p-2 space-y-1.5">
                     <div className="flex gap-1 items-center">
                       {handle}
-                      <Input aria-label="Button label" value={button.label} onChange={(e) => set({ label: e.target.value })} />
+                      <Input aria-label={t('Button label')} value={button.label} onChange={(e) => set({ label: e.target.value })} />
                       <button
                         className="p-2 text-gray-400 hover:text-red-600"
-                        title="Remove button"
+                        title={t('Remove button')}
                         onClick={() => onChange({ ...block, buttons: block.buttons!.filter((_, j) => j !== i) })}
                       >
                         <Trash2 className="w-4 h-4" />
@@ -125,18 +132,18 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
                     </div>
                     {button.url !== undefined ? (
                       <>
-                        <Input aria-label="Button link" placeholder="https://" value={button.url} onChange={(e) => set({ url: e.target.value })} />
+                        <Input aria-label={t('Button link')} placeholder="https://" value={button.url} onChange={(e) => set({ url: e.target.value })} />
                         <label className="flex items-center gap-2 text-xs text-gray-600">
                           <input
                             type="checkbox"
                             checked={!!button.openAsApp}
                             onChange={(e) => set({ openAsApp: e.target.checked || undefined })}
                           />
-                          Open inside Telegram (Mini App)
+                          {t('Open inside Telegram (Mini App)')}
                         </label>
                       </>
                     ) : (
-                      <GoTo label="When pressed, go to" value={button.next} blocks={blocks} self={block.id} onChange={(next) => set({ next })} />
+                      <GoTo label={t('When pressed, go to')} value={button.next} blocks={blocks} self={block.id} onChange={(next) => set({ next })} />
                     )}
                   </div>
                 );
@@ -146,57 +153,57 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => onChange({ ...block, buttons: [...(block.buttons ?? []), { id: newId(), label: 'Option' }] })}
+                onClick={() => onChange({ ...block, buttons: [...(block.buttons ?? []), { id: newId(), label: t('Option') }] })}
               >
-                <Plus className="w-3.5 h-3.5" /> Button
+                <Plus className="w-3.5 h-3.5" /> {t('Button')}
               </Button>
               <Button
                 size="sm"
                 variant="ghost"
                 onClick={() =>
-                  onChange({ ...block, buttons: [...(block.buttons ?? []), { id: newId(), label: 'Website', url: 'https://' }] })
+                  onChange({ ...block, buttons: [...(block.buttons ?? []), { id: newId(), label: t('Website'), url: 'https://' }] })
                 }
               >
-                <Link2 className="w-3.5 h-3.5" /> Link
+                <Link2 className="w-3.5 h-3.5" /> {t('Link')}
               </Button>
             </div>
           </div>
           {!(block.buttons ?? []).some((b) => !b.url) && (
-            <GoTo label="Then go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+            <GoTo label={t('Then go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
           )}
         </>
       )}
 
       {block.type === 'question' && (
         <>
-          <Textarea label="Question" rows={3} value={block.text} hint={VARS_HINT} onChange={(e) => onChange({ ...block, text: e.target.value })} />
+          <Textarea label={t('Question')} rows={3} value={block.text} hint={VARS_HINT} onChange={(e) => onChange({ ...block, text: e.target.value })} />
           <Input
-            label="Save answer as"
+            label={t('Save answer as')}
             value={block.variable}
-            hint="Variable name, e.g. name, phone, guests"
+            hint={t('Variable name, e.g. name, phone, guests')}
             onChange={(e) => onChange({ ...block, variable: e.target.value })}
           />
           <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
-            Expected answer
+            {t('Expected answer')}
             <select className={selectClass} value={block.inputType} onChange={(e) => onChange({ ...block, inputType: e.target.value as typeof block.inputType })}>
-              {inputTypes.map((t) => (
-                <option key={t} value={t}>{t}</option>
+              {inputTypes.map((type) => (
+                <option key={type} value={type}>{t(type)}</option>
               ))}
             </select>
           </label>
           <Input
-            label="Error message (optional)"
+            label={t('Error message (optional)')}
             value={block.errorText ?? ''}
             onChange={(e) => onChange({ ...block, errorText: e.target.value || undefined })}
           />
-          <GoTo label="After the answer, go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+          <GoTo label={t('After the answer, go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
         </>
       )}
 
       {block.type === 'condition' && (
         <>
           <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
-            Check the answer to
+            {t('Check the answer to')}
             <select className={selectClass} value={block.variable} onChange={(e) => onChange({ ...block, variable: e.target.value })}>
               {withCurrent([...variables, "last_choice", "first_name", "username", "start_param", "referrals", "score"], block.variable).map((v) => (
                 <option key={v} value={v}>{v}</option>
@@ -204,26 +211,26 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
-            It
+            {t('It')}
             <select className={selectClass} value={block.operator} onChange={(e) => onChange({ ...block, operator: e.target.value as typeof block.operator })}>
               {conditionOperators.map((op) => (
-                <option key={op} value={op}>{OPERATOR_TEXT[op]}</option>
+                <option key={op} value={op}>{t(OPERATOR_TEXT[op]!)}</option>
               ))}
             </select>
           </label>
           {block.operator !== 'exists' && (
-            <Input label="Value" value={block.value ?? ''} onChange={(e) => onChange({ ...block, value: e.target.value })} />
+            <Input label={t('Value')} value={block.value ?? ''} onChange={(e) => onChange({ ...block, value: e.target.value })} />
           )}
-          <GoTo label="If yes, go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
-          <GoTo label="If no, go to" value={block.elseNext} blocks={blocks} self={block.id} onChange={(elseNext) => onChange({ ...block, elseNext })} />
+          <GoTo label={t('If yes, go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+          <GoTo label={t('If no, go to')} value={block.elseNext} blocks={blocks} self={block.id} onChange={(elseNext) => onChange({ ...block, elseNext })} />
         </>
       )}
 
       {block.type === 'form' && (
         <>
-          <Input label="Save into list" value={block.formName} hint="Submissions are grouped by this name, e.g. Orders, Bookings" onChange={(e) => onChange({ ...block, formName: e.target.value })} />
+          <Input label={t('Save into list')} value={block.formName} hint={t('Submissions are grouped by this name, e.g. Orders, Bookings')} onChange={(e) => onChange({ ...block, formName: e.target.value })} />
           <div className="space-y-1">
-            <p className="text-sm font-medium text-hob-charcoal">Answers to save</p>
+            <p className="text-sm font-medium text-hob-charcoal">{t('Answers to save')}</p>
             {withCurrent(variables, ...block.fields).map((v) => (
               <label key={v} className="flex items-center gap-2 text-sm text-gray-700">
                 <input
@@ -236,68 +243,67 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
                 {v}
               </label>
             ))}
-            {!variables.length && <p className="text-xs text-gray-500">Add an "Ask a question" block first; its answer shows up here.</p>}
+            {!variables.length && <p className="text-xs text-gray-500">{t('Add an "Ask a question" block first; its answer shows up here.')}</p>}
           </div>
           <Textarea
-            label="Confirmation message (optional)"
+            label={t('Confirmation message (optional)')}
             rows={3}
             value={block.successText ?? ''}
             onChange={(e) => onChange({ ...block, successText: e.target.value || undefined })}
           />
-          <GoTo label="Then go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+          <GoTo label={t('Then go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
         </>
       )}
 
       {block.type === 'tag' && (
         <>
           <ListInput
-            label="Add tags"
+            label={t('Add tags')}
             value={block.add}
-            placeholder="customer, vip"
-            hint="Comma-separated. Use them to send broadcasts to just these people."
-            normalize={(t) => t.replace(/\s+/g, '_')}
+            placeholder={t('customer, vip')}
+            hint={t('Comma-separated. Use them to send broadcasts to just these people.')}
+            normalize={(tag) => tag.replace(/\s+/g, '_')}
             onChange={(add) => onChange({ ...block, add })}
           />
           <ListInput
-            label="Remove tags"
+            label={t('Remove tags')}
             value={block.remove}
-            placeholder="lead"
-            normalize={(t) => t.replace(/\s+/g, '_')}
+            placeholder={t('lead')}
+            normalize={(tag) => tag.replace(/\s+/g, '_')}
             onChange={(remove) => onChange({ ...block, remove })}
           />
-          <GoTo label="Then go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+          <GoTo label={t('Then go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
         </>
       )}
 
       {block.type === 'notify' && (
         <>
           <Textarea
-            label="Alert text"
+            label={t('Alert text')}
             rows={3}
             value={block.text}
             hint={VARS_HINT}
             onChange={(e) => onChange({ ...block, text: e.target.value })}
           />
           <p className="text-xs text-gray-500">
-            Your bot sends this to your own Telegram, with the person's name. Connect your chat once under the bot's
-            Notifications settings.
+            {t("Your bot sends this to your own Telegram, with the person's name. Connect your chat once under the bot's Notifications settings.")}
           </p>
-          <GoTo label="Then go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+          <GoTo label={t('Then go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
         </>
       )}
 
       {block.type === 'webhook' && (
         <>
           <Input
-            label="Webhook address"
+            label={t('Webhook address')}
             type="url"
             value={block.url}
-            hint="An https:// address from Zapier, Make, n8n or your CRM. We send the answers as JSON."
+            hint={t('An https:// address from Zapier, Make, n8n or your CRM. We send the answers as JSON.')}
             onChange={(e) => onChange({ ...block, url: e.target.value })}
           />
           <div className="space-y-1">
-            <p className="text-sm font-medium text-hob-charcoal">Answers to send</p>
-            <p className="text-xs text-gray-500">None ticked sends everything.</p>
+            <p className="text-sm font-medium text-hob-charcoal">{t('Answers to send')}</p>
+            <p className="text-xs text-gray-500">{t('None ticked sends everything.')}</p>
             {variables.map((v) => (
               <label key={v} className="flex items-center gap-2 text-sm text-gray-700">
                 <input
@@ -312,29 +318,30 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
               </label>
             ))}
           </div>
-          <GoTo label="Then go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+          <GoTo label={t('Then go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
         </>
       )}
 
       {block.type === 'human' && (
         <>
           <Textarea
-            label="Message to the person (optional)"
+            label={t('Message to the person (optional)')}
             rows={3}
             value={block.text ?? ''}
             onChange={(e) => onChange({ ...block, text: e.target.value || undefined })}
           />
           <p className="text-xs text-gray-500">
-            The bot stops answering this person and you get an alert. Reply from the bot's Inbox; press "Resume bot" there
-            when you're done. If they send a command, the bot takes over again.
+            {t(
+              'The bot stops answering this person and you get an alert. Reply from the bot\'s Inbox; press "Resume bot" there when you\'re done. If they send a command, the bot takes over again.',
+            )}
           </p>
         </>
       )}
 
       {block.type === 'random' && (
         <div className="space-y-2">
-          <p className="text-sm font-medium text-hob-charcoal">Branches</p>
-          <p className="text-xs text-gray-500">Each person goes down one branch at random, weighted by the numbers.</p>
+          <p className="text-sm font-medium text-hob-charcoal">{t('Branches')}</p>
+          <p className="text-xs text-gray-500">{t('Each person goes down one branch at random, weighted by the numbers.')}</p>
           <SortableList
             className="space-y-2"
             items={block.branches}
@@ -347,9 +354,9 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
                 <div className="rounded-xl border border-gray-200 bg-white p-2 space-y-1.5">
                   <div className="flex gap-1 items-center">
                     {handle}
-                    <Input aria-label="Branch name" value={branch.label} onChange={(e) => set({ label: e.target.value })} />
+                    <Input aria-label={t('Branch name')} value={branch.label} onChange={(e) => set({ label: e.target.value })} />
                     <Input
-                      aria-label="Weight"
+                      aria-label={t('Weight')}
                       type="number"
                       min={1}
                       max={100}
@@ -359,14 +366,14 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
                     />
                     <button
                       className="p-2 text-gray-400 hover:text-red-600 disabled:opacity-30"
-                      title="Remove branch"
+                      title={t('Remove branch')}
                       disabled={block.branches.length <= 2}
                       onClick={() => onChange({ ...block, branches: block.branches.filter((_, j) => j !== i) })}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
-                  <GoTo label="Go to" value={branch.next} blocks={blocks} self={block.id} onChange={(next) => set({ next })} />
+                  <GoTo label={t('Go to')} value={branch.next} blocks={blocks} self={block.id} onChange={(next) => set({ next })} />
                 </div>
               );
             }}
@@ -382,7 +389,7 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
                 })
               }
             >
-              <Plus className="w-3.5 h-3.5" /> Branch
+              <Plus className="w-3.5 h-3.5" /> {t('Branch')}
             </Button>
           )}
         </div>
@@ -392,7 +399,7 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
         <>
           <div className="flex gap-2 items-end">
             <Input
-              label="Wait for"
+              label={t('Wait for')}
               type="number"
               min={1}
               max={365}
@@ -401,15 +408,16 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
             />
             <select className={selectClass} value={block.unit} onChange={(e) => onChange({ ...block, unit: e.target.value as typeof block.unit })}>
               {waitUnits.map((u) => (
-                <option key={u} value={u}>{u}</option>
+                <option key={u} value={u}>{t(u)}</option>
               ))}
             </select>
           </div>
           <p className="text-xs text-gray-500">
-            The bot goes quiet, then continues from here on its own, e.g. "Still interested?" a day later. If the person
-            sends a command before then, the follow-up is skipped.
+            {t(
+              'The bot goes quiet, then continues from here on its own, e.g. "Still interested?" a day later. If the person sends a command before then, the follow-up is skipped.',
+            )}
           </p>
-          <GoTo label="Then go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+          <GoTo label={t('Then go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
         </>
       )}
 
@@ -419,12 +427,13 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
 
       {block.type === 'language' && (
         <>
-          <Textarea label="Text" rows={2} value={block.text} onChange={(e) => onChange({ ...block, text: e.target.value })} />
+          <Textarea label={t('Text')} rows={2} value={block.text} onChange={(e) => onChange({ ...block, text: e.target.value })} />
           <div className="space-y-2">
-            <p className="text-sm font-medium text-hob-charcoal">Languages</p>
+            <p className="text-sm font-medium text-hob-charcoal">{t('Languages')}</p>
             <p className="text-xs text-gray-500">
-              The first is your main language, the one you write blocks in. Each message, question and quiz then gets boxes for the others.
-              People who haven't picked yet get their Telegram app's language when the bot speaks it.
+              {t(
+                "The first is your main language, the one you write blocks in. Each message, question and quiz then gets boxes for the others. People who haven't picked yet get their Telegram app's language when the bot speaks it.",
+              )}
             </p>
             <SortableList
               className="space-y-2"
@@ -435,7 +444,7 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
                 <div className="flex gap-1 items-center">
                   {handle}
                   <select
-                    aria-label="Language"
+                    aria-label={t('Language')}
                     className={`${selectClass} w-40`}
                     value={lang.code}
                     onChange={(e) =>
@@ -454,13 +463,13 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
                       ))}
                   </select>
                   <Input
-                    aria-label="Button label"
+                    aria-label={t('Button label')}
                     value={lang.label}
                     onChange={(e) => onChange({ ...block, languages: block.languages.map((l, j) => (j === i ? { ...l, label: e.target.value } : l)) })}
                   />
                   <button
                     className="p-2 text-gray-400 hover:text-red-600 disabled:opacity-30"
-                    title="Remove language"
+                    title={t('Remove language')}
                     disabled={block.languages.length <= 2}
                     onClick={() => onChange({ ...block, languages: block.languages.filter((_, j) => j !== i) })}
                   >
@@ -478,11 +487,11 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
                   onChange({ ...block, languages: [...block.languages, { code, label: LANGUAGE_NAMES[code]! }] });
                 }}
               >
-                <Plus className="w-3.5 h-3.5" /> Language
+                <Plus className="w-3.5 h-3.5" /> {t('Language')}
               </Button>
             )}
           </div>
-          <GoTo label="Then go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+          <GoTo label={t('Then go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
         </>
       )}
 
@@ -490,10 +499,10 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
 
       {block.type === 'quiz' && (
         <>
-          <Textarea label="Question" rows={3} value={block.text} hint={VARS_HINT} onChange={(e) => onChange({ ...block, text: e.target.value })} />
+          <Textarea label={t('Question')} rows={3} value={block.text} hint={VARS_HINT} onChange={(e) => onChange({ ...block, text: e.target.value })} />
           <div className="space-y-2">
-            <p className="text-sm font-medium text-hob-charcoal">Answers</p>
-            <p className="text-xs text-gray-500">Tick the right one.</p>
+            <p className="text-sm font-medium text-hob-charcoal">{t('Answers')}</p>
+            <p className="text-xs text-gray-500">{t('Tick the right one.')}</p>
             <SortableList
               className="space-y-2"
               items={block.options}
@@ -505,13 +514,13 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
                   <input
                     type="radio"
                     name={`correct-${block.id}`}
-                    aria-label="Right answer"
+                    aria-label={t('Right answer')}
                     checked={block.correct === option.id}
                     onChange={() => onChange({ ...block, correct: option.id })}
                     className="accent-hob-indigo w-4 h-4 shrink-0"
                   />
                   <Input
-                    aria-label="Answer"
+                    aria-label={t('Answer')}
                     value={option.label}
                     onChange={(e) =>
                       onChange({ ...block, options: block.options.map((o, j) => (j === i ? { ...o, label: e.target.value } : o)) })
@@ -519,7 +528,7 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
                   />
                   <button
                     className="p-2 text-gray-400 hover:text-red-600 disabled:opacity-30"
-                    title="Remove answer"
+                    title={t('Remove answer')}
                     disabled={block.options.length <= 2}
                     onClick={() => {
                       const options = block.options.filter((_, j) => j !== i);
@@ -532,13 +541,13 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
               )}
             />
             {block.options.length < 10 && (
-              <Button size="sm" variant="ghost" onClick={() => onChange({ ...block, options: [...block.options, { id: newId(), label: 'Another answer' }] })}>
-                <Plus className="w-3.5 h-3.5" /> Answer
+              <Button size="sm" variant="ghost" onClick={() => onChange({ ...block, options: [...block.options, { id: newId(), label: t('Another answer') }] })}>
+                <Plus className="w-3.5 h-3.5" /> {t('Answer')}
               </Button>
             )}
           </div>
           <Textarea
-            label="Explanation (optional)"
+            label={t('Explanation (optional)')}
             rows={2}
             value={block.explanation ?? ''}
             onChange={(e) => onChange({ ...block, explanation: e.target.value || undefined })}
@@ -550,40 +559,43 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
               onChange={(e) => onChange({ ...block, resetScore: e.target.checked || undefined })}
               className="accent-hob-indigo w-4 h-4"
             />
-            First question: start the score from zero
+            {t('First question: start the score from zero')}
           </label>
           <p className="text-xs text-gray-500">
-            The bot says whether the answer was right, then moves on. Show the result with {'{{score}}'} of {'{{quiz_total}}'}, or use
-            "Check an answer" on score to send people different ways.
+            {t('The bot says whether the answer was right, then moves on. Show the result with {score} of {total}, or use "Check an answer" on score to send people different ways.', {
+              score: '{{score}}',
+              total: '{{quiz_total}}',
+            })}
           </p>
-          <GoTo label="Then go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+          <GoTo label={t('Then go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
         </>
       )}
 
       {block.type === 'subscribe' && (
         <>
-          <Input label="Channel or group" placeholder="@your_channel" value={block.channel} onChange={(e) => onChange({ ...block, channel: e.target.value.trim() })} />
-          <Textarea label="Message for people who haven't joined" rows={3} value={block.text} onChange={(e) => onChange({ ...block, text: e.target.value })} />
+          <Input label={t('Channel or group')} placeholder="@your_channel" value={block.channel} onChange={(e) => onChange({ ...block, channel: e.target.value.trim() })} />
+          <Textarea label={t('Message for people who haven\'t joined')} rows={3} value={block.text} onChange={(e) => onChange({ ...block, text: e.target.value })} />
           <p className="text-xs text-gray-500">
-            Your bot must be an admin of the channel to see who's in it. People who haven't joined get a Join button and an
-            "I've joined" button that checks again.
+            {t(
+              'Your bot must be an admin of the channel to see who\'s in it. People who haven\'t joined get a Join button and an "I\'ve joined" button that checks again.',
+            )}
           </p>
-          <GoTo label="Once they've joined, go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+          <GoTo label={t('Once they\'ve joined, go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
         </>
       )}
 
       {block.type === 'payment' && (
         <>
-          <Input label="Title" value={block.title} onChange={(e) => onChange({ ...block, title: e.target.value })} />
-          <Textarea label="Description" rows={3} value={block.description} onChange={(e) => onChange({ ...block, description: e.target.value })} />
+          <Input label={t('Title')} value={block.title} onChange={(e) => onChange({ ...block, title: e.target.value })} />
+          <Textarea label={t('Description')} rows={3} value={block.description} onChange={(e) => onChange({ ...block, description: e.target.value })} />
           <Input
-            label="Price in Telegram Stars"
+            label={t('Price in Telegram Stars')}
             type="number"
             min={1}
             value={block.amount}
             onChange={(e) => onChange({ ...block, amount: Math.max(1, Math.floor(Number(e.target.value) || 0)) })}
           />
-          <GoTo label="After payment, go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+          <GoTo label={t('After payment, go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
         </>
       )}
     </div>
@@ -637,16 +649,17 @@ function GoTo({
   self: string;
   onChange: (next: string | undefined) => void;
 }) {
+  const { t } = useT();
   return (
     <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
       {label}
       <select className={selectClass} value={value ?? ''} onChange={(e) => onChange(e.target.value || undefined)}>
-        <option value="">Nothing (stop here)</option>
+        <option value="">{t('Nothing (stop here)')}</option>
         {blocks
           .filter((b) => b.id !== self)
           .map((b) => (
             <option key={b.id} value={b.id}>
-              {BLOCKS[b.type].label}: {summary(b).slice(0, 40)}
+              {t(BLOCKS[b.type].label)}: {summary(b, t).slice(0, 40)}
             </option>
           ))}
       </select>
@@ -669,13 +682,14 @@ function MembershipFields({
     queryFn: () => channelsApi.list(botId!).then((r) => r.data),
     enabled: !!botId,
   });
+  const { t } = useT();
   const chats = (data?.chats ?? []).filter((c) => c.isAdmin);
   return (
     <>
-      <Input label="Name" maxLength={32} value={block.title} onChange={(e) => onChange({ ...block, title: e.target.value })} />
-      <Textarea label="What members get" rows={3} value={block.description} onChange={(e) => onChange({ ...block, description: e.target.value })} />
+      <Input label={t('Membership name')} maxLength={32} value={block.title} onChange={(e) => onChange({ ...block, title: e.target.value })} />
+      <Textarea label={t('What members get')} rows={3} value={block.description} onChange={(e) => onChange({ ...block, description: e.target.value })} />
       <Input
-        label="Stars per month"
+        label={t('Stars per month')}
         type="number"
         min={1}
         max={10000}
@@ -683,20 +697,20 @@ function MembershipFields({
         onChange={(e) => onChange({ ...block, amount: Math.min(10000, Math.max(1, Math.floor(Number(e.target.value) || 1))) })}
       />
       <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
-        Members-only channel or group
+        {t('Members-only channel or group')}
         <select className={selectClass} value={block.chatId ?? ''} onChange={(e) => onChange({ ...block, chatId: e.target.value || undefined })}>
-          <option value="">None, just take payments</option>
+          <option value="">{t('None, just take payments')}</option>
           {chats.map((c) => (
             <option key={c.id} value={c.id}>{c.title}</option>
           ))}
         </select>
       </label>
       <p className="text-xs text-gray-500">
-        Telegram charges members every 30 days until they cancel. New members get a one-time invite link, and are removed from the chat
-        when they stop paying. They're tagged "member", so you can send broadcasts just to them. Make the chat private and make your bot
-        an admin that can invite and ban.
+        {t(
+          'Telegram charges members every 30 days until they cancel. New members get a one-time invite link, and are removed from the chat when they stop paying. They\'re tagged "member", so you can send broadcasts just to them. Make the chat private and make your bot an admin that can invite and ban.',
+        )}
       </p>
-      <GoTo label="After the first payment, go to" value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+      <GoTo label={t('After the first payment, go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
     </>
   );
 }
@@ -707,6 +721,7 @@ type Translatable = Extract<FlowNode, { type: 'message' | 'question' | 'quiz' }>
 function TranslationFields({ block, languages, onChange }: { block: Translatable; languages: string[]; onChange: (block: FlowNode) => void }) {
   const labels: { id: string; label: string; translations?: Record<string, string> }[] =
     block.type === 'quiz' ? block.options : block.type === 'message' ? (block.buttons ?? []) : [];
+  const { t } = useT();
   const setText = (lang: string, value: string) => onChange({ ...block, translations: { ...block.translations, [lang]: value } });
   const setLabel = (itemId: string, lang: string, value: string) => {
     const update = <T extends { id: string; translations?: Record<string, string> }>(items: T[]) =>
@@ -716,7 +731,7 @@ function TranslationFields({ block, languages, onChange }: { block: Translatable
   };
   return (
     <details className="rounded-xl border border-gray-200 p-3 space-y-3">
-      <summary className="text-sm font-medium text-hob-charcoal cursor-pointer">Translations</summary>
+      <summary className="text-sm font-medium text-hob-charcoal cursor-pointer">{t('Translations')}</summary>
       {languages.map((lang) => (
         <div key={lang} className="space-y-2 pt-2">
           <Textarea
@@ -729,7 +744,7 @@ function TranslationFields({ block, languages, onChange }: { block: Translatable
           {labels.map((item) => (
             <Input
               key={item.id}
-              aria-label={`${item.label} in ${LANGUAGE_NAMES[lang] ?? lang}`}
+              aria-label={t('{label} in {language}', { label: item.label, language: LANGUAGE_NAMES[lang] ?? lang })}
               placeholder={item.label}
               value={item.translations?.[lang] ?? ''}
               onChange={(e) => setLabel(item.id, lang, e.target.value)}
@@ -737,7 +752,7 @@ function TranslationFields({ block, languages, onChange }: { block: Translatable
           ))}
         </div>
       ))}
-      <p className="text-xs text-gray-500">Leave a box empty to use the main text.</p>
+      <p className="text-xs text-gray-500">{t('Leave a box empty to use the main text.')}</p>
     </details>
   );
 }
