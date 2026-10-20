@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Add blocks anywhere in your Mini App': 'Добавляйте блоки в любое место мини-приложения',
+  'Press the + between two blocks in the preview to add a block exactly there': 'Нажмите + между двумя блоками в предпросмотре, чтобы добавить блок именно туда',
+  'The block you select gets a small toolbar to move it up or down, copy it or delete it': 'У выбранного блока появляется небольшая панель: переместить вверх или вниз, скопировать или удалить',
   'Lower prices on Grow': 'Цены на Grow снижены',
   'Grow now starts at $5 a month for 500 people, down from $9': 'Теперь Grow стоит от $5 в месяц за 500 человек вместо $9',
   'Extra people cost less too: 5,000 people is now $27.50 a month instead of $54, and 25,000 is $87.50 instead of $194': 'Дополнительные люди тоже обходятся дешевле: 5 000 человек — теперь $27,50 в месяц вместо $54, а 25 000 — $87,50 вместо $194',
