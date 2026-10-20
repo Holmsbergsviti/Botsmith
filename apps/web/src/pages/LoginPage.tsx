@@ -6,6 +6,7 @@ import { authApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
+import GoogleButton from '../components/GoogleButton';
 import { LanguageSwitch, useT } from '../i18n';
 
 export default function LoginPage() {
@@ -58,6 +59,7 @@ export default function LoginPage() {
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+          <GoogleButton onDone={(isNew) => navigate(isNew ? '/welcome' : from, { replace: true })} />
           <form onSubmit={handleSubmit} className="space-y-5">
             {errors.form && (
               <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl">

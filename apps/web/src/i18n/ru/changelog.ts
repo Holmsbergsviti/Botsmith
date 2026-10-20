@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Continue with Google': 'Войти через Google',
+  'Sign up or log in with your Google account, no password to remember': 'Регистрируйтесь и входите через аккаунт Google — запоминать пароль не нужно',
+  'If you already have a Botsmith account with the same email, Google sign-in opens that account': 'Если у вас уже есть аккаунт Botsmith с тем же email, вход через Google откроет его',
   'Choose photos from your gallery': 'Выбирайте фото из галереи',
   'Pick a photo from your phone gallery or computer for your bot picture, messages, broadcasts, channel posts and Mini App blocks': 'Выбирайте фото из галереи телефона или с компьютера для картинки бота, сообщений, рассылок, постов в каналах и блоков мини-приложения',
   'Photos are shrunk before uploading; JPG, PNG and WebP up to 5 MB. Pasting an image link still works': 'Перед загрузкой фото уменьшаются; JPG, PNG и WebP до 5 МБ. Ссылку на картинку по-прежнему можно вставить',

@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'Continue with Google',
+    tag: 'New',
+    items: [
+      'Sign up or log in with your Google account, no password to remember',
+      'If you already have a Botsmith account with the same email, Google sign-in opens that account',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Choose photos from your gallery',
     tag: 'New',
     items: [

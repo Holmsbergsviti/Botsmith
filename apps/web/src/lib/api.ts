@@ -39,6 +39,8 @@ export const authApi = {
   login: (email: string, password: string) =>
     api.post<{ token: string; user: User }>('/auth/login', { email, password }),
   me: () => api.get<{ user: User }>('/auth/me'),
+  google: (credential: string) =>
+    api.post<{ token: string; user: User; isNew: boolean }>('/auth/google', { credential }),
   telegram: (initData: string) => api.post<{ token: string; user: User }>('/auth/telegram', { initData }),
   changePassword: (currentPassword: string, newPassword: string, email?: string) =>
     api.post('/auth/password', { currentPassword: currentPassword || undefined, newPassword, email }),

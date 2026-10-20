@@ -18,6 +18,8 @@ model User {
   email           String?     @unique
   passwordHash    String?
   telegramId      String?     @unique
+  // Signed in with Google (no password needed)
+  googleId        String?     @unique
   telegramName    String?
   plan            Plan        @default(FREE)
   // Last monthly-usage warning sent to the owner, e.g. "2026-10:80" (see USAGE_WARNINGS in @hob/flow)
