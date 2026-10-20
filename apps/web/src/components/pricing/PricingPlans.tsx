@@ -8,12 +8,12 @@ import {
   PRICE_BANDS,
   STAR_USD,
   estimateBill,
-  formatPeople,
   formatUsd,
   needsGrow,
   type PlanId,
 } from '@hob/flow';
 import { cn } from '../../lib/utils';
+import { useT } from '../../i18n';
 
 // Slider positions: audience sizes and monthly Stars sales
 const PEOPLE_STOPS = [50, 100, 250, 500, 1_000, 2_500, 5_000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000];
@@ -46,6 +46,9 @@ export default function PricingPlans({
   const people = PEOPLE_STOPS[peopleStop]!;
   const stars = STAR_STOPS[starStop]!;
   const recommended: PlanId = needsGrow(people) ? 'GROW' : 'FREE';
+  const { t, locale } = useT();
+  // Numbers in the reader's style: 1,000 in English, 1 000 in Russian
+  const num = (n: number) => n.toLocaleString(locale);
 
   return (
     <div className="space-y-6">
@@ -53,42 +56,43 @@ export default function PricingPlans({
         <Slider
           id="people-slider"
           icon={<Users className="w-4 h-4 text-hob-indigo" />}
-          label="People using your bots each month"
-          value={formatPeople(people)}
+          label={t('People using your bots each month')}
+          value={num(people)}
           stop={peopleStop}
           max={PEOPLE_STOPS.length - 1}
           onChange={setPeopleStop}
-          valueText={`${formatPeople(people)} people a month`}
+          valueText={t('{people} people a month', { people: num(people), count: people })}
         />
         <Slider
           id="stars-slider"
           icon={<Star className="w-4 h-4 text-hob-indigo" />}
-          label="Sales in your bots each month"
-          value={stars ? `≈ ${formatUsd(Math.round(stars * STAR_USD))}` : 'None'}
+          label={t('Sales in your bots each month')}
+          value={stars ? `≈ ${formatUsd(Math.round(stars * STAR_USD))}` : t('None')}
           stop={starStop}
           max={STAR_STOPS.length - 1}
           onChange={setStarStop}
-          valueText={`${formatPeople(stars)} Stars a month, about ${formatUsd(Math.round(stars * STAR_USD))}`}
+          valueText={t('{stars} Stars a month, about {usd}', { stars: num(stars), usd: formatUsd(Math.round(stars * STAR_USD)) })}
         />
         <Slider
           id="ai-slider"
           icon={<Sparkles className="w-4 h-4 text-hob-indigo" />}
-          label="AI answers each month"
-          value={formatPeople(aiAnswers)}
+          label={t('AI answers each month')}
+          value={num(aiAnswers)}
           stop={aiStop}
           max={AI_STOPS.length - 1}
           onChange={setAiStop}
-          valueText={`${formatPeople(aiAnswers)} AI answers a month`}
+          valueText={t('{answers} AI answers a month', { answers: num(aiAnswers), count: aiAnswers })}
         />
         <div className="md:col-span-3 grid sm:grid-cols-2 gap-3 text-xs text-gray-500">
           <p>
-            <strong className="text-hob-charcoal">People:</strong> each person who uses your bots counts once a month, however many messages
-            they send.
+            <strong className="text-hob-charcoal">{t('People:')}</strong>{' '}
+            {t('each person who uses your bots counts once a month, however many messages they send.')}
           </p>
           <p>
-            <strong className="text-hob-charcoal">Sales:</strong> customers pay in your bot with Telegram Stars ⭐, Telegram's in-app
-            currency. The money goes to your bot and you withdraw it in Telegram. If you sell, Botsmith takes a small share, charged to your
-            card once a month.
+            <strong className="text-hob-charcoal">{t('Sales:')}</strong>{' '}
+            {t(
+              "customers pay in your bot with Telegram Stars ⭐, Telegram's in-app currency. The money goes to your bot and you withdraw it in Telegram. If you sell, Botsmith takes a small share, charged to your card once a month.",
+            )}
           </p>
         </div>
       </div>
@@ -115,34 +119,39 @@ export default function PricingPlans({
                     isCurrent ? 'bg-hob-sage text-hob-charcoal' : 'bg-hob-indigo text-white',
                   )}
                 >
-                  {isCurrent ? 'Your plan' : 'Fits your audience'}
+                  {isCurrent ? t('Your plan') : t('Fits your audience')}
                 </span>
               )}
               <h3 className="font-serif text-2xl font-bold text-hob-indigo">{plan.name}</h3>
-              <p className="text-sm text-gray-500 mt-1">{plan.blurb}</p>
+              <p className="text-sm text-gray-500 mt-1">{t(plan.blurb)}</p>
 
               <div className="mt-4">
                 {tooSmall ? (
                   <p className="text-sm text-gray-500">
-                    Free holds up to {formatPeople(plan.peopleLimit ?? 0)} people. Move the slider down, or pick Grow.
+                    {t('Free holds up to {people} people. Move the slider down, or pick Grow.', { people: num(plan.peopleLimit ?? 0) })}
                   </p>
                 ) : (
                   <>
                     <p>
                       <span className="text-4xl font-bold text-hob-charcoal">{formatUsd(bill.total)}</span>
-                      <span className="text-gray-400 text-sm"> /month</span>
+                      <span className="text-gray-400 text-sm"> {t('/month')}</span>
                     </p>
                     <p className="text-xs text-gray-500 mt-1">
                       {id === 'GROW' ? (
                         <>
-                          {formatUsd(bill.usage)} for {formatPeople(people)} people ({bill.centsPerPerson}¢ each)
-                          {bill.ai > 0 && <> + {formatUsd(bill.ai)} AI answers</>}
-                          {bill.fee > 0 && <> + {formatUsd(bill.fee)} sales share</>}
+                          {t('{usd} for {people} people ({cents}¢ each)', {
+                            usd: formatUsd(bill.usage),
+                            people: num(people),
+                            cents: bill.centsPerPerson,
+                            count: people,
+                          })}
+                          {bill.ai > 0 && <> + {t('{usd} AI answers', { usd: formatUsd(bill.ai) })}</>}
+                          {bill.fee > 0 && <> + {t('{usd} sales share', { usd: formatUsd(bill.fee) })}</>}
                         </>
                       ) : bill.fee > 0 ? (
-                        <>No fee for people, {formatUsd(bill.fee)} sales share</>
+                        <>{t('No fee for people, {usd} sales share', { usd: formatUsd(bill.fee) })}</>
                       ) : (
-                        <>Nothing to pay until your bots sell something</>
+                        <>{t('Nothing to pay until your bots sell something')}</>
                       )}
                     </p>
                   </>
@@ -152,15 +161,22 @@ export default function PricingPlans({
               <ul className="mt-4 space-y-2 text-sm text-gray-600 flex-1">
                 {[
                   id === 'FREE'
-                    ? `Up to ${formatPeople(plan.peopleLimit ?? 0)} people a month`
-                    : `${formatUsd(GROW_BASE_PRICE)} a month includes ${formatPeople(plan.people)} people, then cheaper per person as you grow`,
-                  plan.bots === null ? 'Unlimited bots' : `${plan.bots} bot`,
-                  `${Math.round(plan.salesFee * 100)}% of your sales (only if you sell)`,
+                    ? t('Up to {people} people a month', { people: num(plan.peopleLimit ?? 0), count: plan.peopleLimit ?? 0 })
+                    : t('{usd} a month includes {people} people, then cheaper per person as you grow', {
+                        usd: formatUsd(GROW_BASE_PRICE),
+                        people: num(plan.people),
+                        count: plan.people,
+                      }),
+                  plan.bots === null ? t('Unlimited bots') : t('{count} bot', { count: plan.bots }),
+                  t('{percent}% of your sales (only if you sell)', { percent: Math.round(plan.salesFee * 100) }),
                   plan.ai
-                    ? `AI answers: ${formatPeople(plan.aiIncluded)} a month included, then ${formatUsd(AI_PRICE_PER_1000)} per 1,000 (free with your own Anthropic key)`
-                    : 'No AI answers',
-                  ...(plan.branding ? ['"Powered by Botsmith" on simple replies'] : []),
-                  ...plan.extras,
+                    ? t('AI answers: {answers} a month included, then {usd} per 1,000 (free with your own Anthropic key)', {
+                        answers: num(plan.aiIncluded),
+                        usd: formatUsd(AI_PRICE_PER_1000),
+                      })
+                    : t('No AI answers'),
+                  ...(plan.branding ? [t('"Powered by Botsmith" on simple replies')] : []),
+                  ...plan.extras.map((extra) => t(extra)),
                 ].map((point) => (
                   <li key={point} className="flex gap-2">
                     <Check className="w-4 h-4 text-hob-sage shrink-0 mt-0.5" /> {point}
@@ -174,15 +190,19 @@ export default function PricingPlans({
       </div>
 
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
-        <h3 className="font-serif text-lg font-bold text-hob-indigo">The more people, the less each costs</h3>
+        <h3 className="font-serif text-lg font-bold text-hob-indigo">{t('The more people, the less each costs')}</h3>
         <p className="text-sm text-gray-500 mt-1">
-          On Grow, {formatUsd(GROW_BASE_PRICE)} covers your first {formatPeople(PLANS.GROW.people)} people. Each band after that is cheaper.
+          {t('On Grow, {usd} covers your first {people} people. Each band after that is cheaper.', {
+            usd: formatUsd(GROW_BASE_PRICE),
+            people: num(PLANS.GROW.people),
+            count: PLANS.GROW.people,
+          })}
         </p>
         <table className="w-full text-sm mt-3">
           <thead>
             <tr className="text-left text-xs text-gray-400">
-              <th className="py-1 font-medium">People a month</th>
-              <th className="py-1 font-medium text-right">Per 1,000 extra people</th>
+              <th className="py-1 font-medium">{t('People a month')}</th>
+              <th className="py-1 font-medium text-right">{t('Per 1,000 extra people')}</th>
             </tr>
           </thead>
           <tbody>
@@ -191,7 +211,9 @@ export default function PricingPlans({
               return (
                 <tr key={band.upTo} className="border-t border-gray-50">
                   <td className="py-2">
-                    {Number.isFinite(band.upTo) ? `${formatPeople(from + 1)} to ${formatPeople(band.upTo)}` : `Over ${formatPeople(from)}`}
+                    {Number.isFinite(band.upTo)
+                      ? t('{from} to {to}', { from: num(from + 1), to: num(band.upTo) })
+                      : t('Over {from}', { from: num(from) })}
                   </td>
                   <td className="py-2 text-right font-semibold tabular-nums">{formatUsd(band.per1000)}</td>
                 </tr>

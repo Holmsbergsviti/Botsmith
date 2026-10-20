@@ -6,10 +6,12 @@ import { authApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
+import { LanguageSwitch, translateServerError, useT } from '../i18n';
 
 export default function LoginPage() {
   const { login } = useAuth();
   const { toast } = useToast();
+  const { t, lang } = useT();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname ?? '/dashboard';
@@ -23,18 +25,19 @@ export default function LoginPage() {
     e.preventDefault();
     setErrors({});
     const errs: typeof errors = {};
-    if (!email) errs.email = 'Email is required';
-    if (!password) errs.password = 'Password is required';
+    if (!email) errs.email = t('Email is required');
+    if (!password) errs.password = t('Password is required');
     if (Object.keys(errs).length) { setErrors(errs); return; }
 
     setLoading(true);
     try {
       const res = await authApi.login(email, password);
       login(res.data.token, res.data.user);
-      toast('Welcome back!', 'success');
+      toast(t('Welcome back!'), 'success');
       navigate(from, { replace: true });
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Login failed';
+      const server = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      const msg = server ? translateServerError(lang, server) : t('Login failed');
       setErrors({ form: msg });
       toast(msg, 'error');
     } finally {
@@ -43,15 +46,16 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-hob-cream flex items-center justify-center px-4">
+    <div className="min-h-screen bg-hob-cream flex items-center justify-center px-4 relative">
+      <LanguageSwitch className="absolute top-4 right-4 text-xs font-semibold rounded-lg px-2 py-1 border border-gray-200 text-gray-600 hover:text-hob-indigo hover:border-hob-indigo/40 transition-colors" />
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2 font-serif font-bold text-2xl text-hob-indigo">
             <Bot className="w-8 h-8 text-hob-gold" />
             Botsmith
           </Link>
-          <h1 className="font-serif text-3xl font-bold text-hob-indigo mt-4">Welcome back</h1>
-          <p className="text-gray-500 mt-2">Log in to your account</p>
+          <h1 className="font-serif text-3xl font-bold text-hob-indigo mt-4">{t('Welcome back')}</h1>
+          <p className="text-gray-500 mt-2">{t('Log in to your account')}</p>
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
@@ -62,7 +66,7 @@ export default function LoginPage() {
               </div>
             )}
             <Input
-              label="Email"
+              label={t('Email')}
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -71,7 +75,7 @@ export default function LoginPage() {
               autoComplete="email"
             />
             <Input
-              label="Password"
+              label={t('Password')}
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -80,13 +84,13 @@ export default function LoginPage() {
               autoComplete="current-password"
             />
             <Button type="submit" loading={loading} className="w-full" size="lg">
-              Log in
+              {t('Log in')}
             </Button>
           </form>
           <p className="text-center text-sm text-gray-500 mt-6">
-            Don't have an account?{' '}
+            {t("Don't have an account?")}{' '}
             <Link to="/register" className="text-hob-indigo font-semibold hover:underline">
-              Sign up free
+              {t('Sign up free')}
             </Link>
           </p>
         </div>

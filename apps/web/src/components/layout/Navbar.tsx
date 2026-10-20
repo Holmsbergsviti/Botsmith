@@ -2,9 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Bot, LogOut, LayoutDashboard, BookTemplate, Plus, UserCircle, Sparkles, Menu, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { LanguageSwitch, useT } from '../../i18n';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const { t } = useT();
   const navigate = useNavigate();
   const location = useLocation();
   // Phones: the links live in a menu that drops down from the top bar
@@ -20,7 +22,7 @@ export default function Navbar() {
     <header className="bg-hob-indigo text-white shadow-lg">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          <Link to="/" className="flex items-center gap-2 font-serif font-bold text-xl" title="Home">
+          <Link to="/" className="flex items-center gap-2 font-serif font-bold text-xl" title={t('Home')}>
             <Bot className="w-7 h-7 text-hob-gold" />
             <span>Botsmith</span>
           </Link>
@@ -31,10 +33,11 @@ export default function Navbar() {
                 to="/bots/new"
                 className="flex items-center gap-1 bg-hob-gold text-hob-charcoal text-sm font-semibold px-3 py-2 rounded-lg"
               >
-                <Plus className="w-4 h-4" /> New bot
+                <Plus className="w-4 h-4" /> {t('New bot')}
               </Link>
+              <LanguageSwitch dark />
               <button
-                aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+                aria-label={menuOpen ? t('Close menu') : t('Open menu')}
                 aria-expanded={menuOpen}
                 onClick={() => setMenuOpen((o) => !o)}
                 className="p-2 -mr-2 rounded-lg hover:bg-white/10"
@@ -46,55 +49,57 @@ export default function Navbar() {
           {user ? (
             <nav className="hidden md:flex items-center gap-5">
               <Link to="/dashboard" className="flex items-center gap-1.5 text-sm hover:text-hob-gold transition-colors">
-                <LayoutDashboard className="w-4 h-4" /> Your bots
+                <LayoutDashboard className="w-4 h-4" /> {t('Your bots')}
               </Link>
               <Link to="/templates" className="flex items-center gap-1.5 text-sm hover:text-hob-gold transition-colors">
-                <BookTemplate className="w-4 h-4" /> Templates
+                <BookTemplate className="w-4 h-4" /> {t('Templates')}
               </Link>
               <Link
                 to="/bots/new"
                 className="flex items-center gap-1.5 bg-hob-gold text-hob-charcoal text-sm font-semibold px-3 py-1.5 rounded-lg hover:bg-yellow-400 transition-colors"
               >
-                <Plus className="w-4 h-4" /> New bot
+                <Plus className="w-4 h-4" /> {t('New bot')}
               </Link>
               {/* Less used: icons with tooltips */}
               <span className="flex items-center gap-1 pl-2 border-l border-white/15">
-                <Link to="/whats-new" title="What's new" aria-label="What's new" className="p-2 rounded-lg text-white/70 hover:text-hob-gold hover:bg-white/10">
+                <Link to="/whats-new" title={t("What's new")} aria-label={t("What's new")} className="p-2 rounded-lg text-white/70 hover:text-hob-gold hover:bg-white/10">
                   <Sparkles className="w-4 h-4" />
                 </Link>
                 <Link
                   to="/account"
-                  title={`Account${user.email || user.telegramName ? ` (${user.email ?? user.telegramName})` : ''}`}
-                  aria-label="Account"
+                  title={`${t('Account')}${user.email || user.telegramName ? ` (${user.email ?? user.telegramName})` : ''}`}
+                  aria-label={t('Account')}
                   className="p-2 rounded-lg text-white/70 hover:text-hob-gold hover:bg-white/10"
                 >
                   <UserCircle className="w-5 h-5" />
                 </Link>
-                <button onClick={handleLogout} title="Log out" aria-label="Log out" className="p-2 rounded-lg text-white/70 hover:text-white hover:bg-white/10">
+                <button onClick={handleLogout} title={t('Log out')} aria-label={t('Log out')} className="p-2 rounded-lg text-white/70 hover:text-white hover:bg-white/10">
                   <LogOut className="w-4 h-4" />
                 </button>
+                <LanguageSwitch dark className="p-2 rounded-lg text-xs font-semibold text-white/70 hover:text-white hover:bg-white/10" />
               </span>
             </nav>
           ) : (
             <nav className="flex items-center gap-3">
+              <LanguageSwitch dark />
               <Link to="/#pricing" className="hidden sm:inline text-sm hover:text-hob-gold transition-colors">
-                Pricing
+                {t('Pricing')}
               </Link>
-              <Link to="/login" className="text-sm hover:text-hob-gold transition-colors">
-                Log in
+              <Link to="/login" className="text-sm hover:text-hob-gold transition-colors whitespace-nowrap">
+                {t('Log in')}
               </Link>
               <Link
                 to="/register"
-                className="bg-hob-gold text-hob-charcoal text-sm font-semibold px-4 py-2 rounded-lg hover:bg-yellow-400 transition-colors"
+                className="bg-hob-gold text-hob-charcoal text-sm font-semibold px-4 py-2 rounded-lg whitespace-nowrap hover:bg-yellow-400 transition-colors"
               >
-                Get started
+                {t('Get started')}
               </Link>
             </nav>
           )}
         </div>
       </div>
       {user && menuOpen && (
-        <nav className="md:hidden border-t border-white/10 px-2 pb-3" aria-label="Menu">
+        <nav className="md:hidden border-t border-white/10 px-2 pb-3" aria-label={t('Menu')}>
           {[
             { to: '/dashboard', label: 'Your bots', icon: <LayoutDashboard className="w-5 h-5" /> },
             { to: '/templates', label: 'Templates', icon: <BookTemplate className="w-5 h-5" /> },
@@ -103,11 +108,11 @@ export default function Navbar() {
           ].map((item) => (
             <Link key={item.to} to={item.to} className="flex items-center gap-3 px-3 py-3 rounded-lg text-base hover:bg-white/10">
               <span className="text-hob-gold">{item.icon}</span>
-              {item.label}
+              {t(item.label)}
             </Link>
           ))}
           <button onClick={handleLogout} className="w-full flex items-center gap-3 px-3 py-3 rounded-lg text-base text-white/70 hover:bg-white/10">
-            <LogOut className="w-5 h-5" /> Log out
+            <LogOut className="w-5 h-5" /> {t('Log out')}
           </button>
         </nav>
       )}

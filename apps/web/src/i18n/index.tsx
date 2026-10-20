@@ -1,0 +1,127 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { RU } from './ru';
+
+// The site is written in English; other languages map each English string to its translation.
+// Wrap visible text in t('...'); strings with no translation yet show in English.
+// Placeholders: t('Hi {name}', { name }). Russian plurals: 'бот|бота|ботов' with a numeric `count`.
+
+export const LANGUAGES = [
+  { id: 'en', label: 'English', short: 'EN' },
+  { id: 'ru', label: 'Русский', short: 'RU' },
+] as const;
+export type Lang = (typeof LANGUAGES)[number]['id'];
+
+const DICTIONARIES: Record<Lang, Record<string, string> | null> = { en: null, ru: RU };
+const STORAGE_KEY = 'lang';
+
+type Vars = Record<string, string | number>;
+
+/** Russian picks one of three forms: 1 бот, 2 бота, 5 ботов (and 21 бот, 11 ботов) */
+export function ruPlural(n: number, forms: string[]): string {
+  const [one, few, many] = [forms[0]!, forms[1] ?? forms[0]!, forms[2] ?? forms[1] ?? forms[0]!];
+  const abs = Math.abs(Math.trunc(n));
+  if (abs % 10 === 1 && abs % 100 !== 11) return one;
+  if (abs % 10 >= 2 && abs % 10 <= 4 && (abs % 100 < 12 || abs % 100 > 14)) return few;
+  return many;
+}
+
+export function translate(lang: Lang, text: string, vars?: Vars): string {
+  let out = DICTIONARIES[lang]?.[text] ?? text;
+  if (lang !== 'en' && out.includes('|') && typeof vars?.count === 'number') out = ruPlural(vars.count, out.split('|'));
+  if (vars) out = out.replace(/\{(\w+)\}/g, (match, key: string) => (key in vars ? String(vars[key]) : match));
+  return out;
+}
+
+/** Puts links or other elements into a translated sentence: withNodes(t('Read the {terms}'), { terms: <Link /> }) */
+export function withNodes(text: string, nodes: Record<string, React.ReactNode>): React.ReactNode[] {
+  return text
+    .split(/\{(\w+)\}/g)
+    .map((part, i) => (i % 2 ? <React.Fragment key={i}>{part in nodes ? nodes[part] : `{${part}}`}</React.Fragment> : part));
+}
+
+// The API answers in English; this turns its wait-time message into a template the dictionary can hold
+const TOO_MANY = /^Too many attempts\. Please wait (\d+) minutes? and try again\.$/;
+
+/** Translates an error message that came from the server */
+export function translateServerError(lang: Lang, message: string): string {
+  if (lang === 'en') return message;
+  const wait = TOO_MANY.exec(message);
+  if (wait) {
+    const minutes = Number(wait[1]);
+    return translate(lang, 'Too many attempts. Please wait {minutes} minutes and try again.', { minutes, count: minutes });
+  }
+  return translate(lang, message);
+}
+
+function initialLang(): Lang {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === 'en' || saved === 'ru') return saved;
+  } catch {
+    // Storage can be blocked; fall back to the browser's language
+  }
+  const browser = typeof navigator !== 'undefined' ? navigator.language.toLowerCase() : '';
+  return /^(ru|be|kk)\b/.test(browser) ? 'ru' : 'en';
+}
+
+interface I18n {
+  lang: Lang;
+  setLang: (lang: Lang) => void;
+  t: (text: string, vars?: Vars) => string;
+  /** BCP 47 locale for dates and numbers */
+  locale: string;
+}
+
+const I18nContext = createContext<I18n>({
+  lang: 'en',
+  setLang: () => undefined,
+  t: (text, vars) => translate('en', text, vars),
+  locale: 'en-US',
+});
+
+export function LanguageProvider({ children }: { children: React.ReactNode }) {
+  const [lang, setLangState] = useState<Lang>(initialLang);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  const setLang = useCallback((next: Lang) => {
+    setLangState(next);
+    try {
+      localStorage.setItem(STORAGE_KEY, next);
+    } catch {
+      // Not saved; the choice still applies until the page reloads
+    }
+  }, []);
+
+  const value = useMemo<I18n>(
+    () => ({ lang, setLang, t: (text, vars) => translate(lang, text, vars), locale: lang === 'ru' ? 'ru-RU' : 'en-US' }),
+    [lang, setLang],
+  );
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
+
+export const useT = () => useContext(I18nContext);
+
+/** EN / RU toggle for headers and footers */
+export function LanguageSwitch({ className, dark }: { className?: string; dark?: boolean }) {
+  const { lang, setLang, t } = useT();
+  const next = lang === 'en' ? LANGUAGES[1] : LANGUAGES[0];
+  return (
+    <button
+      type="button"
+      onClick={() => setLang(next.id)}
+      title={t('Switch language')}
+      aria-label={`${t('Switch language')}: ${next.label}`}
+      className={
+        className ??
+        `text-xs font-semibold rounded-lg px-2 py-1 border transition-colors ${
+          dark ? 'border-white/20 text-white/80 hover:text-white hover:border-white/40' : 'border-gray-200 text-gray-600 hover:text-hob-indigo hover:border-hob-indigo/40'
+        }`
+      }
+    >
+      {next.short}
+    </button>
+  );
+}

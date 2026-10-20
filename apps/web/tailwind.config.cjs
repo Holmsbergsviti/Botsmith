@@ -16,7 +16,7 @@ export default {
         fadeIn: { from: { opacity: '0' }, to: { opacity: '1' } },
       },
       fontFamily: {
-        serif: ['Fraunces', 'Georgia', 'serif'],
+        serif: ['Fraunces', 'Lora', 'Georgia', 'serif'],
         sans: ['Inter', 'system-ui', 'sans-serif'],
       },
     },
