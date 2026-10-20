@@ -1,4 +1,5 @@
 import React, { Suspense, lazy } from 'react';
+import { ConfirmProvider } from './context/ConfirmContext';
 import { Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
@@ -39,6 +40,7 @@ export default function App() {
   return (
     <AuthProvider>
       <ToastProvider>
+        <ConfirmProvider>
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -217,6 +219,7 @@ export default function App() {
           <Route path="/tg" element={<TelegramEntryPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </ConfirmProvider>
       </ToastProvider>
     </AuthProvider>
   );

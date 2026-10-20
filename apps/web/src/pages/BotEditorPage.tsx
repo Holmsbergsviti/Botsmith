@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useConfirm } from '../context/ConfirmContext';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Pencil, Trash2, Zap, ZapOff, Settings, ChevronLeft, Users, MessageSquare, Workflow, ClipboardList, Smartphone, Inbox, Megaphone, Bell, Copy, Radio, Shield, Gift, Sparkles, Crown, BarChart3, AtSign } from 'lucide-react';
@@ -19,6 +20,7 @@ import { useT, withNodes } from '../i18n';
 export default function BotEditorPage() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const { t } = useT();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -106,14 +108,14 @@ export default function BotEditorPage() {
 
   const deleteBot = async () => {
     const shared = !!botData?.shared;
-    if (
-      !confirm(
-        shared
-          ? t('Remove this bot from your account? It keeps working, and the account that shared it keeps it.')
-          : t('Are you sure you want to delete this bot? This cannot be undone.'),
-      )
-    )
-      return;
+    const ok = await confirm({
+      message: shared
+        ? t('Remove this bot from your account? It keeps working, and the account that shared it keeps it.')
+        : t('Are you sure you want to delete this bot? This cannot be undone.'),
+      confirmLabel: shared ? t('Remove bot') : t('Delete bot'),
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await botsApi.delete(id!);
       toast(shared ? t('Removed from your account') : t('Bot deleted'), 'info');
@@ -198,7 +200,12 @@ export default function BotEditorPage() {
             liveName={botData.duplicateOf.name}
             yours={botData.duplicateOf.yours}
             onMerge={async () => {
-              if (!confirm(t('Delete this copy and use the live one? Anything you changed only in this copy will be lost.'))) return;
+              const ok = await confirm({
+                message: t('Delete this copy and use the live one? Anything you changed only in this copy will be lost.'),
+                confirmLabel: t('Delete this copy'),
+                danger: true,
+              });
+              if (!ok) return;
               try {
                 const { data } = await botsApi.merge(id!);
                 toast(t('Done! You now work on the live copy.'), 'success');
@@ -566,6 +573,7 @@ function CommandList({
 }) {
   const navigate = useNavigate();
   const { t } = useT();
+  const confirm = useConfirm();
   const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
@@ -575,10 +583,11 @@ function CommandList({
       if (!cmd) return;
       if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
-        if (confirm(t('Delete {name}?', { name: cmd.trigger }))) {
+        void confirm({ message: t('Delete {name}?', { name: cmd.trigger }), confirmLabel: t('Delete'), danger: true }).then((ok) => {
+          if (!ok) return;
           onDelete(cmd.id);
           setSelected(null);
-        }
+        });
       } else if (e.key === 'Enter') {
         navigate(`/bots/${botId}/commands/${cmd.id}/edit`);
       } else if (e.key === 'Escape') {
