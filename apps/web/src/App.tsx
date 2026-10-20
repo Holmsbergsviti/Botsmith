@@ -8,6 +8,7 @@ import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
+import WelcomePage from './pages/WelcomePage';
 import NewBotPage from './pages/NewBotPage';
 import BotEditorPage from './pages/BotEditorPage';
 import CommandFormPage from './pages/CommandFormPage';
@@ -47,6 +48,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/welcome"
+            element={
+              <ProtectedRoute>
+                <WelcomePage />
               </ProtectedRoute>
             }
           />

@@ -7,6 +7,7 @@ import { nodeTexts } from '../components/flow/localize';
 import { APP_BLOCKS, APP_CATEGORIES, APP_PALETTE_GROUPS, APP_TEMPLATES } from '../components/miniapp/appBlocks';
 import { appTexts } from '../components/miniapp/localize';
 import { CHANGELOG } from '../content/changelog';
+import { GOALS } from '../content/goals';
 
 // Texts kept in data (block names, templates, plans) reach the screen through t(variable),
 // which i18n.test.ts can't see, so they're listed here.
@@ -45,6 +46,10 @@ describe('i18n data', () => {
 
   it("translates What's new", () => {
     expect(missing(CHANGELOG.flatMap((e) => [e.tag, e.title, ...e.items]))).toEqual([]);
+  });
+
+  it('translates the welcome goals', () => {
+    expect(missing(GOALS.flatMap((g) => [g.title, g.hint]))).toEqual([]);
   });
 
   it('translates plans', () => {

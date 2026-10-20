@@ -28,10 +28,10 @@ export default function PracticeButton({ variant = 'ghost', size = 'md', classNa
         try {
           const { data } = await botsApi.practice();
           qc.invalidateQueries({ queryKey: ['bots'] });
-          toast(t('Practice bot ready. Build and test everything; connect Telegram when you want to go live.'), 'success');
+          toast(t('Draft ready. Build and test everything; publish to Telegram when you want to go live.'), 'success');
           navigate(`/bots/${data.bot.id}/flow?template=menu`);
         } catch (err) {
-          toast(errorMessage(err, t('Could not create a practice bot')), 'error');
+          toast(errorMessage(err, t('Could not create a draft')), 'error');
         } finally {
           setBusy(false);
         }

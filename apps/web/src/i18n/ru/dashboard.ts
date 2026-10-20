@@ -16,8 +16,6 @@ const ru: Record<string, string> = {
   'Create your first Telegram bot in under 5 minutes. No code required.':
     'Создайте первого Telegram-бота меньше чем за 5 минут. Код не нужен.',
   'Create your first bot': 'Создать первого бота',
-  'No Telegram bot yet? Try everything with a practice bot and connect it later.':
-    'Ещё нет бота в Telegram? Попробуйте всё на тренировочном боте и подключите настоящего позже.',
 
   // New bot
   "Welcome! I'm ready to help.": 'Добро пожаловать! Я готов помочь.',

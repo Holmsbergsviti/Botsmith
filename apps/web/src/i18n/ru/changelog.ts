@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Build first, connect Telegram last': 'Сначала соберите бота, Telegram — в конце',
+  'After sign-up, pick what your bot is for and start with a ready draft, no Telegram bot needed': 'После регистрации выберите, для чего вам бот, и начните с готового черновика — бот в Telegram не нужен',
+  'Publish to Telegram walks you through @BotFather and asks for the bot key only at the end': '«Опубликовать в Telegram» проведёт вас через @BotFather и спросит ключ бота только в самом конце',
+  'Practice bots are now called drafts, and the dashboard shows which ones are not live yet': 'Тренировочные боты теперь называются черновиками, а на панели видно, какие ещё не запущены',
   'Terms of service and privacy policy': 'Условия использования и политика конфиденциальности',
   'Added a terms of service and a privacy policy that say what Botsmith collects, why, who it is shared with and how to delete it': 'Добавлены условия использования и политика конфиденциальности: что Botsmith собирает, зачем, кому передаёт и как это удалить',
   'Signing up now asks you to agree to them, and the Botsmith bot links to them': 'При регистрации теперь нужно их принять, а бот Botsmith даёт на них ссылки',
