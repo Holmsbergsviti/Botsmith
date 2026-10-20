@@ -18,7 +18,7 @@ export default function InfoTip({ children }: { children: React.ReactNode }) {
         <Info className="w-4 h-4" />
       </button>
       {open && (
-        <span className="absolute left-0 top-6 z-20 w-64 rounded-xl bg-white border border-gray-200 shadow-lg p-3 text-xs font-normal normal-case tracking-normal text-gray-600">
+        <span className="absolute left-0 top-6 z-20 w-64 animate-scale-in rounded-xl bg-white border border-gray-200 shadow-lg p-3 text-xs font-normal normal-case tracking-normal text-gray-600">
           {children}
         </span>
       )}

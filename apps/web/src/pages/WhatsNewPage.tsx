@@ -15,7 +15,7 @@ export default function WhatsNewPage() {
   return (
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
-      <main className="max-w-3xl mx-auto px-6 py-12">
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <h1 className="font-serif text-4xl font-bold text-hob-indigo mb-2">{t("What's new")}</h1>
         <p className="text-gray-500 mb-10">{t('Recent changes to Botsmith, newest first.')}</p>
         <ol className="relative border-l-2 border-hob-indigo/10 ml-2 space-y-8">

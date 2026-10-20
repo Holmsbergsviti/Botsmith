@@ -14,6 +14,18 @@ export default {
       keyframes: {
         sheetUp: { from: { transform: 'translateY(100%)' }, to: { transform: 'translateY(0)' } },
         fadeIn: { from: { opacity: '0' }, to: { opacity: '1' } },
+        fadeUp: { from: { opacity: '0', transform: 'translateY(8px)' }, to: { opacity: '1', transform: 'none' } },
+        scaleIn: { from: { opacity: '0', transform: 'scale(0.96)' }, to: { opacity: '1', transform: 'none' } },
+        toastIn: { from: { opacity: '0', transform: 'translateX(16px)' }, to: { opacity: '1', transform: 'none' } },
+      },
+      // `backwards` only holds the first frame, so no transform is left on the element afterwards
+      // (a leftover transform would trap position: fixed children such as modals)
+      animation: {
+        'fade-in': 'fadeIn 150ms ease-out',
+        'fade-up': 'fadeUp 240ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards',
+        'scale-in': 'scaleIn 160ms ease-out backwards',
+        'toast-in': 'toastIn 220ms ease-out backwards',
+        'sheet-up': 'sheetUp 200ms ease-out',
       },
       fontFamily: {
         serif: ['Fraunces', 'Lora', 'Georgia', 'serif'],

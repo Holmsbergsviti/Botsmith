@@ -22,6 +22,15 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-10-21',
+    title: 'Add blocks anywhere in your Mini App',
+    tag: 'Improved',
+    items: [
+      'Press the + between two blocks in the preview to add a block exactly there',
+      'The block you select gets a small toolbar to move it up or down, copy it or delete it',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Lower prices on Grow',
     tag: 'Improved',
     items: [

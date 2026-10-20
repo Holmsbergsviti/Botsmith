@@ -33,9 +33,9 @@ export default function Sheet({
   if (!open) return null;
   return (
     <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end" role="dialog" aria-modal="true" aria-label={title}>
-      <button className="absolute inset-0 bg-black/30 animate-[fadeIn_150ms_ease-out]" aria-label={t('Close')} onClick={onClose} />
+      <button className="absolute inset-0 bg-black/30 animate-fade-in" aria-label={t('Close')} onClick={onClose} />
       <div
-        className={`relative flex flex-col bg-white rounded-t-2xl shadow-[0_-8px_30px_rgba(0,0,0,0.15)] animate-[sheetUp_200ms_ease-out] ${tall ? 'h-[88vh]' : 'max-h-[80vh]'}`}
+        className={`relative flex flex-col bg-white rounded-t-2xl shadow-[0_-8px_30px_rgba(0,0,0,0.15)] animate-sheet-up ${tall ? 'h-[88vh]' : 'max-h-[80vh]'}`}
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         <div className="flex justify-center pt-2">
