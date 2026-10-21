@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Try it right away, and never lose changes by accident': 'Пробуйте сразу и не теряйте изменения случайно',
+  'A new bot made from a template or bundle is published straight away, so you can try the chat and open the Mini App at once. After that, only your later changes need Publish': 'Новый бот из шаблона или набора публикуется сразу, поэтому чат можно проверить, а Mini App открыть без лишних шагов. Дальше публиковать нужно только последующие изменения',
+  'A bar under the editor now says clearly when you have unsaved changes (lost if you leave) or saved changes that are not live yet, with Save draft and Publish buttons': 'Полоса под редактором теперь ясно сообщает, что у вас есть несохранённые изменения (они пропадут, если уйти) или сохранённые, но ещё не опубликованные, и показывает кнопки «Сохранить черновик» и «Опубликовать»',
+  'Leaving the editor with unsaved changes asks first': 'При уходе из редактора с несохранёнными изменениями приложение сначала спрашивает',
   'A chat and a Mini App, made to match': 'Чат и Mini App, подобранные друг к другу',
   'When you start a new bot you can now pick a bundle: a chat bot and a Mini App for the same business, loaded together': 'Начиная нового бота, можно выбрать набор: чат-бот и Mini App для одного бизнеса, которые загружаются вместе',
   '19 bundles to start from, from barbershop, bakery and clinic to webinar, newsletter and trivia night': '19 наборов для старта: от барбершопа, пекарни и клиники до вебинара, рассылки и вечера викторин',

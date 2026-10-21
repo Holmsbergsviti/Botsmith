@@ -107,5 +107,15 @@ const ru: Record<string, string> = {
   'Everyone signed in to this account, on any device, will have to log in again.': 'Всем, кто вошёл в этот аккаунт, на любом устройстве, придётся войти заново.',
   'Sign out everywhere': 'Выйти везде',
   'Signed out on all other devices': 'Выход выполнен на всех остальных устройствах',
+
+  // Unsaved changes and starters that are published right away
+  'Leave without saving?': 'Уйти без сохранения?',
+  'You have changes that are not saved. If you leave now, they are lost. Save draft keeps them for later.': 'У вас есть несохранённые изменения. Если уйти сейчас, они пропадут. «Сохранить черновик» оставит их на потом.',
+  'Leave and lose changes': 'Уйти и потерять изменения',
+  'You have unsaved changes.': 'У вас есть несохранённые изменения.',
+  'If you leave this page now they are lost. Save draft keeps them; Publish also puts them live.': 'Если уйти со страницы сейчас, они пропадут. «Сохранить черновик» оставит их, «Опубликовать» ещё и запустит в работу.',
+  'Saved, but not live yet.': 'Сохранено, но пока не опубликовано.',
+  '"{name}" is ready as a chat and a Mini App. Try both. Changes you make later need Publish.': '«{name}» готов как чат и Mini App. Попробуйте обе части. Последующие изменения нужно будет опубликовать.',
+  '"{name}" is ready. Try it. Changes you make later need Publish.': '«{name}» готов. Попробуйте. Последующие изменения нужно будет опубликовать.',
 };
 export default ru;

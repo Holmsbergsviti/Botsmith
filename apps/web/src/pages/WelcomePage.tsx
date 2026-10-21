@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Calendar, ChevronLeft, HelpCircle, Layers, MessageCircle, Smartphone, Sparkles, ShoppingBag, Target, Utensils } from 'lucide-react';
 import { botsApi } from '../lib/api';
-import { applyBundle } from '../lib/applyBundle';
+import { applyApp, applyBundle, applyFlow } from '../lib/applyBundle';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
 import Spinner from '../components/ui/Spinner';
@@ -37,23 +37,32 @@ export default function WelcomePage() {
   const start = async (template: string) => {
     setBusy(template);
     const bundle = kind === 'both' ? BUNDLES.find((b) => b.id === template) : undefined;
+    const flowTemplate = kind === 'chat' ? FLOW_TEMPLATES.find((tpl) => tpl.id === template) : undefined;
+    const appTemplate = kind === 'app' ? APP_TEMPLATES.find((tpl) => tpl.id === template) : undefined;
+    const starter = bundle ?? flowTemplate ?? appTemplate;
     try {
       const { data } = await botsApi.practice(bundle ? t(bundle.name) : t('My first bot'));
       qc.invalidateQueries({ queryKey: ['bots'] });
       const botId = data.bot.id;
-      if (bundle) {
-        // Both halves are saved as drafts in the bot, so the chat's "open the app" button has an app to open
+      if (starter) {
+        // Saved and published right away, so you can try it at once. After that, only changes need publishing
         try {
-          await applyBundle(botId, bundle, t);
-          toast(t('"{name}" is ready as a chat and a Mini App. Try both, then publish.', { name: t(bundle.name) }), 'success');
+          if (bundle) await applyBundle(botId, bundle, t, true);
+          else if (flowTemplate) await applyFlow(botId, flowTemplate.nodes, t, true);
+          else if (appTemplate) await applyApp(botId, appTemplate.app, t, true);
+          toast(
+            bundle
+              ? t('"{name}" is ready as a chat and a Mini App. Try both. Changes you make later need Publish.', { name: t(bundle.name) })
+              : t('"{name}" is ready. Try it. Changes you make later need Publish.', { name: t(starter.name) }),
+            'success',
+          );
         } catch (err) {
           toast(errorMessage(err, t('The draft was created, but the template could not be loaded.')), 'error');
         }
-        navigate(`/bots/${botId}`);
+        navigate(bundle ? `/bots/${botId}` : `/bots/${botId}/${appTemplate ? 'app' : 'flow'}`);
         return;
       }
-      const query = template ? `?template=${template}` : '';
-      navigate(`/bots/${botId}/${kind === 'app' ? 'app' : 'flow'}${query}`);
+      navigate(`/bots/${botId}/${kind === 'app' ? 'app' : 'flow'}`);
     } catch (err) {
       toast(errorMessage(err, t('Could not create a draft')), 'error');
       setBusy(null);

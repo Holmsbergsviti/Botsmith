@@ -14,6 +14,8 @@ import PickerGrid from '../components/mobile/PickerGrid';
 const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
 import HomeLogo from '../components/layout/HomeLogo';
 import DraftStatus from '../components/layout/DraftStatus';
+import UnsavedBar from '../components/layout/UnsavedBar';
+import { useUnsavedGuard } from '../lib/useUnsavedGuard';
 import Input from '../components/ui/Input';
 import Spinner from '../components/ui/Spinner';
 import AppRenderer from '../components/miniapp/AppRenderer';
@@ -62,6 +64,7 @@ export default function AppBuilderPage() {
   const app = history.present;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
+  useUnsavedGuard(dirty);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
@@ -351,6 +354,17 @@ export default function AppBuilderPage() {
           </Button>
         </div>
       </header>
+
+      <UnsavedBar
+        dirty={dirty}
+        unpublished={!!remote?.hasUnpublishedChanges}
+        published={!!remote?.publishedAt}
+        saving={saving}
+        publishing={publishing}
+        blocked={!!problem}
+        onSave={() => void save()}
+        onPublish={() => void publish()}
+      />
 
       <div className="flex-1 flex min-h-0 relative">
         <aside className="hidden lg:block w-52 shrink-0 bg-white border-r border-gray-200 p-3 space-y-1.5 overflow-y-auto">
