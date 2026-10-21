@@ -5,7 +5,6 @@ import { ChevronRight, Plus, Bot, Zap, ZapOff } from 'lucide-react';
 import { PLANS, formatUsd } from '@hob/flow';
 import { authApi, botsApi, type Bot as BotInfo, type User } from '../lib/api';
 import { useToast } from '../context/ToastContext';
-import Button from '../components/ui/Button';
 import Spinner from '../components/ui/Spinner';
 import Navbar from '../components/layout/Navbar';
 import { LiveDot } from '../components/UsageMeter';
@@ -48,14 +47,16 @@ export default function DashboardPage() {
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-        <div className="flex items-center justify-between gap-4 mb-6 sm:mb-8">
+        <div className="flex min-h-10 items-center justify-between gap-4 mb-6 sm:mb-8">
           <h1 className="font-serif text-2xl sm:text-3xl font-bold text-hob-indigo">{t('Your bots')}</h1>
-          <Link
-            to="/welcome"
-            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-hob-indigo px-4 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-px hover:bg-indigo-900 hover:shadow-md active:translate-y-0"
-          >
-            <Plus className="w-4 h-4" /> {t('New bot')}
-          </Link>
+          {data && data.length > 0 && (
+            <Link
+              to="/welcome"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-hob-indigo px-4 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-px hover:bg-indigo-900 hover:shadow-md active:translate-y-0"
+            >
+              <Plus className="w-4 h-4" /> {t('New bot')}
+            </Link>
+          )}
         </div>
 
         {me?.bill && data && data.length > 0 && <UsageStrip user={me} />}
@@ -212,16 +213,15 @@ function EmptyState() {
       <p className="text-gray-500 mb-8 max-w-sm mx-auto">
         {t('Create your first Telegram bot in under 5 minutes. No code required.')}
       </p>
-      <div className="flex flex-col sm:flex-row gap-3 justify-center">
-        <Link to="/welcome">
-          <Button variant="secondary" size="lg" className="w-full">
-            <Plus className="w-5 h-5" /> {t('Create your first bot')}
-          </Button>
-        </Link>
-      </div>
-      <p className="text-sm text-gray-500 mt-4">
+      <Link
+        to="/welcome"
+        className="inline-flex h-12 items-center gap-2 rounded-full bg-hob-indigo px-6 text-base font-semibold text-white shadow-sm transition-all hover:-translate-y-px hover:bg-indigo-900 hover:shadow-md active:translate-y-0"
+      >
+        <Plus className="w-5 h-5" /> {t('Create your first bot')}
+      </Link>
+      <p className="text-sm text-gray-400 mt-6">
         {t('Already have a bot key from @BotFather?')}{' '}
-        <Link to="/bots/new" className="font-semibold text-hob-indigo underline">
+        <Link to="/bots/new" className="font-medium text-gray-500 underline hover:text-hob-indigo">
           {t('Add it now')}
         </Link>
       </p>
