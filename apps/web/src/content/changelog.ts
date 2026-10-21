@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'No more blank page from Google in Telegram',
+    tag: 'Fixed',
+    items: [
+      'Google refuses to sign people in from inside Telegram and showed a blank page, so the Google button is now left out there. Use Continue with Telegram or email, or open Botsmith in your browser to use Google',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'A quick guide to your bot',
     tag: 'New',
     items: [

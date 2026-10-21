@@ -1,5 +1,7 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'No more blank page from Google in Telegram': 'Больше никаких пустых страниц от Google в Telegram',
+  'Google refuses to sign people in from inside Telegram and showed a blank page, so the Google button is now left out there. Use Continue with Telegram or email, or open Botsmith in your browser to use Google': 'Google не пускает войти изнутри Telegram и показывал пустую страницу, поэтому кнопки Google там больше нет. Используйте «Продолжить через Telegram» или email, либо откройте Botsmith в браузере, чтобы войти через Google',
   'A quick guide to your bot': 'Краткий путеводитель по вашему боту',
   'A Quick guide on every bot page explains the chat builder and the Mini App builder, how Save and Publish work, and what each section is for. Hide it when you know your way around, and bring it back with the Guide button': 'Краткий путеводитель на странице каждого бота объясняет конструктор чата и конструктор Mini App, как работают «Сохранить» и «Опубликовать» и для чего каждый раздел. Скройте его, когда освоитесь, и верните кнопкой «Путеводитель»',
   'A ? button in both builders explains what is on that screen': 'Кнопка «?» в обоих конструкторах объясняет, что есть на этом экране',

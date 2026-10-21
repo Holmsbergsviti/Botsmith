@@ -81,6 +81,14 @@ export default function TelegramEntryPage() {
               <Mail className="w-4 h-4" /> {t('Log in with email')}
             </Button>
           </Link>
+          {tg?.initData && (
+            <p className="text-xs text-gray-500 text-center pt-1">
+              {t('Signed up with Google? Google sign-in does not work inside Telegram.')}{' '}
+              <button type="button" className="underline" onClick={() => tg.openLink(`${window.location.origin}/login`)}>
+                {t('Open Botsmith in your browser')}
+              </button>
+            </p>
+          )}
           {!tg?.initData && <p className="text-xs text-gray-500 text-center pt-1">{t('Open this page from the Botsmith bot in Telegram to use your Telegram account.')}</p>}
           {error && <p className="text-sm text-red-600 text-center" role="alert">{error}</p>}
         </div>

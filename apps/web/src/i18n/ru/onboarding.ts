@@ -100,6 +100,8 @@ const ru: Record<string, string> = {
   'Choose how to continue': 'Выберите, как продолжить',
   'Use the account you prefer. You can change it later.': 'Используйте удобный аккаунт. Позже его можно сменить.',
   'Continue with Telegram': 'Продолжить через Telegram',
+  'Signed up with Google? Google sign-in does not work inside Telegram.': 'Регистрировались через Google? Вход через Google не работает внутри Telegram.',
+  'Open Botsmith in your browser': 'Откройте Botsmith в браузере',
   'Log in with email': 'Войти по email',
   'Open this page from the Botsmith bot in Telegram to use your Telegram account.': 'Откройте эту страницу из бота Botsmith в Telegram, чтобы войти через аккаунт Telegram.',
   'Signed-in devices': 'Устройства с входом',
