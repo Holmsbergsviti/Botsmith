@@ -58,6 +58,11 @@ const MESSAGE_PATTERNS: [RegExp, string, (m: RegExpExecArray) => Vars][] = [
     'Too many attempts. Please wait {minutes} minutes and try again.',
     (m) => ({ minutes: m[1]!, count: Number(m[1]) }),
   ],
+  [
+    /^That key already belongs to your bot "(.+)"\. Each Telegram bot can only be in one place, so make a new bot in @BotFather \(\/newbot\) and paste its key here\.$/,
+    'That key already belongs to your bot "{name}". Each Telegram bot can only be in one place, so make a new bot in @BotFather (/newbot) and paste its key here.',
+    (m) => ({ name: m[1]! }),
+  ],
   [/^Two start blocks use (.+)$/, 'Two start blocks use {trigger}', (m) => ({ trigger: m[1]! })],
   [/^Quiz "(.+)" needs a right answer$/, 'Quiz "{id}" needs a right answer', (m) => ({ id: m[1]! })],
   [/^Block "(.+)" points to missing block "(.+)"$/, 'Block "{id}" points to missing block "{target}"', (m) => ({ id: m[1]!, target: m[2]! })],

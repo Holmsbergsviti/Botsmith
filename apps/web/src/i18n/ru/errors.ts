@@ -70,6 +70,8 @@ const ru: Record<string, string> = {
   'This bot is not a duplicate.': 'Этот бот не копия.',
   'This broadcast already finished.': 'Эта рассылка уже завершена.',
   'This giveaway has already ended.': 'Этот розыгрыш уже завершён.',
+  'That key already belongs to your bot "{name}". Each Telegram bot can only be in one place, so make a new bot in @BotFather (/newbot) and paste its key here.': 'Этот ключ уже принадлежит вашему боту «{name}». Один Telegram-бот может быть только в одном месте, поэтому создайте нового бота в @BotFather (/newbot) и вставьте его ключ сюда.',
+  'That Telegram bot is already in Botsmith under another account. To share it instead, add its key from Your bots, New bot, "Add it now".': 'Этот Telegram-бот уже есть в Botsmith в другом аккаунте. Чтобы пользоваться им вместе, добавьте его ключ: Ваши боты, Новый бот, «Добавить».',
   'This is a second copy of a bot that is already in Botsmith. Use the shared copy instead.': 'Это вторая копия бота, который уже есть в Botsmith. Используйте общую копию.',
   'This membership has already ended.': 'Эта подписка уже закончилась.',
   'This person blocked the bot, so the message was not delivered.': 'Человек заблокировал бота, поэтому сообщение не доставлено.',
