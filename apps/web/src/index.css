@@ -19,6 +19,7 @@
   }
 
   /* Longer Russian texts must never push the page sideways; long words break instead */
+  html,
   body {
     overflow-x: clip;
   }
