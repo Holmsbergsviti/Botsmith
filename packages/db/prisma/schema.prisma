@@ -90,6 +90,20 @@ model Bot {
   sessions       Session[]
   submissions    Submission[]
   payments       Payment[]
+  seen           BotSeen[]
+}
+
+// When a person last looked at a bot's Inbox or Submissions, so what arrived since can be counted as new
+model BotSeen {
+  id     String   @id @default(cuid())
+  userId String
+  botId  String
+  bot    Bot      @relation(fields: [botId], references: [id], onDelete: Cascade)
+  // "inbox" or "submissions"
+  area   String
+  seenAt DateTime
+
+  @@unique([userId, botId, area])
 }
 
 model Command {

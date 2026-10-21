@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, Download, Star } from 'lucide-react';
@@ -31,6 +31,11 @@ export default function SubmissionsPage() {
     queryFn: () => flowsApi.payments(botId!).then((r) => r.data.payments),
     enabled: !!botId,
   });
+
+  // Opening this screen counts everything on it as seen, so the "new" count on the bot page clears
+  useEffect(() => {
+    if (botId) void botsApi.seen(botId, 'submissions').catch(() => undefined);
+  }, [botId]);
 
   const submissions = data?.submissions ?? [];
   const columns = [...new Set(submissions.flatMap((s) => Object.keys(s.data)))];
