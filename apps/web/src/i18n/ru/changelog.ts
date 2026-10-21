@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Place Mini App blocks where you want them': 'Размещайте блоки Mini App где хотите',
+  'A Try it switch above the preview lets you use your app like a visitor: open the questions, press the buttons, fill the form. Nothing is sent or charged': 'Переключатель «Попробовать» над предпросмотром позволяет пользоваться приложением как посетитель: раскрывать вопросы, нажимать кнопки, заполнять форму. Ничего не отправляется и не списывается',
+  'A narrow block can now sit on the left, in the centre or on the right of its row, or anywhere in between: use the Position buttons and the arrows next to the block': 'Узкий блок теперь можно поставить слева, по центру или справа в строке, либо где-то между: используйте кнопки «Положение» и стрелки рядом с блоком',
+  'Resize a block from either side: drag its left or right blue handle and the other edge stays where it is': 'Меняйте размер блока с любой стороны: потяните его левую или правую синюю ручку, и противоположный край останется на месте',
   'A quick guide to your bot': 'Краткий путеводитель по вашему боту',
   'A Quick guide on every bot page explains the chat builder and the Mini App builder, how Save and Publish work, and what each section is for. Hide it when you know your way around, and bring it back with the Guide button': 'Краткий путеводитель на странице каждого бота объясняет конструктор чата и конструктор Mini App, как работают «Сохранить» и «Опубликовать» и для чего каждый раздел. Скройте его, когда освоитесь, и верните кнопкой «Путеводитель»',
   'A ? button in both builders explains what is on that screen': 'Кнопка «?» в обоих конструкторах объясняет, что есть на этом экране',
