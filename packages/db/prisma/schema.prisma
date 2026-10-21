@@ -112,6 +112,7 @@ model Bot {
   submissions    Submission[]
   payments       Payment[]
   seen           BotSeen[]
+  listItems      ListItem[]
 }
 
 // When a person last looked at a bot's Inbox or Submissions, so what arrived since can be counted as new
@@ -169,6 +170,7 @@ model BotUser {
   @@unique([botId, telegramUserId])
   @@index([referredById])
   @@index([botId, lastSeenAt])
+  listItems      ListItem[]
 }
 
 model Message {
@@ -581,4 +583,24 @@ model AuthAttempt {
   createdAt DateTime @default(now())
 
   @@index([key, createdAt])
+}
+
+// What a person saved in a bot's "Save to list" block (films to watch, wishes, notes). Per person and per bot.
+model ListItem {
+  id        String   @id @default(cuid())
+  botId     String
+  bot       Bot      @relation(fields: [botId], references: [id], onDelete: Cascade)
+  botUserId String
+  botUser   BotUser  @relation(fields: [botUserId], references: [id], onDelete: Cascade)
+  // The list's name as written in the block, e.g. "Films"
+  list      String
+  text      String
+  // Ticked off
+  done      Boolean  @default(false)
+  // Order within the list, lowest first
+  position  Int
+  createdAt DateTime @default(now())
+
+  @@index([botUserId, list, position])
+  @@index([botId])
 }

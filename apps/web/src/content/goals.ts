@@ -7,5 +7,5 @@ export const GOALS = [
   { id: 'quiz', title: 'Run a quiz', hint: 'Ask questions and show a score', bundle: ['trivia'], flow: ['scored-quiz', 'quiz'], app: ['trivia_night', 'signup', 'webinar'] },
   { id: 'help', title: 'Answer questions', hint: 'Support and FAQ in one chat', bundle: ['help_center', 'feedback'], flow: ['faq', 'support_ticket', 'rating', 'feedback'], app: ['help_center', 'feedback'] },
   { id: 'leads', title: 'Collect leads', hint: 'Get names and contacts from visitors', bundle: ['launch', 'giveaway', 'webinar', 'conference', 'newsletter'], flow: ['leads', 'property', 'lead_magnet', 'waitlist', 'giveaway', 'welcome_series', 'newsletter'], app: ['signup', 'conference', 'newsletter', 'launch', 'giveaway_app'] },
-  { id: 'other', title: 'Something else', hint: 'Start with a simple menu', bundle: ['podcast'], flow: ['menu', 'movie_picker', 'jobs'], app: ['links', 'portfolio', 'podcast'] },
+  { id: 'other', title: 'Something else', hint: 'Start with a simple menu', bundle: ['podcast'], flow: ['menu', 'watchlist', 'movie_picker', 'jobs'], app: ['links', 'portfolio', 'podcast'] },
 ] as const;

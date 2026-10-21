@@ -287,6 +287,64 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
         </>
       )}
 
+      {block.type === 'listAdd' && (
+        <>
+          <Input
+            label={t('List name')}
+            value={block.list}
+            hint={t('Each person has their own list with this name, e.g. Films to watch. Use the same name in Show list.')}
+            onChange={(e) => onChange({ ...block, list: e.target.value })}
+          />
+          <Textarea
+            label={t('What to save')}
+            rows={2}
+            value={block.text}
+            hint={t('Usually an answer from a question block, like {name}. Up to 500 characters.')}
+            onChange={(e) => onChange({ ...block, text: e.target.value })}
+          />
+          <Input
+            label={t('Message after saving')}
+            value={block.successText ?? ''}
+            hint={VARS_HINT}
+            onChange={(e) => onChange({ ...block, successText: e.target.value || undefined })}
+          />
+          <GoTo label={t('Then go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+        </>
+      )}
+
+      {block.type === 'listShow' && (
+        <>
+          <Input
+            label={t('List name')}
+            value={block.list}
+            hint={t('The list to show. It must match the name used in Save to list.')}
+            onChange={(e) => onChange({ ...block, list: e.target.value })}
+          />
+          <Input label={t('Title')} value={block.title ?? ''} onChange={(e) => onChange({ ...block, title: e.target.value || undefined })} />
+          <Input
+            label={t('When the list is empty')}
+            value={block.emptyText ?? ''}
+            onChange={(e) => onChange({ ...block, emptyText: e.target.value || undefined })}
+          />
+          <Input
+            label={t('Question when adding')}
+            value={block.addPrompt ?? ''}
+            hint={t('Asked when the person taps ➕')}
+            onChange={(e) => onChange({ ...block, addPrompt: e.target.value || undefined })}
+          />
+          <Input
+            label={t('Question when editing')}
+            value={block.editPrompt ?? ''}
+            hint={t('Asked when the person taps ✏️')}
+            onChange={(e) => onChange({ ...block, editPrompt: e.target.value || undefined })}
+          />
+          <p className="text-xs text-gray-500">
+            {t('Under the list, each item gets buttons to tick it off, edit it, remove it and move it up, and ➕ adds a new one. People only ever see and change their own list.')}
+          </p>
+          <GoTo label={t('Then go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+        </>
+      )}
+
       {block.type === 'notify' && (
         <>
           <Textarea

@@ -31,6 +31,16 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-10-21',
+    title: 'Personal lists: let people save things in your bot',
+    tag: 'New',
+    items: [
+      'Two new blocks: Save to list remembers something a person typed (a film to watch, a wish, a note), and Show list shows it back',
+      'Under the list, every item has buttons to tick it off, edit it, remove it and move it up, and ➕ adds a new one. Each person has their own list',
+      'A new template, Watchlist, shows how it works. The test chat tries lists too',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Start fresh after testing',
     tag: 'New',
     items: [
