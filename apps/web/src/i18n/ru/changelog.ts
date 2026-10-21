@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'A quick guide to your bot': 'Краткий путеводитель по вашему боту',
+  'A Quick guide on every bot page explains the chat builder and the Mini App builder, how Save and Publish work, and what each section is for. Hide it when you know your way around, and bring it back with the Guide button': 'Краткий путеводитель на странице каждого бота объясняет конструктор чата и конструктор Mini App, как работают «Сохранить» и «Опубликовать» и для чего каждый раздел. Скройте его, когда освоитесь, и верните кнопкой «Путеводитель»',
+  'A ? button in both builders explains what is on that screen': 'Кнопка «?» в обоих конструкторах объясняет, что есть на этом экране',
   'Start fresh after testing': 'Начните с чистого листа после проверок',
   'Clear the submissions, chats and statistics you collected while trying your bot out, from the bot settings or right on the Submissions, Analytics and Inbox screens': 'Очищайте заявки, чаты и статистику, накопленные при проверке бота, в настройках бота или прямо на экранах «Заявки», «Аналитика» и «Входящие»',
   'When you publish a draft to Telegram, a ticked box clears your test data as it goes live': 'При публикации черновика в Telegram отмеченный флажок очистит тестовые данные в момент запуска',

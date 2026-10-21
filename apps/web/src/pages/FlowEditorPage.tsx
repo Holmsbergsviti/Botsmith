@@ -42,6 +42,7 @@ import Button from '../components/ui/Button';
 import HomeLogo from '../components/layout/HomeLogo';
 import DraftStatus from '../components/layout/DraftStatus';
 import UnsavedBar from '../components/layout/UnsavedBar';
+import EditorHelp from '../components/EditorHelp';
 import { useUnsavedGuard } from '../lib/useUnsavedGuard';
 import Spinner from '../components/ui/Spinner';
 import BlockNode, { type BlockNodeType } from '../components/flow/BlockNode';
@@ -598,6 +599,7 @@ function FlowEditor() {
               <AlertTriangle className="w-5 h-5" />
             </button>
           )}
+          <EditorHelp kind="flow" />
           <div className="flex items-center">
             <IconButton title={`${t('Undo')} (${MOD}+Z)`} disabled={!history.canUndo} onClick={() => { history.undo(); setDirty(true); }}>
               <Undo2 className="w-4 h-4" />

@@ -15,6 +15,7 @@ const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator
 import HomeLogo from '../components/layout/HomeLogo';
 import DraftStatus from '../components/layout/DraftStatus';
 import UnsavedBar from '../components/layout/UnsavedBar';
+import EditorHelp from '../components/EditorHelp';
 import { useUnsavedGuard } from '../lib/useUnsavedGuard';
 import Input from '../components/ui/Input';
 import Spinner from '../components/ui/Spinner';
@@ -297,6 +298,7 @@ export default function AppBuilderPage() {
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {tMessage(problem.message)}
             </span>
           )}
+          <EditorHelp kind="app" />
           <button
             className="p-2.5 lg:p-1.5 rounded-lg text-gray-600 hover:bg-gray-100 disabled:opacity-30"
             title={`${t('Undo')} (${MOD}+Z)`}
