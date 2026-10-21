@@ -29,15 +29,17 @@ interface Props<T> {
   className?: string;
   /** Items sit in a grid (not a single column): sort by position on the grid */
   grid?: boolean;
-  /** Extra classes for each item's wrapper, e.g. how many columns it spans */
+  /** Extra classes for each item's wrapper */
   itemClassName?: (item: T, index: number) => string | undefined;
+  /** Extra style for each item's wrapper, e.g. which grid columns it takes */
+  itemStyle?: (item: T, index: number) => React.CSSProperties | undefined;
 }
 
 /**
  * A vertical list you can reorder by dragging the grip handle (or with the
  * keyboard: focus the handle, Space, arrow keys, Space).
  */
-export default function SortableList<T>({ items, getId, onReorder, renderItem, className, grid, itemClassName }: Props<T>) {
+export default function SortableList<T>({ items, getId, onReorder, renderItem, className, grid, itemClassName, itemStyle }: Props<T>) {
   const sensors = useSensors(
     // A small distance keeps plain clicks on the handle from starting a drag
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -56,7 +58,7 @@ export default function SortableList<T>({ items, getId, onReorder, renderItem, c
       <SortableContext items={items.map(getId)} strategy={grid ? rectSortingStrategy : verticalListSortingStrategy}>
         <div className={className}>
           {items.map((item, index) => (
-            <SortableRow key={getId(item)} id={getId(item)} className={itemClassName?.(item, index)}>
+            <SortableRow key={getId(item)} id={getId(item)} className={itemClassName?.(item, index)} style={itemStyle?.(item, index)}>
               {(handle) => renderItem(item, index, handle)}
             </SortableRow>
           ))}
@@ -66,7 +68,7 @@ export default function SortableList<T>({ items, getId, onReorder, renderItem, c
   );
 }
 
-function SortableRow({ id, className, children }: { id: string; className?: string; children: (handle: React.ReactNode) => React.ReactNode }) {
+function SortableRow({ id, className, style, children }: { id: string; className?: string; style?: React.CSSProperties; children: (handle: React.ReactNode) => React.ReactNode }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id });
   const { t } = useT();
   const handle = (
@@ -85,7 +87,7 @@ function SortableRow({ id, className, children }: { id: string; className?: stri
   return (
     <div
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
+      style={{ ...style, transform: CSS.Transform.toString(transform), transition }}
       className={cn('relative', className, isDragging && 'z-10 opacity-80 shadow-lg rounded-xl')}
     >
       {children(handle)}
