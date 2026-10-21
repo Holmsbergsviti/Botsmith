@@ -19,6 +19,8 @@ const ru: Record<string, string> = {
   'Bot settings': 'Настройки бота',
   'Remove from my account': 'Убрать из моего аккаунта',
   'Delete bot': 'Удалить бота',
+  'Deleting {name} also deletes its flow, Mini App, people and messages. This cannot be undone.': 'Удаление «{name}» удалит также его сценарий, Mini App, людей и сообщения. Это нельзя отменить.',
+  'Type {name} to confirm': 'Введите {name} для подтверждения',
   'Messages today': 'Сообщений сегодня',
   'This week': 'За неделю',
   'Menus, questions, quizzes, forms and payments, step by step.': 'Меню, вопросы, викторины, формы и платежи — шаг за шагом.',
