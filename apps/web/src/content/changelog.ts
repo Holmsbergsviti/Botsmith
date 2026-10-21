@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'Mini App templates with pages',
+    tag: 'Improved',
+    items: [
+      'Ten bigger Mini App templates are now split into pages (for example Menu, Reviews and Visit for a café, or Classes, Membership and Free trial for a gym), some with a ☰ menu and some with tabs',
+      'The chat and app bundles that use them come with the pages too',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Pages in your Mini App',
     tag: 'New',
     items: [
