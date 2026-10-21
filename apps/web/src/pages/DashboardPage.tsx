@@ -8,6 +8,7 @@ import { useToast } from '../context/ToastContext';
 import Spinner from '../components/ui/Spinner';
 import Navbar from '../components/layout/Navbar';
 import { LiveDot } from '../components/UsageMeter';
+import NewBadge from '../components/NewBadge';
 import { useT } from '../i18n';
 
 export default function DashboardPage() {
@@ -136,7 +137,7 @@ function BotSection({ title, hint, children }: { title: string; hint: string; ch
 }
 
 interface BotRowProps {
-  bot: Pick<BotInfo, 'id' | 'name' | 'username' | 'isActive' | 'userCount' | 'shared' | 'duplicate' | 'practice' | 'keyProblem' | 'autoPaused' | 'createdAt'>;
+  bot: Pick<BotInfo, 'id' | 'name' | 'username' | 'isActive' | 'userCount' | 'shared' | 'duplicate' | 'practice' | 'keyProblem' | 'autoPaused' | 'news' | 'createdAt'>;
   onToggle: (id: string, isActive: boolean) => void;
 }
 
@@ -160,7 +161,10 @@ function BotRow({ bot, onToggle }: BotRowProps) {
         {(bot.name.trim()[0] ?? '?').toUpperCase()}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold text-hob-charcoal">{bot.name}</p>
+        <p className="flex items-center gap-2 font-semibold text-hob-charcoal">
+          <span className="truncate">{bot.name}</span>
+          <NewBadge count={(bot.news?.submissions ?? 0) + (bot.news?.inbox ?? 0)} className="shrink-0" />
+        </p>
         <p className="mt-0.5 flex items-center gap-2 text-sm text-gray-500">
           <span className="inline-flex items-center gap-1.5">
             <span className={`h-2 w-2 rounded-full ${status.dot}`} />

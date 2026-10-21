@@ -9,6 +9,7 @@ import { loadPublishedFlow } from '../lib/runtime.js';
 import { loadPublishedApp, miniAppUrl } from '../lib/app.js';
 import { botsWithBadKey, forgetKeyStatus } from '../lib/tokenHealth.js';
 import { idleState, lastActivity } from '../lib/idle.js';
+import { SEEN_AREAS, markSeen, newCounts } from '../lib/seen.js';
 
 const createBotSchema = z.object({
   token: z.string().trim().min(1, 'Bot token is required'),
@@ -35,6 +36,7 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
     });
 
     const badKey = await botsWithBadKey(bots);
+    const news = await newCounts(fastify, request.user.userId, bots.map((b) => b.id));
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const botsWithStats = (bots as any[]).map((bot) => ({
       id: bot.id,
@@ -58,6 +60,8 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
       keyProblem: badKey.has(bot.id),
       // Paused by Botsmith because nobody used it for a month (Free plan); Activate restarts it
       autoPaused: !!bot.autoPausedAt && !bot.isActive,
+      // New since this person last opened Submissions and Inbox
+      news: news.get(bot.id) ?? { submissions: 0, inbox: 0 },
     }));
 
     return reply.send({ bots: botsWithStats });
@@ -116,6 +120,7 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
     }
     const live = await liveCopyOf(fastify, bot);
     const badKey = await botsWithBadKey([bot]);
+    const news = (await newCounts(fastify, request.user.userId, [bot.id])).get(bot.id);
     // A running Free bot that is close to being paused for inactivity: when it will be
     let pausesAt: Date | null = null;
     if (bot.isActive && !bot.isDemo && bot.user.plan === 'FREE') {
@@ -144,11 +149,23 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
         keyProblem: badKey.has(bot.id),
         autoPaused: !!bot.autoPausedAt && !bot.isActive,
         pausesAt,
+        news: news ?? { submissions: 0, inbox: 0 },
         memberCount: bot._count.members,
         // This is a second copy of a Telegram bot that's in Botsmith elsewhere
         duplicateOf: live ? { id: live.id, name: live.name, yours: live.userId === request.user.userId } : null,
       },
     });
+  });
+
+  // The person opened Inbox or Submissions: what's there now stops counting as new
+  fastify.post('/:id/seen', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const body = z.object({ area: z.enum(SEEN_AREAS) }).safeParse(request.body);
+    if (!body.success) return reply.status(400).send({ error: 'Unknown area' });
+    const bot = await fastify.prisma.bot.findFirst({ where: accessibleBot(id, request.user.userId), select: { id: true } });
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    await markSeen(fastify, request.user.userId, bot.id, body.data.area);
+    return reply.send({ ok: true });
   });
 
   // Replace the key after it was revoked or changed in @BotFather. It must be the same Telegram bot.

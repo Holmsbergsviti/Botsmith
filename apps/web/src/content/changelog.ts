@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'See what is new at a glance',
+    tag: 'New',
+    items: [
+      'The Inbox and Submissions cards on a bot, and the bot in Your bots, now show a count of what arrived since you last looked: 1, 3, 10 or 99+',
+      'Opening Inbox or Submissions clears the count',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Free bots pause when nobody uses them',
     tag: 'New',
     items: [

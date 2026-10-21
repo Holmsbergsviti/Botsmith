@@ -13,6 +13,7 @@ import PublishDialog from '../components/PublishDialog';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import Input from '../components/ui/Input';
+import NewBadge from '../components/NewBadge';
 import Textarea from '../components/ui/Textarea';
 import Spinner from '../components/ui/Spinner';
 import { useT, withNodes } from '../i18n';
@@ -305,7 +306,7 @@ export default function BotEditorPage() {
         ) : (
           <>
             <ToolGroup title={t('Talk')}>
-              <QuickLink to={`/bots/${id}/inbox`} icon={<Inbox className="w-5 h-5" />} title={t('Inbox')} text={t('Read chats and reply as a person')} />
+              <QuickLink to={`/bots/${id}/inbox`} icon={<Inbox className="w-5 h-5" />} title={t('Inbox')} text={t('Read chats and reply as a person')} badge={botData.news?.inbox} />
               <QuickLink to={`/bots/${id}/broadcasts`} icon={<Megaphone className="w-5 h-5" />} title={t('Broadcasts')} text={t('Message everyone, or one tag')} />
               <QuickLink to={`/bots/${id}/channels`} icon={<Radio className="w-5 h-5" />} title={t('Channels')} text={t('Post and schedule to your channels')} />
             </ToolGroup>
@@ -317,7 +318,7 @@ export default function BotEditorPage() {
             </ToolGroup>
             <ToolGroup title={t('Results')}>
               <QuickLink to={`/bots/${id}/analytics`} icon={<BarChart3 className="w-5 h-5" />} title={t('Analytics')} text={t('New people, activity, Stars, top blocks')} />
-              <QuickLink to={`/bots/${id}/submissions`} icon={<ClipboardList className="w-5 h-5" />} title={t('Submissions')} text={t('Leads, orders and payments')} />
+              <QuickLink to={`/bots/${id}/submissions`} icon={<ClipboardList className="w-5 h-5" />} title={t('Submissions')} text={t('Leads, orders and payments')} badge={botData.news?.submissions} />
             </ToolGroup>
           </>
         )}
@@ -573,12 +574,13 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string
   );
 }
 
-function QuickLink({ to, icon, title, text }: { to: string; icon: React.ReactNode; title: string; text: string }) {
+function QuickLink({ to, icon, title, text, badge }: { to: string; icon: React.ReactNode; title: string; text: string; badge?: number }) {
   return (
     <Link
       to={to}
-      className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 hover:border-hob-indigo transition-colors"
+      className="relative bg-white rounded-2xl border border-gray-100 shadow-sm p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 hover:border-hob-indigo transition-colors"
     >
+      <NewBadge count={badge} className="absolute right-3 top-3" />
       <div className="self-start sm:self-auto bg-hob-indigo/10 text-hob-indigo p-2 sm:p-2.5 rounded-xl">{icon}</div>
       <div className="min-w-0">
         <p className="font-semibold text-sm sm:text-base text-hob-charcoal leading-tight">{title}</p>

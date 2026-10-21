@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'See what is new at a glance': 'Новое видно с первого взгляда',
+  'The Inbox and Submissions cards on a bot, and the bot in Your bots, now show a count of what arrived since you last looked: 1, 3, 10 or 99+': 'На карточках «Входящие» и «Заявки» у бота и у самого бота в списке теперь виден счётчик того, что пришло с вашего последнего визита: 1, 3, 10 или 99+',
+  'Opening Inbox or Submissions clears the count': 'Открытие «Входящих» или «Заявок» обнуляет счётчик',
   'Free bots pause when nobody uses them': 'Бесплатные боты ставятся на паузу, если ими не пользуются',
   'A Free bot that nobody has messaged or edited for 30 days is paused. You get a message in Telegram and a notice on the bot a week before': 'Бесплатный бот, которому никто не писал и который не меняли 30 дней, ставится на паузу. За неделю до этого вы получите сообщение в Telegram и уведомление на странице бота',
   'Restart a paused bot with one click, which also starts a fresh month. Grow bots never pause': 'Бота на паузе можно перезапустить одним нажатием — это начинает новый месяц. Боты на Grow на паузу не ставятся',

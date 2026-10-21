@@ -76,6 +76,8 @@ export const botsApi = {
   activate: (id: string) => api.post<{ bot: Pick<Bot, 'id' | 'isActive'> }>(`/bots/${id}/activate`),
   pause: (id: string) => api.post<{ bot: Pick<Bot, 'id' | 'isActive'> }>(`/bots/${id}/pause`),
   stats: (id: string) => api.get<BotStats>(`/bots/${id}/stats`),
+  /** You opened Inbox or Submissions: what is there now stops counting as new */
+  seen: (id: string, area: 'inbox' | 'submissions') => api.post(`/bots/${id}/seen`, { area }),
   /** Save a new key for the same Telegram bot after the old one was revoked or changed */
   updateKey: (id: string, token: string) =>
     api.post<{ bot: { id: string; username?: string; isActive: boolean } }>(`/bots/${id}/key`, { token }),
@@ -345,6 +347,8 @@ export interface Bot {
   practice?: boolean;
   /** Telegram no longer accepts the bot's key: it was revoked or changed in @BotFather */
   keyProblem?: boolean;
+  /** New since you last opened Submissions and Inbox */
+  news?: { submissions: number; inbox: number };
   /** Paused by Botsmith because nobody used it for 30 days (Free plan) */
   autoPaused?: boolean;
   /** When a running Free bot will be paused for inactivity, once that is close */

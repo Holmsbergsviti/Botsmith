@@ -39,6 +39,12 @@ export default function InboxPage() {
     enabled: !!botId,
     refetchInterval: 10000,
   });
+  // What is on screen counts as seen; polling keeps it so while the page is open
+  const latest = data?.[0]?.lastMessage?.createdAt;
+  useEffect(() => {
+    if (botId) void botsApi.seen(botId, 'inbox').catch(() => undefined);
+  }, [botId, latest]);
+
   const conversations = data ?? [];
   const waiting = conversations.filter((c) => c.needsHuman).length;
 
