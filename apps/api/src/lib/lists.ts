@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import type { Flow } from '@hob/flow';
-import { editFlowMessage, sendFlowMessage, type OutgoingButton, type OutgoingMessage } from './telegram.js';
+import { LIST_DEFAULTS, MAX_ITEMS, SHOWN, cleanText, renderList, type Flow } from '@hob/flow';
+import { editFlowMessage, sendFlowMessage } from './telegram.js';
 
 // Personal lists: what a person saves in a bot with a "Save to list" block (films to watch, wishes,
 // notes) and manages from the "Show list" block: tick off, edit, move up, remove and add. One list
@@ -8,50 +8,6 @@ import { editFlowMessage, sendFlowMessage, type OutgoingButton, type OutgoingMes
 //   ls:t:<item>  tick / untick      ls:d:<item>  remove
 //   ls:u:<item>  move up            ls:e:<item>  edit text (the next message is the new text)
 //   ls:a:<block> add (the next message is the new item); <block> is the Show list block's id
-
-export const MAX_ITEMS = 100;
-export const MAX_TEXT = 500;
-/** How many items one message shows; Telegram limits a message's buttons and length */
-export const SHOWN = 10;
-
-const DEFAULTS = {
-  title: 'Your list',
-  empty: 'Nothing here yet. Tap ➕ to add something.',
-  add: 'What do you want to add? Send it as a message.',
-  edit: 'Send the new text for this item.',
-};
-
-export interface Item {
-  id: string;
-  text: string;
-  done: boolean;
-}
-
-interface ShowOptions {
-  nodeId: string;
-  title?: string;
-  emptyText?: string;
-}
-
-/** The message that shows a list, with a row of buttons under it for each item and ➕ at the end. */
-export function renderList(items: Item[], total: number, options: ShowOptions): OutgoingMessage {
-  const lines = items.map((item, i) => `${i + 1}. ${item.done ? '✅' : '▫️'} ${item.text}`);
-  const head = options.title?.trim() || DEFAULTS.title;
-  const body = lines.length ? lines.join('\n') : options.emptyText?.trim() || DEFAULTS.empty;
-  const more = total > items.length ? `\n\n… ${total - items.length}` : '';
-  const buttons: OutgoingButton[] = items.flatMap((item, i) => {
-    const n = i + 1;
-    const row: OutgoingButton[] = [
-      { label: `${item.done ? '↩️' : '✅'} ${n}`, data: `ls:t:${item.id}`, row: n },
-      { label: `✏️ ${n}`, data: `ls:e:${item.id}`, row: n },
-      { label: `🗑 ${n}`, data: `ls:d:${item.id}`, row: n },
-    ];
-    if (i > 0) row.push({ label: `⬆️ ${n}`, data: `ls:u:${item.id}`, row: n });
-    return row;
-  });
-  buttons.push({ label: '➕', data: `ls:a:${options.nodeId}`, row: 0 });
-  return { text: `${head}\n\n${body}${more}`, buttons, keyboard: 'inline' };
-}
 
 /** What the person was asked for: a new item (in which list) or new text for an item. Kept in the session, and forgotten after ten minutes. */
 export type Prompt = { mode: 'add'; nodeId: string } | { mode: 'edit'; itemId: string };
@@ -67,8 +23,6 @@ export function decodePrompt(raw: string | undefined, now = Date.now()): Prompt 
   if (mode === 'edit') return { mode, itemId: ref };
   return null;
 }
-
-export const cleanText = (text: string) => text.replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
 
 interface Who {
   botId: string;
@@ -148,7 +102,7 @@ export async function handleListCallback(ctx: ListContext, data: string, message
     const node = ctx.flow?.nodes.find((n) => n.id === ref);
     if (node?.type !== 'listShow') return;
     await setPrompt(fastify, ctx, { mode: 'add', nodeId: node.id });
-    await sendFlowMessage(ctx.token, ctx.chatId, { text: node.addPrompt?.trim() || DEFAULTS.add });
+    await sendFlowMessage(ctx.token, ctx.chatId, { text: node.addPrompt?.trim() || LIST_DEFAULTS.add });
     return;
   }
   const item = ref ? await fastify.prisma.listItem.findFirst({ where: { id: ref, botId: ctx.botId, botUserId: ctx.botUserId } }) : null;
@@ -175,7 +129,7 @@ export async function handleListCallback(ctx: ListContext, data: string, message
   } else if (action === 'e') {
     await setPrompt(fastify, ctx, { mode: 'edit', itemId: item.id });
     const node = showBlock(ctx.flow, item.list);
-    const ask = (node?.type === 'listShow' && node.editPrompt?.trim()) || DEFAULTS.edit;
+    const ask = (node?.type === 'listShow' && node.editPrompt?.trim()) || LIST_DEFAULTS.edit;
     await sendFlowMessage(ctx.token, ctx.chatId, { text: `${ask}\n\n${item.text}` });
     return;
   } else {
