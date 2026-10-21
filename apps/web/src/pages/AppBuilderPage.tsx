@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ChevronLeft, ChevronUp, ChevronDown, Undo2, Redo2, Plus, Pencil, Copy, LayoutTemplate, Rocket, Save, Settings, Smartphone, Trash2 } from 'lucide-react';
@@ -57,6 +57,9 @@ export default function AppBuilderPage() {
     queryKey: ['app', botId],
     queryFn: () => appsApi.get(botId!).then((r) => r.data),
     enabled: !!botId,
+    // Always start from what the server has now (see the flow editor)
+    staleTime: 0,
+    gcTime: 0,
   });
 
   // The app lives in an undo history so every change can be undone with Ctrl/Cmd+Z
@@ -88,6 +91,15 @@ export default function AppBuilderPage() {
       history.reset(remote.draft);
     }
   }, [remote, app, searchParams, setSearchParams, toast, history, t]);
+
+  // A newer copy from the server replaces what is shown, unless there are unsaved changes here
+  const shown = useRef({ app, dirty, reset: history.reset });
+  shown.current = { app, dirty, reset: history.reset };
+  useEffect(() => {
+    const { app: current, dirty: unsaved, reset } = shown.current;
+    if (!remote || current === null || unsaved) return;
+    if (JSON.stringify(remote.draft) !== JSON.stringify(current)) reset(remote.draft);
+  }, [remote]);
 
   const update = (fn: (prev: MiniApp) => MiniApp, options?: UpdateOptions) => {
     history.update(fn, options);
