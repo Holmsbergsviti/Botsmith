@@ -1,5 +1,10 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'A chat and a Mini App, made to match': 'Чат и Mini App, подобранные друг к другу',
+  'When you start a new bot you can now pick a bundle: a chat bot and a Mini App for the same business, loaded together': 'Начиная нового бота, можно выбрать набор: чат-бот и Mini App для одного бизнеса, которые загружаются вместе',
+  '10 bundles to start from: barbershop, bakery, coaching, pet care, guesthouse, conference, giveaway, podcast, launch waitlist and help center': '10 наборов для старта: барбершоп, пекарня, коучинг, уход за питомцами, гостевой дом, конференция, розыгрыш, подкаст, лист ожидания запуска и центр помощи',
+  "Chat buttons can open the bot's own Mini App, with no link to paste (the new App button in the flow builder)": 'Кнопки в чате могут открывать собственное Mini App бота, без вставки ссылки (новая кнопка «Приложение» в конструкторе сценария)',
+  'Answers collected in the chat and in the app land in the same Submissions list': 'Ответы, собранные в чате и в приложении, попадают в один список заявок',
   'More templates and safer deleting': 'Больше шаблонов и более безопасное удаление',
   '8 new bot templates: support tickets, ratings, launch waitlist, property enquiries, giveaway, welcome series, movie picker and a free trial class': '8 новых шаблонов ботов: обращения в поддержку, оценки, лист ожидания запуска, заявки на недвижимость, розыгрыш, серия приветствий, выбор фильма и бесплатное пробное занятие',
   '8 new Mini App templates: barbershop, bakery pre-orders, podcast, conference, pet care, coaching sessions, giveaway and guesthouse': '8 новых шаблонов Mini App: барбершоп, предзаказ в пекарне, подкаст, конференция, уход за питомцами, коуч-сессии, розыгрыш и гостевой дом',

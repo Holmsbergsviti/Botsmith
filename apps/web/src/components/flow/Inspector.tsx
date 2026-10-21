@@ -2,7 +2,7 @@ import React from 'react';
 import ImageField from '../ImageField';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Plus, Trash2, Link2 } from 'lucide-react';
+import { Plus, Trash2, Link2, Smartphone } from 'lucide-react';
 import { conditionOperators, flowLanguages, inputTypes, waitUnits, type FlowNode } from '@hob/flow';
 import Input from '../ui/Input';
 import Textarea from '../ui/Textarea';
@@ -130,7 +130,9 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
-                    {button.url !== undefined ? (
+                    {button.openOwnApp ? (
+                      <p className="px-1 text-xs text-gray-500">{t("Opens this bot's Mini App inside Telegram. Publish the app so the button shows.")}</p>
+                    ) : button.url !== undefined ? (
                       <>
                         <Input aria-label={t('Button link')} placeholder="https://" value={button.url} onChange={(e) => set({ url: e.target.value })} />
                         <label className="flex items-center gap-2 text-xs text-gray-600">
@@ -166,9 +168,18 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
               >
                 <Link2 className="w-3.5 h-3.5" /> {t('Link')}
               </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() =>
+                  onChange({ ...block, buttons: [...(block.buttons ?? []), { id: newId(), label: t('Open the app'), openOwnApp: true }] })
+                }
+              >
+                <Smartphone className="w-3.5 h-3.5" /> {t('App')}
+              </Button>
             </div>
           </div>
-          {!(block.buttons ?? []).some((b) => !b.url) && (
+          {!(block.buttons ?? []).some((b) => !b.url && !b.openOwnApp) && (
             <GoTo label={t('Then go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
           )}
         </>

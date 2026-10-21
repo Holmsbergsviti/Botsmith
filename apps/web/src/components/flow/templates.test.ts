@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { appSchema, flowSchema } from '@hob/flow';
 import { FLOW_TEMPLATES } from './templates';
 import { APP_TEMPLATES } from '../miniapp/appBlocks';
+import { BUNDLES } from '../../content/bundles';
 
 // The Templates page keys cards by id and ?template=<id> picks one, so ids must be unique.
 describe('templates', () => {
@@ -15,5 +16,25 @@ describe('templates', () => {
   it('are valid flows and apps', () => {
     for (const t of FLOW_TEMPLATES) expect(flowSchema.safeParse({ version: 1, nodes: t.nodes }).success, t.id).toBe(true);
     for (const t of APP_TEMPLATES) expect(appSchema.safeParse(t.app).success, t.id).toBe(true);
+  });
+
+  it('bundles have unique ids and are valid on both sides', () => {
+    const ids = BUNDLES.map((b) => b.id);
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+    for (const b of BUNDLES) {
+      expect(flowSchema.safeParse({ version: 1, nodes: b.flow }).success, `${b.id} flow`).toBe(true);
+      expect(appSchema.safeParse(b.app).success, `${b.id} app`).toBe(true);
+    }
+  });
+
+  it('bundles link the chat to the app, and share form names where both collect answers', () => {
+    for (const b of BUNDLES) {
+      const opensApp = b.flow.some((n) => n.type === 'message' && n.buttons?.some((btn) => btn.openOwnApp));
+      expect(opensApp, `${b.id} chat opens the app`).toBe(true);
+      expect(b.app.blocks.some((blk) => blk.type === 'button' && blk.action === 'close'), `${b.id} app goes back to the chat`).toBe(true);
+      const appForms = new Set(b.app.blocks.flatMap((blk) => (blk.type === 'form' ? [blk.formName] : [])));
+      const chatForms = b.flow.flatMap((n) => (n.type === 'form' ? [n.formName] : []));
+      for (const name of chatForms) expect(appForms.has(name), `${b.id}: chat form "${name}" exists in the app`).toBe(true);
+    }
   });
 });

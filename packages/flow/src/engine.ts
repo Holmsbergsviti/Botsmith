@@ -26,6 +26,8 @@ export interface OutButton {
   url?: string;
   /** Open `url` as a Telegram Mini App */
   app?: boolean;
+  /** Open this bot's own Mini App; the sender swaps in its address (or drops the button if it has no app) */
+  ownApp?: boolean;
 }
 
 export type Action =
@@ -259,14 +261,16 @@ function advance(
           imageUrl: node.imageUrl,
           buttons: buttons.length
             ? buttons.map((b) =>
-                b.url
-                  ? { label: tr(b.label, b.translations), url: b.url, app: b.openAsApp || undefined }
-                  : { label: tr(b.label, b.translations), data: reply ? undefined : callbackData(node.id, b.id) },
+                b.openOwnApp
+                  ? { label: tr(b.label, b.translations), ownApp: true }
+                  : b.url
+                    ? { label: tr(b.label, b.translations), url: b.url, app: b.openAsApp || undefined }
+                    : { label: tr(b.label, b.translations), data: reply ? undefined : callbackData(node.id, b.id) },
               )
             : undefined,
           keyboard: buttons.length ? (reply ? 'reply' : 'inline') : undefined,
         });
-        if (buttons.some((b) => !b.url)) return node.id;
+        if (buttons.some((b) => !b.url && !b.openOwnApp)) return node.id;
         id = node.next;
         break;
       }

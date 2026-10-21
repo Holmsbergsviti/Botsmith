@@ -413,4 +413,19 @@ describe('analytics', () => {
     expect(first.visited).toEqual(['s', 'a', 'q']);
     expect(step(flow, first.session, { kind: 'text', text: 'Ann' }).visited).toEqual(['b']);
   });
+
+  it('shows an "open my app" button without waiting for a click', () => {
+    const withApp = flowSchema.parse({
+      version: 1,
+      nodes: [
+        { id: 'start', type: 'start', trigger: '/start', next: 'hi' },
+        { id: 'hi', type: 'message', text: 'Welcome', buttons: [{ id: 'app', label: 'Open the app', openOwnApp: true }], next: 'more' },
+        { id: 'more', type: 'message', text: 'Anything else?' },
+      ],
+    });
+    const r = step(withApp, newSession(), { kind: 'text', text: '/start' });
+    expect(texts(r)).toEqual(['Welcome', 'Anything else?']);
+    const first = r.actions[0];
+    expect(first.type === 'send' && first.buttons).toEqual([{ label: 'Open the app', ownApp: true }]);
+  });
 });

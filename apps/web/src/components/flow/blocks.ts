@@ -156,7 +156,7 @@ export function outHandles(node: FlowNode, t: TFn = english): OutHandle[] {
       }));
     }
     case 'message': {
-      const clickable = (node.buttons ?? []).filter((b) => !b.url);
+      const clickable = (node.buttons ?? []).filter((b) => !b.url && !b.openOwnApp);
       if (clickable.length) return clickable.map((b) => ({ id: `btn:${b.id}`, label: b.label, target: b.next }));
       return [{ id: 'next', label: '', target: node.next }];
     }

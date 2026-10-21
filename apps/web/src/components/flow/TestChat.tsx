@@ -62,6 +62,10 @@ export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
   };
 
   const press = (b: OutButton) => {
+    if (b.ownApp) {
+      setBubbles((all) => [...all, { from: 'system', text: t("This opens your Mini App inside Telegram once the bot is published.") }]);
+      return;
+    }
     if (b.url) {
       window.open(b.url, '_blank', 'noopener');
       return;
@@ -131,7 +135,7 @@ export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
                     onClick={() => press(btn)}
                     className="w-full rounded-lg bg-white/80 hover:bg-white px-3 py-1.5 text-sm text-sky-700 font-medium shadow-sm"
                   >
-                    {btn.url ? (btn.app ? '📱 ' : '🔗 ') : ''}
+                    {btn.ownApp ? '📱 ' : btn.url ? (btn.app ? '📱 ' : '🔗 ') : ''}
                     {btn.label}
                   </button>
                 ))}
@@ -162,10 +166,10 @@ export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
           {keyboard.map((btn, j) => (
             <button
               key={j}
-              onClick={() => (btn.url ? press(btn) : sendText(btn.label))}
+              onClick={() => (btn.url || btn.ownApp ? press(btn) : sendText(btn.label))}
               className="rounded-lg bg-gray-100 hover:bg-gray-200 px-2 py-2 text-sm text-hob-charcoal"
             >
-              {btn.app ? '📱 ' : ''}
+              {btn.app || btn.ownApp ? '📱 ' : ''}
               {btn.label}
             </button>
           ))}
@@ -178,7 +182,7 @@ export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
 function render(action: Action, setKeyboard: (k: OutButton[]) => void, t: TFn): Bubble[] {
   switch (action.type) {
     case 'send':
-      if (action.keyboard === 'reply') setKeyboard((action.buttons ?? []).filter((b) => !b.url || b.app));
+      if (action.keyboard === 'reply') setKeyboard((action.buttons ?? []).filter((b) => !b.url || b.app || b.ownApp));
       return [
         { from: 'bot', text: action.text, imageUrl: action.imageUrl, buttons: action.buttons, inline: action.keyboard !== 'reply' },
       ];

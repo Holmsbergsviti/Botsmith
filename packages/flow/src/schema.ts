@@ -25,6 +25,8 @@ export const buttonSchema = z.object({
   url: z.string().url().optional(),
   // Open `url` as a Telegram Mini App inside Telegram instead of the browser
   openAsApp: z.boolean().optional(),
+  // Open this bot's own Mini App. No link to type: Botsmith fills it in when the message is sent.
+  openOwnApp: z.boolean().optional(),
 });
 
 // inline: buttons attached under the message. keyboard: buttons that replace the
