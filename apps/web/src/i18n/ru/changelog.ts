@@ -1,5 +1,7 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Sign in with Telegram on the website': 'Вход через Telegram на сайте',
+  'The log in and sign up pages now have Continue with Telegram: the Botsmith bot sends you a link that signs you in. Your account is the same one you use in the Telegram app': 'На страницах входа и регистрации появилась кнопка «Продолжить через Telegram»: бот Botsmith присылает ссылку, по которой вы входите. Аккаунт тот же, что и в приложении Telegram',
   'Place Mini App blocks where you want them': 'Размещайте блоки Mini App где хотите',
   'A Try it switch above the preview lets you use your app like a visitor: open the questions, press the buttons, fill the form. Nothing is sent or charged': 'Переключатель «Попробовать» над предпросмотром позволяет пользоваться приложением как посетитель: раскрывать вопросы, нажимать кнопки, заполнять форму. Ничего не отправляется и не списывается',
   'A narrow block can now sit on the left, in the centre or on the right of its row, or anywhere in between: use the Position buttons and the arrows next to the block': 'Узкий блок теперь можно поставить слева, по центру или справа в строке, либо где-то между: используйте кнопки «Положение» и стрелки рядом с блоком',

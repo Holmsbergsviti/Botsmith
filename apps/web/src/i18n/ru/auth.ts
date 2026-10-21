@@ -32,6 +32,9 @@ const ru: Record<string, string> = {
 
   'By continuing with Google you agree to the {terms} and {privacy}.': 'Продолжая через Google, вы принимаете {terms} и {privacy}.',
   'or with email': 'или по email',
+  'Telegram sends you a link to finish signing in.': 'Telegram пришлёт вам ссылку, чтобы завершить вход.',
+  'This sign-in link has expired. Tap Continue with Telegram again.': 'Срок действия ссылки для входа истёк. Нажмите «Продолжить через Telegram» ещё раз.',
+  'Back to log in': 'Назад ко входу',
   'Google sign-in failed. Please try again.': 'Не удалось войти через Google. Попробуйте ещё раз.',
   'Google sign-in is not set up yet': 'Вход через Google ещё не настроен',
 };
