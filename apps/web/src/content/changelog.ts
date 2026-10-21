@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'A quick guide to your bot',
+    tag: 'New',
+    items: [
+      'A Quick guide on every bot page explains the chat builder and the Mini App builder, how Save and Publish work, and what each section is for. Hide it when you know your way around, and bring it back with the Guide button',
+      'A ? button in both builders explains what is on that screen',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Start fresh after testing',
     tag: 'New',
     items: [
