@@ -21,6 +21,7 @@ import membershipRoutes from './routes/memberships.js';
 import analyticsRoutes from './routes/analytics.js';
 import inlineRoutes from './routes/inline.js';
 import billingRoutes from './routes/billing.js';
+import notificationRoutes from './routes/notifications.js';
 import broadcastRoutes from './routes/broadcasts.js';
 import statsRoutes from './routes/stats.js';
 import templateRoutes, { applyTemplateRoutes } from './routes/templates.js';
@@ -104,6 +105,7 @@ export async function buildServer() {
       await api.register(analyticsRoutes, { prefix: '/bots/:id' });
       await api.register(inlineRoutes, { prefix: '/bots/:id' });
       await api.register(billingRoutes, { prefix: '/billing' });
+      await api.register(notificationRoutes, { prefix: '/notifications' });
       await api.register(broadcastRoutes, { prefix: '/bots/:id' });
       await api.register(publicAppRoutes, { prefix: '/public/apps/:botId' });
       await api.register(uploadRoutes, { prefix: '/uploads' });

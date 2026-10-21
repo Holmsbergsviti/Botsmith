@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import type { FastifyInstance } from 'fastify';
 import type { Bot } from '@hob/db';
 import { planInfo } from './plans.js';
+import { clearNotice } from './notices.js';
 import { decryptToken, encryptToken } from './crypto.js';
 import { deleteWebhook, getMe, isBotToken, setWebhook } from './telegram.js';
 
@@ -180,6 +181,7 @@ export async function replaceKey(fastify: FastifyInstance, bot: Bot, token: stri
     throw new BotError('Invalid bot token. Please check and try again.');
   }
   const saved = await fastify.prisma.bot.update({ where: { id: bot.id }, data: { token: encryptToken(token) } });
+  await clearNotice(fastify, bot.userId, `key_problem:${bot.id}`);
   return saved.isActive ? activateBot(fastify, saved) : saved;
 }
 

@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'A notifications inbox for your account',
+    tag: 'New',
+    items: [
+      'A bell in the top bar collects what you should know: a bot about to pause or paused, a bot key Telegram rejects, a payment problem, a subscription ending, or the Free plan limit',
+      'It only tells you. Botsmith never changes your plan or your bots because of a notification',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'See what is new at a glance',
     tag: 'New',
     items: [

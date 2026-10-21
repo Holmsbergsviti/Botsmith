@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'A notifications inbox for your account': 'Входящие уведомления для аккаунта',
+  'A bell in the top bar collects what you should know: a bot about to pause or paused, a bot key Telegram rejects, a payment problem, a subscription ending, or the Free plan limit': 'Колокольчик в верхней панели собирает то, что вам стоит знать: бот скоро встанет на паузу или уже на паузе, Telegram отклоняет ключ бота, проблема с платежом, подписка заканчивается или достигнут лимит тарифа Free',
+  'It only tells you. Botsmith never changes your plan or your bots because of a notification': 'Оно только сообщает. Botsmith никогда не меняет ваш тариф или ботов из-за уведомления',
   'See what is new at a glance': 'Новое видно с первого взгляда',
   'The Inbox and Submissions cards on a bot, and the bot in Your bots, now show a count of what arrived since you last looked: 1, 3, 10 or 99+': 'На карточках «Входящие» и «Заявки» у бота и у самого бота в списке теперь виден счётчик того, что пришло с вашего последнего визита: 1, 3, 10 или 99+',
   'Opening Inbox or Submissions clears the count': 'Открытие «Входящих» или «Заявок» обнуляет счётчик',

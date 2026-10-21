@@ -37,6 +37,27 @@ model User {
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
   bots            Bot[]
+  notifications   Notification[]
+}
+
+// The account's inbox: things the owner should know (a bot about to pause, a payment problem, a limit reached).
+// Botsmith only tells; it never changes the plan or anything else because of them.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // What happened, e.g. "bot_paused". The website words it from kind and data, so it can be translated.
+  kind      String
+  data      Json      @default("{}")
+  // Page that deals with it, e.g. /bots/<id>
+  link      String?
+  // The same event is added once: one notice per key
+  dedupeKey String
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt])
 }
 
 model Bot {
