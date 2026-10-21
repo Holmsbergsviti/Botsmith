@@ -19,6 +19,7 @@ const TEXT_KEYS = new Set([
   'a',
   'hours',
   'buttonText',
+  'homeTitle',
   'formName',
   'value',
   'placeholder',
