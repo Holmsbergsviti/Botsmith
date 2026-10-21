@@ -140,8 +140,15 @@ export async function connectToken(fastify: FastifyInstance, bot: Bot, token: st
   if (!bot.isDemo) throw new BotError('This bot is already connected to Telegram.');
   if (!isBotToken(token)) throw new BotError('That doesn\'t look like a bot token. Copy it again from @BotFather.');
   const telegramBotId = telegramIdFromToken(token);
-  if (await fastify.prisma.bot.findUnique({ where: { telegramBotId }, select: { id: true } })) {
-    throw new BotError('That Telegram bot is already in Botsmith. Add it from "New bot" to share it instead.', 409);
+  const taken = await fastify.prisma.bot.findUnique({ where: { telegramBotId }, select: { name: true, userId: true } });
+  if (taken) {
+    // One Telegram bot can only be run by one Botsmith bot, so say whose it is and what to do instead
+    throw new BotError(
+      taken.userId === bot.userId
+        ? `That key already belongs to your bot "${taken.name}". Each Telegram bot can only be in one place, so make a new bot in @BotFather (/newbot) and paste its key here.`
+        : 'This bot key is already connected to another Botsmith account, and one Telegram bot can only be connected once. To publish this draft, make a new bot in @BotFather (/newbot) and paste its new key. To work on that existing bot together instead, add its key from the New bot screen ("Add it now").',
+      409,
+    );
   }
   let botInfo;
   try {
