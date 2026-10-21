@@ -3,6 +3,7 @@ import { USAGE_WARNINGS, estimateBill, formatPeople, formatUsd } from '@hob/flow
 import { decryptToken } from './crypto.js';
 import { monthlyPeople, planInfo } from './plans.js';
 import { notifyOwner } from './runtime.js';
+import { addNotice } from './notices.js';
 
 // Tells Free owners in Telegram when their bots reach 80% and 100% of the plan's
 // monthly people, once per level per month. Grow has no limit, so no warnings.
@@ -35,6 +36,14 @@ export async function checkUsageWarnings(fastify: FastifyInstance, now = new Dat
     // Already told about this level (or a higher one) this month
     const [warnedMonth, warnedPercent] = (owner.usageWarning ?? '').split(':');
     if (warnedMonth === month && Number(warnedPercent) >= percent) continue;
+
+    // Also in the account inbox. It only tells: Botsmith never changes the plan by itself
+    await addNotice(fastify, owner.id, {
+      kind: level >= 1 ? 'usage_limit' : 'usage_warning',
+      data: { percent, people, limit },
+      link: '/account#plan',
+      dedupeKey: `usage:${month}:${percent}`,
+    });
 
     const bot = owner.bots[0];
     if (!bot) continue;

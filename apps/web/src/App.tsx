@@ -23,6 +23,7 @@ import MembersPage from './pages/MembersPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import InlinePage from './pages/InlinePage';
 import AccountPage from './pages/AccountPage';
+import NotificationsPage from './pages/NotificationsPage';
 import WhatsNewPage from './pages/WhatsNewPage';
 import LegalPage from './pages/LegalPage';
 import TelegramEntryPage from './pages/TelegramEntryPage';
@@ -114,6 +115,14 @@ export default function App() {
               <Suspense fallback={null}>
                 <MiniAppPage />
               </Suspense>
+            }
+          />
+          <Route
+            path="/notifications"
+            element={
+              <ProtectedRoute>
+                <NotificationsPage />
+              </ProtectedRoute>
             }
           />
           <Route

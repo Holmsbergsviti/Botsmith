@@ -71,6 +71,33 @@ const ru: Record<string, string> = {
   'Type DELETE to confirm': 'Введите DELETE для подтверждения',
   'Delete everything': 'Удалить всё',
   'Delete my account': 'Удалить мой аккаунт',
+
+  // Account inbox
+  Notifications: 'Уведомления',
+  '"{bot}" will pause on {date}': 'Бот «{bot}» встанет на паузу {date}',
+  'Nobody has used it for a while (Free plan). Message it or edit it to keep it running, or switch to Grow so it never pauses.': 'Им давно никто не пользовался (тариф Free). Напишите ему или измените его, чтобы он продолжал работать, или перейдите на Grow, где боты не ставятся на паузу.',
+  '"{bot}" was paused': 'Бот «{bot}» поставлен на паузу',
+  'Nobody used it for 30 days (Free plan). Open it and press Activate to restart it any time.': 'Им не пользовались 30 дней (тариф Free). Откройте его и нажмите «Включить», чтобы перезапустить в любой момент.',
+  'Telegram rejected the key of "{bot}"': 'Telegram отклонил ключ бота «{bot}»',
+  "The key was probably revoked or changed in @BotFather, so the bot can't answer anyone. Paste the new key on the bot page.": 'Ключ, скорее всего, отозвали или заменили в @BotFather, поэтому бот никому не отвечает. Вставьте новый ключ на странице бота.',
+  "You are at {percent}% of the Free plan's people": 'Вы использовали {percent}% людей тарифа Free',
+  'Your bots reached {people} of the {limit} people in the Free plan this month. Grow has no limit. Your plan only changes if you change it.': 'Ваши боты набрали {people} из {limit} человек тарифа Free в этом месяце. У Grow ограничения нет. Тариф меняется только по вашему решению.',
+  'You reached the Free plan limit': 'Вы достигли лимита тарифа Free',
+  'Your bots reached {limit} people this month, the limit of the Free plan. Grow has no limit. Your plan only changes if you change it.': 'Ваши боты набрали {limit} человек в этом месяце — лимит тарифа Free. У Grow ограничения нет. Тариф меняется только по вашему решению.',
+  "A payment didn't go through": 'Платёж не прошёл',
+  'Update your card on the Account page to keep Grow and selling.': 'Обновите карту на странице аккаунта, чтобы сохранить Grow и продажи.',
+  'Your subscription ends on {date}': 'Ваша подписка заканчивается {date}',
+  'After that your account goes back to the Free plan. You can start Grow again on the Account page whenever you like.': 'После этого аккаунт вернётся на тариф Free. Вы можете снова подключить Grow на странице аккаунта в любой момент.',
+  'You are back on the Free plan': 'Вы снова на тарифе Free',
+  'Your subscription ended, so your account moved to Free. You can switch back to Grow on the Account page any time.': 'Подписка закончилась, поэтому аккаунт перешёл на Free. Вернуться на Grow можно на странице аккаунта в любой момент.',
+  'A customer could not pay': 'Клиент не смог оплатить',
+  "Your bot can't take payments until you add a card on your Account page. Botsmith charges a small share of what your bots sell.": 'Бот не сможет принимать оплату, пока вы не добавите карту на странице аккаунта. Botsmith берёт небольшую долю от продаж ваших ботов.',
+  Notice: 'Уведомление',
+  'Mark all as read': 'Отметить все прочитанными',
+  'Things you should know about your bots and your plan. We only tell you here: nothing changes unless you change it.': 'То, что вам стоит знать о ботах и тарифе. Мы только сообщаем здесь: ничего не меняется, пока вы сами этого не сделаете.',
+  'Nothing here yet': 'Пока ничего нет',
+  "If a bot is about to pause, a payment fails or you reach a limit, you'll see it here.": 'Если бот скоро встанет на паузу, платёж не пройдёт или вы достигнете лимита, это появится здесь.',
+  Unread: 'Не прочитано',
 };
 
 export default ru;

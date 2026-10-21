@@ -3,6 +3,7 @@ import { FREE_IDLE_PAUSE_DAYS, FREE_IDLE_WARN_DAYS } from '@hob/flow';
 import { decryptToken } from './crypto.js';
 import { notifyOwner } from './runtime.js';
 import { pauseBot } from './botService.js';
+import { addNotice } from './notices.js';
 
 // Free-plan bots that nobody has used or edited for a month are paused (Grow bots never are), so
 // abandoned bots don't sit on Telegram forever. The owner is told a week before, a paused bot
@@ -94,10 +95,23 @@ export async function pauseIdleBots(fastify: FastifyInstance, now = new Date()):
           `Nobody has used this bot for a while, so it will pause in ${todo.days} ${todo.days === 1 ? 'day' : 'days'} (Free plan). Message it or edit it to keep it running, or switch to Grow so it never pauses.\n${link}`.trim(),
         ).catch((err) => fastify.log.warn({ err, botId: bot.id }, 'Idle warning failed'));
         await fastify.prisma.bot.update({ where: { id: bot.id }, data: { idleWarnedAt: now } });
+        const pausesAt = new Date(last.getTime() + FREE_IDLE_PAUSE_DAYS * DAY);
+        await addNotice(fastify, bot.userId, {
+          kind: 'bot_pausing',
+          data: { botId: bot.id, bot: bot.name, pausesAt: pausesAt.toISOString() },
+          link: `/bots/${bot.id}`,
+          dedupeKey: `bot_pausing:${bot.id}:${pausesAt.toISOString().slice(0, 10)}`,
+        });
         warned++;
       } else {
         await pauseBot(fastify, bot);
         await fastify.prisma.bot.update({ where: { id: bot.id }, data: { autoPausedAt: now } });
+        await addNotice(fastify, bot.userId, {
+          kind: 'bot_paused',
+          data: { botId: bot.id, bot: bot.name },
+          link: `/bots/${bot.id}`,
+          dedupeKey: `bot_paused:${bot.id}:${now.toISOString().slice(0, 10)}`,
+        });
         await notifyOwner(
           owner,
           `This bot was paused because nobody used it for ${FREE_IDLE_PAUSE_DAYS} days (Free plan). Open it and press Activate to restart it any time.\n${link}`.trim(),

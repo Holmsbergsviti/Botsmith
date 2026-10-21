@@ -4,6 +4,7 @@ import type { Billing, Plan } from '@hob/db';
 import { estimateBill, type Bill } from '@hob/flow';
 import { aiAnswersThisMonth } from './ai.js';
 import { monthlyPeople, starsEarned } from './plans.js';
+import { addNotice } from './notices.js';
 
 // Billing through Lemon Squeezy (merchant of record, so it handles tax and works
 // from Serbia). Every account that sells or is on Grow keeps a card on file through
@@ -71,6 +72,7 @@ export async function noteBlockedSale(
     data: { sellNoticeAt: new Date() },
   });
   if (!claimed.count) return;
+  await addNotice(fastify, userId, { kind: 'card_missing', data: {}, link: '/account#plan', dedupeKey: `card_missing:${new Date().toISOString().slice(0, 10)}` });
   const web = (process.env.WEB_URL ?? process.env.API_URL ?? '').replace(/\/$/, '');
   await notify(`A customer tried to pay in your bot, but payments are off. ${NO_CARD_WARNING}\n${web}/account#plan`).catch(() => undefined);
 }
@@ -161,6 +163,19 @@ export async function applySubscriptionEvent(fastify: FastifyInstance, event: Su
   // Without a card there's no Grow
   if (a.status === 'expired' || a.status === 'unpaid') {
     await fastify.prisma.user.update({ where: { id: userId }, data: { plan: 'FREE' } });
+    await addNotice(fastify, userId, { kind: 'plan_ended', data: {}, link: '/account#plan', dedupeKey: `plan_ended:${subscriptionId}:${new Date().toISOString().slice(0, 7)}` });
+  }
+  // Tell the owner about it in the account inbox; these notices only inform
+  if (a.status === 'past_due' || a.status === 'unpaid' || a.status === 'paused') {
+    await addNotice(fastify, userId, { kind: 'payment_failed', data: {}, link: '/account#plan', dedupeKey: `payment_failed:${subscriptionId}:${new Date().toISOString().slice(0, 10)}` });
+  }
+  if (a.status === 'cancelled' && fields.endsAt) {
+    await addNotice(fastify, userId, {
+      kind: 'subscription_ending',
+      data: { date: fields.endsAt.toISOString() },
+      link: '/account#plan',
+      dedupeKey: `subscription_ending:${subscriptionId}:${fields.endsAt.toISOString().slice(0, 10)}`,
+    });
   }
   return `${name}: ${a.status}`;
 }

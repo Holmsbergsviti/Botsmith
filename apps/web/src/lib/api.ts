@@ -288,6 +288,21 @@ export const billingApi = {
   portal: () => api.get<{ url: string }>('/billing/portal'),
 };
 
+// The account inbox
+export interface Notice {
+  id: string;
+  kind: string;
+  data: Record<string, string | number>;
+  link: string | null;
+  createdAt: string;
+  readAt: string | null;
+}
+export const notificationsApi = {
+  list: () => api.get<{ notifications: Notice[]; unread: number }>('/notifications'),
+  /** Mark some (ids) or all of them as read */
+  read: (ids?: string[]) => api.post('/notifications/read', ids ? { ids } : {}),
+};
+
 // Templates
 export const templatesApi = {
   list: () => api.get<{ templates: Template[] }>('/templates'),

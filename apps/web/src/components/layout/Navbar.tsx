@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Bot, LogOut, LayoutDashboard, BookTemplate, Plus, UserCircle, Sparkles, Menu, X } from 'lucide-react';
+import { ArrowRight, Bell, Bot, LogOut, LayoutDashboard, BookTemplate, Plus, UserCircle, Sparkles, Menu, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { LanguageSwitch, useT } from '../../i18n';
+import { notificationsApi } from '../../lib/api';
+import NewBadge from '../NewBadge';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -12,6 +15,14 @@ export default function Navbar() {
   // Phones: the links live in a menu that drops down from the top bar
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => setMenuOpen(false), [location.pathname]);
+  // Unread notices: checked every minute while the site is open
+  const { data: inbox } = useQuery({
+    queryKey: ['notifications'],
+    queryFn: () => notificationsApi.list().then((r) => r.data),
+    enabled: !!user,
+    refetchInterval: 60_000,
+  });
+  const unread = inbox?.unread ?? 0;
 
   const handleLogout = () => {
     logout();
@@ -37,6 +48,10 @@ export default function Navbar() {
                 <Plus className="w-4 h-4" /> <span className="hidden min-[520px]:inline">{t('New bot')}</span>
               </Link>
               <LanguageSwitch dark />
+              <Link to="/notifications" aria-label={t('Notifications')} className="relative p-2 rounded-lg hover:bg-white/10">
+                <Bell className="w-5 h-5" />
+                <NewBadge count={unread} className="absolute -right-0.5 -top-0.5 !bg-hob-gold !text-hob-charcoal" />
+              </Link>
               <button
                 aria-label={menuOpen ? t('Close menu') : t('Open menu')}
                 aria-expanded={menuOpen}
@@ -63,6 +78,10 @@ export default function Navbar() {
               </Link>
               {/* Less used: icons with tooltips */}
               <span className="flex items-center gap-1 pl-2 border-l border-white/15">
+                <Link to="/notifications" title={t('Notifications')} aria-label={t('Notifications')} className="relative p-2 rounded-lg text-white/70 hover:text-hob-gold hover:bg-white/10">
+                  <Bell className="w-4 h-4" />
+                  <NewBadge count={unread} className="absolute -right-0.5 -top-0.5 !bg-hob-gold !text-hob-charcoal" />
+                </Link>
                 <Link to="/whats-new" title={t("What's new")} aria-label={t("What's new")} className="p-2 rounded-lg text-white/70 hover:text-hob-gold hover:bg-white/10">
                   <Sparkles className="w-4 h-4" />
                 </Link>
@@ -105,6 +124,7 @@ export default function Navbar() {
           {[
             { to: '/dashboard', label: 'Your bots', icon: <LayoutDashboard className="w-5 h-5" /> },
             { to: '/templates', label: 'Templates', icon: <BookTemplate className="w-5 h-5" /> },
+            { to: '/notifications', label: 'Notifications', icon: <Bell className="w-5 h-5" /> },
             { to: '/whats-new', label: "What's new", icon: <Sparkles className="w-5 h-5" /> },
             { to: '/account', label: 'Account', icon: <UserCircle className="w-5 h-5" /> },
           ].map((item) => (
