@@ -658,10 +658,8 @@ function FlowEditor() {
         unpublished={!!remote?.hasUnpublishedChanges}
         published={!!remote?.publishedAt}
         saving={saving}
-        publishing={publishing}
         blocked={!!problem}
         onSave={() => void save()}
-        onPublish={() => void publish()}
       />
 
       <div className="flex-1 flex min-h-0 relative">
