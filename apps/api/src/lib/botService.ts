@@ -146,7 +146,7 @@ export async function connectToken(fastify: FastifyInstance, bot: Bot, token: st
     throw new BotError(
       taken.userId === bot.userId
         ? `That key already belongs to your bot "${taken.name}". Each Telegram bot can only be in one place, so make a new bot in @BotFather (/newbot) and paste its key here.`
-        : 'That Telegram bot is already in Botsmith under another account. To share it instead, add its key from Your bots, New bot, "Add it now".',
+        : 'This bot key is already connected to another Botsmith account, and one Telegram bot can only be connected once. To publish this draft, make a new bot in @BotFather (/newbot) and paste its new key. To work on that existing bot together instead, add its key from the New bot screen ("Add it now").',
       409,
     );
   }
