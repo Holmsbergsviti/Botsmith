@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { activeLanguage, translateServerError } from '../i18n';
+import { queryClient } from './queryClient';
 import type { AppStats, Bill, Flow, GroupSettings, InlineItem, MiniApp, PlanId } from '@hob/flow';
 
 const api = axios.create({
@@ -17,7 +18,15 @@ api.interceptors.request.use((config) => {
 });
 
 api.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    // After any change, everything cached is out of date. Mark it all stale (without refetching what's
+    // on screen right now, which the page handles itself), so the next screen that shows it loads fresh data
+    // instead of the copy from before the edit or delete.
+    if (res.config.method && res.config.method.toLowerCase() !== 'get') {
+      queryClient.invalidateQueries({ refetchType: 'none' });
+    }
+    return res;
+  },
   (err) => {
     // Server messages are English; show them in the reader's language
     const data = err.response?.data;
