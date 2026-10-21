@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Connect Telegram to your account': 'Подключите Telegram к своему аккаунту',
+  'Signed up with email or Google? On the Account page, Connect Telegram ties your Telegram account to it, so opening Botsmith in Telegram shows the same account and bots': 'Регистрировались по email или через Google? На странице аккаунта кнопка «Подключить Telegram» привяжет к нему ваш аккаунт Telegram, и Botsmith в Telegram покажет тот же аккаунт и ботов',
+  'If your Telegram account already has its own bots, the two stay separate': 'Если у вашего аккаунта Telegram уже есть свои боты, аккаунты остаются раздельными',
   'Sign in with Telegram on the website': 'Вход через Telegram на сайте',
   'The log in and sign up pages now have Continue with Telegram: the Botsmith bot sends you a link that signs you in. Your account is the same one you use in the Telegram app': 'На страницах входа и регистрации появилась кнопка «Продолжить через Telegram»: бот Botsmith присылает ссылку, по которой вы входите. Аккаунт тот же, что и в приложении Telegram',
   'A quick guide to your bot': 'Краткий путеводитель по вашему боту',

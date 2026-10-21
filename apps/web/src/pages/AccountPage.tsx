@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Activity, AlertTriangle, Check, CreditCard, ExternalLink, KeyRound, LogOut, Trash2 } from 'lucide-react';
+import { Activity, AlertTriangle, Check, CreditCard, ExternalLink, KeyRound, LogOut, Send, Trash2 } from 'lucide-react';
 import { authApi, billingApi, type BillingInfo, type Plan } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useConfirm } from '../context/ConfirmContext';
@@ -180,6 +180,7 @@ export default function AccountPage() {
           </Card>
         </div>
 
+        <ConnectTelegram connected={!!user.viaTelegram} name={user.telegramName ?? null} />
         <ChangePassword hasPassword={!!user.hasPassword} hasEmail={!!user.email} />
         <SignOutEverywhere />
         <DeleteAccount
@@ -266,6 +267,59 @@ function Card({ icon, title, children, danger }: { icon: React.ReactNode; title:
       </div>
       {children}
     </section>
+  );
+}
+
+/** Ties the Telegram account to this one, so signing in from Telegram opens the same account and bots */
+function ConnectTelegram({ connected, name }: { connected: boolean; name: string | null }) {
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const { t } = useT();
+  const [busy, setBusy] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+
+  // After the link is opened, check every few seconds (for three minutes) whether Telegram has connected
+  useEffect(() => {
+    if (!waiting || connected) return;
+    const check = setInterval(() => void qc.invalidateQueries({ queryKey: ['me'] }), 3000);
+    const stop = setTimeout(() => setWaiting(false), 3 * 60_000);
+    return () => {
+      clearInterval(check);
+      clearTimeout(stop);
+    };
+  }, [waiting, connected, qc]);
+
+  const connect = async () => {
+    setBusy(true);
+    try {
+      const { data } = await authApi.telegramLink();
+      window.open(data.url, '_blank', 'noopener');
+      setWaiting(true);
+    } catch (err) {
+      toast(errorMessage(err, t('Something went wrong. Please try again.')), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card icon={<Send className="w-5 h-5" />} title={t('Telegram')}>
+      {connected ? (
+        <p className="text-sm text-gray-600 flex items-center gap-1.5">
+          <Check className="w-4 h-4 text-green-600" /> {name ? t('Connected as {name}. Signing in from Telegram opens this account.', { name }) : t('Connected. Signing in from Telegram opens this account.')}
+        </p>
+      ) : (
+        <>
+          <p className="text-sm text-gray-500 mb-4">
+            {t('Connect your Telegram account so that opening Botsmith in Telegram shows this account and its bots. It opens the Botsmith bot: tap Start there.')}
+          </p>
+          <Button variant="ghost" loading={busy} onClick={() => void connect()}>
+            <Send className="w-4 h-4" /> {t('Connect Telegram')}
+          </Button>
+          {waiting && <p className="text-xs text-gray-500 mt-3">{t('Waiting for Telegram… tap Start in the Botsmith bot, then come back here.')}</p>}
+        </>
+      )}
+    </Card>
   );
 }
 

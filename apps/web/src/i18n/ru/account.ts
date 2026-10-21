@@ -1,5 +1,11 @@
 // Account page
 const ru: Record<string, string> = {
+  Telegram: 'Telegram',
+  'Connected as {name}. Signing in from Telegram opens this account.': 'Подключён как {name}. Вход через Telegram открывает этот аккаунт.',
+  'Connected. Signing in from Telegram opens this account.': 'Подключено. Вход через Telegram открывает этот аккаунт.',
+  'Connect your Telegram account so that opening Botsmith in Telegram shows this account and its bots. It opens the Botsmith bot: tap Start there.': 'Подключите аккаунт Telegram, чтобы Botsmith в Telegram показывал этот аккаунт и его ботов. Откроется бот Botsmith: нажмите там «Старт».',
+  'Connect Telegram': 'Подключить Telegram',
+  'Waiting for Telegram… tap Start in the Botsmith bot, then come back here.': 'Ждём Telegram… нажмите «Старт» в боте Botsmith и вернитесь сюда.',
   'Your account': 'Ваш аккаунт',
   Details: 'Данные',
   'Not set yet': 'Пока не указан',

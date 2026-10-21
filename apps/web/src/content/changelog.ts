@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'Connect Telegram to your account',
+    tag: 'New',
+    items: [
+      'Signed up with email or Google? On the Account page, Connect Telegram ties your Telegram account to it, so opening Botsmith in Telegram shows the same account and bots',
+      'If your Telegram account already has its own bots, the two stay separate',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Sign in with Telegram on the website',
     tag: 'New',
     items: [
