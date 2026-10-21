@@ -76,6 +76,14 @@ const ru: Record<string, string> = {
   'URL (optional)': 'Ссылка (необязательно)',
   'Add button': 'Добавить кнопку',
   'Create command': 'Создать команду',
+
+  // A key Telegram no longer accepts
+  "Telegram no longer accepts this bot's key": 'Telegram больше не принимает ключ этого бота',
+  "The key was probably revoked or changed in @BotFather, so the bot can't answer anyone right now. In @BotFather open this bot, choose API Token and copy the new key, then paste it here.": 'Ключ, скорее всего, отозвали или заменили в @BotFather, поэтому бот сейчас никому не отвечает. В @BotFather откройте этого бота, выберите API Token, скопируйте новый ключ и вставьте его сюда.',
+  'New bot key': 'Новый ключ бота',
+  'Save new key': 'Сохранить новый ключ',
+  'New key saved. Your bot is answering again.': 'Новый ключ сохранён. Бот снова отвечает.',
+  'Could not save the key': 'Не удалось сохранить ключ',
 };
 
 export default ru;

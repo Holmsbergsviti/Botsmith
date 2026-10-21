@@ -87,6 +87,9 @@ const ru: Record<string, string> = {
   'Use in {bot}': 'Использовать в {bot}',
   'Sign up to use this': 'Зарегистрируйтесь, чтобы использовать',
   'Add a bot first': 'Сначала добавьте бота',
+
+  'Key problem': 'Проблема с ключом',
+  'Fix the key': 'Исправить ключ',
 };
 
 export default ru;

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useConfirm } from '../context/ConfirmContext';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Pencil, Trash2, Zap, ZapOff, Settings, ChevronLeft, Users, MessageSquare, Workflow, ClipboardList, Smartphone, Inbox, Megaphone, Bell, Copy, Radio, Shield, Gift, Sparkles, Crown, BarChart3, AtSign } from 'lucide-react';
+import { AlertTriangle, Plus, Pencil, Trash2, Zap, ZapOff, Settings, ChevronLeft, Users, MessageSquare, Workflow, ClipboardList, Smartphone, Inbox, Megaphone, Bell, Copy, Radio, Shield, Gift, Sparkles, Crown, BarChart3, AtSign } from 'lucide-react';
 import { botsApi, commandsApi, type Command } from '../lib/api';
 import SortableList from '../components/ui/SortableList';
 import { isTyping } from '../lib/useHistory';
@@ -200,6 +200,7 @@ export default function BotEditorPage() {
           </div>
         </div>
 
+        {botData.keyProblem && <KeyProblemBanner botId={botData.id} />}
         {botData.practice && <DraftBanner onPublish={() => setPublishing(true)} />}
         {publishing && <PublishDialog botId={id!} onClose={() => setPublishing(false)} />}
 
@@ -449,6 +450,47 @@ function NextStep({ practice, username, onPublish, flowPath }: { practice: boole
 }
 
 /** A draft bot: build and test freely; the bot key is only asked for when publishing. */
+/** Telegram rejects the bot's key (revoked or changed in @BotFather): the bot can't answer anyone until a new one is pasted. */
+function KeyProblemBanner({ botId }: { botId: string }) {
+  const { t } = useT();
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const [key, setKey] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await botsApi.updateKey(botId, key);
+      setKey('');
+      qc.invalidateQueries({ queryKey: ['bot', botId] });
+      qc.invalidateQueries({ queryKey: ['bots'] });
+      toast(t('New key saved. Your bot is answering again.'), 'success');
+    } catch (err) {
+      toast((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? t('Could not save the key'), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div role="alert" className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 sm:p-5">
+      <p className="flex items-center gap-2 font-semibold text-red-800">
+        <AlertTriangle className="w-5 h-5 shrink-0" /> {t("Telegram no longer accepts this bot's key")}
+      </p>
+      <p className="mt-1 text-sm text-red-900/80">
+        {t("The key was probably revoked or changed in @BotFather, so the bot can't answer anyone right now. In @BotFather open this bot, choose API Token and copy the new key, then paste it here.")}
+      </p>
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+        <Input aria-label={t('New bot key')} placeholder="123456789:AA…" value={key} onChange={(e) => setKey(e.target.value)} />
+        <Button size="sm" variant="danger" loading={saving} disabled={!key.trim()} onClick={save} className="sm:shrink-0">
+          {t('Save new key')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function DraftBanner({ onPublish }: { onPublish: () => void }) {
   const { t } = useT();
   return (

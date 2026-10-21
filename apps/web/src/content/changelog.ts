@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'Botsmith now notices a revoked bot key',
+    tag: 'New',
+    items: [
+      'If a bot key is revoked or changed in @BotFather, Botsmith now shows a red notice on the bot and "Key problem" in Your bots, instead of still saying Live',
+      'Paste the new key right on the bot page and the bot starts answering again, with no need to rebuild anything',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Try it right away, and never lose changes by accident',
     tag: 'Improved',
     items: [

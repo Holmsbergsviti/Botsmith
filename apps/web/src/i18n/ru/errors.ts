@@ -97,6 +97,9 @@ const ru: Record<string, string> = {
   'Telegram refused: {reason}': 'Telegram отказал: {reason}',
   'The AI service answered with an error ({status}).': 'Сервис ИИ ответил ошибкой ({status}).',
   'This bot reached the safety limit of {count} AI answers today. It resets at midnight UTC.': 'Бот достиг дневного лимита в {count} ответ ИИ. Он сбросится в полночь по UTC.|Бот достиг дневного лимита в {count} ответа ИИ. Он сбросится в полночь по UTC.|Бот достиг дневного лимита в {count} ответов ИИ. Он сбросится в полночь по UTC.',
+
+  'Paste the new key from @BotFather': 'Вставьте новый ключ из @BotFather',
+  'That key belongs to a different Telegram bot. Paste the new key of this same bot from @BotFather (Bot Settings, API Token).': 'Этот ключ принадлежит другому Telegram-боту. Вставьте новый ключ этого же бота из @BotFather (Bot Settings, API Token).',
 };
 
 export default ru;
