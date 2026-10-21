@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'A chat and a Mini App, made to match',
+    tag: 'New',
+    items: [
+      'When you start a new bot you can now pick a bundle: a chat bot and a Mini App for the same business, loaded together',
+      '10 bundles to start from: barbershop, bakery, coaching, pet care, guesthouse, conference, giveaway, podcast, launch waitlist and help center',
+      'Chat buttons can open the bot\'s own Mini App, with no link to paste (the new App button in the flow builder)',
+      'Answers collected in the chat and in the app land in the same Submissions list',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'More templates and safer deleting',
     tag: 'New',
     items: [

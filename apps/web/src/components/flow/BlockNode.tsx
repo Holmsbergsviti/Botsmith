@@ -14,7 +14,7 @@ export default function BlockNode({ data, selected }: NodeProps<BlockNodeType>) 
   const meta = BLOCKS[block.type];
   const Icon = meta.icon;
   const handles = outHandles(block, t);
-  const urlButtons = block.type === 'message' ? (block.buttons ?? []).filter((b) => b.url) : [];
+  const urlButtons = block.type === 'message' ? (block.buttons ?? []).filter((b) => b.url || b.openOwnApp) : [];
 
   return (
     <div
@@ -40,7 +40,7 @@ export default function BlockNode({ data, selected }: NodeProps<BlockNodeType>) 
         <div className="px-3 pb-2 flex flex-wrap gap-1">
           {urlButtons.map((b) => (
             <span key={b.id} className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
-              {b.openAsApp ? '📱' : '🔗'} {b.label}
+              {b.openAsApp || b.openOwnApp ? '📱' : '🔗'} {b.label}
             </span>
           ))}
         </div>

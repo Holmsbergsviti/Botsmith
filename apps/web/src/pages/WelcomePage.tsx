@@ -1,27 +1,31 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Calendar, ChevronLeft, HelpCircle, MessageCircle, Smartphone, Sparkles, ShoppingBag, Target, Utensils } from 'lucide-react';
-import { botsApi } from '../lib/api';
+import { Calendar, ChevronLeft, HelpCircle, Layers, MessageCircle, Smartphone, Sparkles, ShoppingBag, Target, Utensils } from 'lucide-react';
+import { appsApi, botsApi, flowsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
 import Spinner from '../components/ui/Spinner';
 import { GOALS } from '../content/goals';
+import { BUNDLES } from '../content/bundles';
 import { FLOW_TEMPLATES } from '../components/flow/templates';
 import { APP_TEMPLATES } from '../components/miniapp/appBlocks';
+import { layout } from '../components/flow/blocks';
+import { localizeNodes } from '../components/flow/localize';
+import { localizeApp } from '../components/miniapp/localize';
 import { useT } from '../i18n';
 
 const ICONS = { sell: ShoppingBag, book: Calendar, quiz: Sparkles, help: HelpCircle, leads: Target, other: Utensils };
 
 type Goal = (typeof GOALS)[number];
-type Kind = 'chat' | 'app';
+type Kind = 'both' | 'chat' | 'app';
 
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
 
 /**
- * First stop after sign-up, in three taps: what the bot is for, what to build (chat or Mini App),
- * and a starting template. It ends in a draft bot, so no Telegram bot is needed yet.
+ * First stop after sign-up, in three taps: what the bot is for, what to build (a chat and a Mini App
+ * together, or just one), and a starting template. It ends in a draft bot, so no Telegram bot is needed yet.
  */
 export default function WelcomePage() {
   const { t } = useT();
@@ -34,11 +38,25 @@ export default function WelcomePage() {
 
   const start = async (template: string) => {
     setBusy(template);
+    const bundle = kind === 'both' ? BUNDLES.find((b) => b.id === template) : undefined;
     try {
-      const { data } = await botsApi.practice(t('My first bot'));
+      const { data } = await botsApi.practice(bundle ? t(bundle.name) : t('My first bot'));
       qc.invalidateQueries({ queryKey: ['bots'] });
+      const botId = data.bot.id;
+      if (bundle) {
+        // Both halves are saved as drafts in the bot, so the chat's "open the app" button has an app to open
+        try {
+          await flowsApi.save(botId, { version: 1, nodes: layout(localizeNodes(bundle.flow, t)) });
+          await appsApi.save(botId, localizeApp(bundle.app, t));
+          toast(t('"{name}" is ready as a chat and a Mini App. Try both, then publish.', { name: t(bundle.name) }), 'success');
+        } catch (err) {
+          toast(errorMessage(err, t('The draft was created, but the template could not be loaded.')), 'error');
+        }
+        navigate(`/bots/${botId}`);
+        return;
+      }
       const query = template ? `?template=${template}` : '';
-      navigate(`/bots/${data.bot.id}/${kind === 'app' ? 'app' : 'flow'}${query}`);
+      navigate(`/bots/${botId}/${kind === 'app' ? 'app' : 'flow'}${query}`);
     } catch (err) {
       toast(errorMessage(err, t('Could not create a draft')), 'error');
       setBusy(null);
@@ -46,12 +64,16 @@ export default function WelcomePage() {
   };
 
   const back = () => (kind ? setKind(null) : setGoal(null));
+  const pick = <T extends { id: string }>(ids: readonly string[], list: T[]) =>
+    ids.map((id) => list.find((item) => item.id === id)).flatMap((item) => (item ? [item] : []));
   const cards =
-    goal && kind === 'chat'
-      ? goal.flow.map((id) => FLOW_TEMPLATES.find((tpl) => tpl.id === id)).flatMap((tpl) => (tpl ? [tpl] : []))
-      : goal && kind === 'app'
-        ? goal.app.map((id) => APP_TEMPLATES.find((tpl) => tpl.id === id)).flatMap((tpl) => (tpl ? [tpl] : []))
-        : [];
+    goal && kind === 'both'
+      ? pick(goal.bundle, BUNDLES)
+      : goal && kind === 'chat'
+        ? pick(goal.flow, FLOW_TEMPLATES)
+        : goal && kind === 'app'
+          ? pick(goal.app, APP_TEMPLATES)
+          : [];
 
   return (
     <div className="min-h-screen bg-hob-cream">
@@ -101,19 +123,30 @@ export default function WelcomePage() {
             <h1 className="font-serif text-2xl sm:text-3xl font-bold text-hob-indigo text-center mb-2">{t('What do you want to build?')}</h1>
             <p className="text-gray-500 text-center mb-8">{t('You can add the other one later.')}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button onClick={() => setKind('chat')} className="text-left bg-white rounded-2xl border-2 border-hob-indigo/30 p-5 hover:border-hob-indigo hover:shadow-md transition">
+              {goal.bundle.length > 0 && (
+                <button onClick={() => setKind('both')} className="sm:col-span-2 text-left bg-white rounded-2xl border-2 border-hob-indigo/30 p-5 hover:border-hob-indigo hover:shadow-md transition">
+                  <span className="inline-flex bg-hob-indigo/10 text-hob-indigo p-3 rounded-xl mb-3">
+                    <Layers className="w-6 h-6" />
+                  </span>
+                  <span className="block font-semibold text-hob-charcoal">{t('A chat bot and a Mini App together')}</span>
+                  <span className="block text-sm text-gray-500">
+                    {t('The chat answers and takes quick requests, with a button that opens the app for the full experience. Both are made to match.')}
+                  </span>
+                  <span className="inline-block mt-2 text-xs font-semibold text-hob-indigo">{t('Best for most bots')}</span>
+                </button>
+              )}
+              <button onClick={() => setKind('chat')} className="text-left bg-white rounded-2xl border border-gray-200 p-5 hover:border-hob-indigo hover:shadow-md transition">
                 <span className="inline-flex bg-hob-indigo/10 text-hob-indigo p-3 rounded-xl mb-3">
                   <MessageCircle className="w-6 h-6" />
                 </span>
-                <span className="block font-semibold text-hob-charcoal">{t('A chat bot')}</span>
+                <span className="block font-semibold text-hob-charcoal">{t('Just a chat bot')}</span>
                 <span className="block text-sm text-gray-500">{t('It talks with people step by step: menus, questions, buttons and orders.')}</span>
-                <span className="inline-block mt-2 text-xs font-semibold text-hob-indigo">{t('Best for most bots')}</span>
               </button>
               <button onClick={() => setKind('app')} className="text-left bg-white rounded-2xl border border-gray-200 p-5 hover:border-hob-indigo hover:shadow-md transition">
                 <span className="inline-flex bg-hob-gold/20 text-hob-indigo p-3 rounded-xl mb-3">
                   <Smartphone className="w-6 h-6" />
                 </span>
-                <span className="block font-semibold text-hob-charcoal">{t('A Mini App')}</span>
+                <span className="block font-semibold text-hob-charcoal">{t('Just a Mini App')}</span>
                 <span className="block text-sm text-gray-500">{t('A page that opens inside Telegram, like a small website with products and forms.')}</span>
               </button>
             </div>
@@ -136,6 +169,11 @@ export default function WelcomePage() {
                   <span>
                     <span className="block font-semibold text-hob-charcoal">{t(tpl.name)}</span>
                     <span className="block text-sm text-gray-500">{t(tpl.description)}</span>
+                    {kind === 'both' && (
+                      <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-hob-indigo/10 px-2 py-0.5 text-xs font-medium text-hob-indigo">
+                        <MessageCircle className="w-3 h-3" /> {t('Chat')} + <Smartphone className="w-3 h-3" /> {t('App')}
+                      </span>
+                    )}
                   </span>
                 </button>
               ))}

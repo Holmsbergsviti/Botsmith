@@ -8,6 +8,7 @@ import { APP_BLOCKS, APP_CATEGORIES, APP_PALETTE_GROUPS, APP_TEMPLATES } from '.
 import { appTexts } from '../components/miniapp/localize';
 import { CHANGELOG } from '../content/changelog';
 import { GOALS } from '../content/goals';
+import { BUNDLES } from '../content/bundles';
 
 // Texts kept in data (block names, templates, plans) reach the screen through t(variable),
 // which i18n.test.ts can't see, so they're listed here.
@@ -52,8 +53,16 @@ describe('i18n data', () => {
     expect(missing(GOALS.flatMap((g) => [g.title, g.hint]))).toEqual([]);
     const flows = new Set(FLOW_TEMPLATES.map((tpl) => tpl.id));
     const apps = new Set(APP_TEMPLATES.map((tpl) => tpl.id));
+    const bundles = new Set(BUNDLES.map((b) => b.id));
+    expect(GOALS.flatMap((g) => g.bundle).filter((id) => !bundles.has(id))).toEqual([]);
     expect(GOALS.flatMap((g) => g.flow).filter((id) => !flows.has(id))).toEqual([]);
     expect(GOALS.flatMap((g) => g.app).filter((id) => !apps.has(id))).toEqual([]);
+  });
+
+  it('translates bundles (chat and Mini App together)', () => {
+    expect(
+      missing(BUNDLES.flatMap((b) => [b.name, b.category, b.description, ...nodeTexts(b.flow), ...appTexts(b.app)])),
+    ).toEqual([]);
   });
 
   it('translates plans', () => {

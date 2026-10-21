@@ -1,11 +1,11 @@
-// What people want a bot for, shown on the welcome page. `flow` and `app` are the ids of the
-// FLOW_TEMPLATES and APP_TEMPLATES offered for it (the first is the best fit). The texts reach
+// What people want a bot for, shown on the welcome page. `bundle`, `flow` and `app` are the ids of the
+// BUNDLES (chat and app together), FLOW_TEMPLATES and APP_TEMPLATES offered for it (the first is the best fit). The texts reach
 // the screen through t(variable), so data.test.ts checks their Russian and that the ids exist.
 export const GOALS = [
-  { id: 'sell', title: 'Sell something', hint: 'Show products and take orders', flow: ['digital', 'food_order'], app: ['digital_shop', 'coffee_shop', 'bakery', 'coaching'] },
-  { id: 'book', title: 'Take bookings', hint: 'Let people pick a day and time', flow: ['booking', 'appointment', 'trial_class', 'event'], app: ['services', 'barbershop', 'pet_care', 'guesthouse', 'clinic', 'gym'] },
-  { id: 'quiz', title: 'Run a quiz', hint: 'Ask questions and show a score', flow: ['scored-quiz', 'quiz'], app: ['signup', 'webinar'] },
-  { id: 'help', title: 'Answer questions', hint: 'Support and FAQ in one chat', flow: ['faq', 'support_ticket', 'rating', 'feedback'], app: ['help_center', 'feedback'] },
-  { id: 'leads', title: 'Collect leads', hint: 'Get names and contacts from visitors', flow: ['leads', 'property', 'lead_magnet', 'waitlist', 'giveaway', 'welcome_series', 'newsletter'], app: ['signup', 'conference', 'newsletter', 'launch', 'giveaway_app'] },
-  { id: 'other', title: 'Something else', hint: 'Start with a simple menu', flow: ['menu', 'movie_picker', 'jobs'], app: ['links', 'portfolio', 'podcast'] },
+  { id: 'sell', title: 'Sell something', hint: 'Show products and take orders', bundle: ['bakery', 'coaching'], flow: ['digital', 'food_order'], app: ['digital_shop', 'coffee_shop', 'bakery', 'coaching'] },
+  { id: 'book', title: 'Take bookings', hint: 'Let people pick a day and time', bundle: ['barbershop', 'pet_care', 'guesthouse'], flow: ['booking', 'appointment', 'trial_class', 'event'], app: ['services', 'barbershop', 'pet_care', 'guesthouse', 'clinic', 'gym'] },
+  { id: 'quiz', title: 'Run a quiz', hint: 'Ask questions and show a score', bundle: [], flow: ['scored-quiz', 'quiz'], app: ['signup', 'webinar'] },
+  { id: 'help', title: 'Answer questions', hint: 'Support and FAQ in one chat', bundle: ['help_center'], flow: ['faq', 'support_ticket', 'rating', 'feedback'], app: ['help_center', 'feedback'] },
+  { id: 'leads', title: 'Collect leads', hint: 'Get names and contacts from visitors', bundle: ['launch', 'giveaway', 'conference'], flow: ['leads', 'property', 'lead_magnet', 'waitlist', 'giveaway', 'welcome_series', 'newsletter'], app: ['signup', 'conference', 'newsletter', 'launch', 'giveaway_app'] },
+  { id: 'other', title: 'Something else', hint: 'Start with a simple menu', bundle: ['podcast'], flow: ['menu', 'movie_picker', 'jobs'], app: ['links', 'portfolio', 'podcast'] },
 ] as const;
