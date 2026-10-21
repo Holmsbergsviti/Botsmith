@@ -89,3 +89,17 @@ describe('app pages', () => {
     expect(appSchema.safeParse({ ...multi, blocks: [button] }).success).toBe(true);
   });
 });
+
+describe('animations', () => {
+  const base = { version: 1 as const, buttonText: 'Open', accent: '#112233' };
+  const block = { id: 'a', type: 'text' as const, text: 'Hi' };
+  it('accepts an animation, its speed and delay, and a page transition', () => {
+    expect(appSchema.safeParse({ ...base, transition: 'slide', blocks: [{ ...block, anim: 'up', animSpeed: 'slow', animDelay: 'long' }] }).success).toBe(true);
+    expect(appSchema.safeParse({ ...base, blocks: [{ ...block, anim: 'pulse' }] }).success).toBe(true);
+  });
+  it('rejects ones that do not exist', () => {
+    expect(appSchema.safeParse({ ...base, blocks: [{ ...block, anim: 'spin' }] }).success).toBe(false);
+    expect(appSchema.safeParse({ ...base, blocks: [{ ...block, animSpeed: 'warp' }] }).success).toBe(false);
+    expect(appSchema.safeParse({ ...base, transition: 'flip', blocks: [block] }).success).toBe(false);
+  });
+});
