@@ -24,4 +24,13 @@ describe('new app blocks', () => {
     expect(app({ id: 'k', type: 'contact' }).success).toBe(false);
     expect(app({ id: 'r', type: 'reviews', items: [{ name: 'Ana', text: 'Hm', rating: 7 }] }).success).toBe(false);
   });
+
+  it('lets every kind of block be resized, and rejects sizes that do not exist', () => {
+    const base = { version: 1, buttonText: 'Open', accent: '#112233' };
+    const block = { id: 'a', type: 'text', text: 'Hi' };
+    expect(appSchema.safeParse({ ...base, blocks: [{ ...block, width: 'half', height: 'large' }] }).success).toBe(true);
+    expect(appSchema.safeParse({ ...base, blocks: [{ id: 'd', type: 'divider', width: 'third' }] }).success).toBe(true);
+    expect(appSchema.safeParse({ ...base, blocks: [{ ...block, width: 'wide' }] }).success).toBe(false);
+    expect(appSchema.safeParse({ ...base, blocks: [{ ...block, height: 'tiny' }] }).success).toBe(false);
+  });
 });

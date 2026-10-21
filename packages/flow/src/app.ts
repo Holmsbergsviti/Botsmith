@@ -6,10 +6,20 @@ import { z } from 'zod';
 const id = z.string().min(1).max(24);
 const url = z.string().url();
 
+// Every block can be resized. Width: the share of the row it takes, so blocks can sit side by side.
+// Height: a minimum height; pictures and videos become that tall (cropped to fit).
+export const blockWidths = ['full', 'twothirds', 'half', 'third'] as const;
+export const blockHeights = ['small', 'medium', 'large'] as const;
+const layout = {
+  width: z.enum(blockWidths).optional(),
+  height: z.enum(blockHeights).optional(),
+};
+
 export const appFieldTypes = ['text', 'number', 'email', 'phone', 'longtext'] as const;
 
 const header = z.object({
   id,
+  ...layout,
   type: z.literal('header'),
   title: z.string().min(1).max(80),
   subtitle: z.string().max(200).optional(),
@@ -18,12 +28,14 @@ const header = z.object({
 
 const text = z.object({
   id,
+  ...layout,
   type: z.literal('text'),
   text: z.string().min(1).max(4000),
 });
 
 const image = z.object({
   id,
+  ...layout,
   type: z.literal('image'),
   url,
   caption: z.string().max(200).optional(),
@@ -31,6 +43,7 @@ const image = z.object({
 
 const button = z.object({
   id,
+  ...layout,
   type: z.literal('button'),
   label: z.string().min(1).max(40),
   // link: open a web page or t.me link. close: close the app and return to the chat.
@@ -40,6 +53,7 @@ const button = z.object({
 
 const product = z.object({
   id,
+  ...layout,
   type: z.literal('product'),
   title: z.string().min(1).max(32),
   description: z.string().max(255).optional(),
@@ -50,6 +64,7 @@ const product = z.object({
 
 const form = z.object({
   id,
+  ...layout,
   type: z.literal('form'),
   formName: z.string().min(1).max(64),
   fields: z
@@ -70,6 +85,7 @@ const form = z.object({
 // Live numbers computed by the server: Stars paid in this app, or form submissions
 const progress = z.object({
   id,
+  ...layout,
   type: z.literal('progress'),
   label: z.string().min(1).max(80),
   goal: z.number().positive().max(1e9),
@@ -79,16 +95,18 @@ const progress = z.object({
 
 const leaderboard = z.object({
   id,
+  ...layout,
   type: z.literal('leaderboard'),
   title: z.string().min(1).max(80),
   limit: z.number().int().min(3).max(50),
 });
 
-const divider = z.object({ id, type: z.literal('divider') });
+const divider = z.object({ id, ...layout, type: z.literal('divider') });
 
 // Questions people can tap to open
 const faq = z.object({
   id,
+  ...layout,
   type: z.literal('faq'),
   title: z.string().max(80).optional(),
   items: z.array(z.object({ q: z.string().min(1).max(200), a: z.string().min(1).max(1000) })).min(1).max(20),
@@ -97,6 +115,7 @@ const faq = z.object({
 // Pictures in a two-column grid
 const gallery = z.object({
   id,
+  ...layout,
   type: z.literal('gallery'),
   images: z.array(z.object({ url, caption: z.string().max(80).optional() })).min(1).max(12),
 });
@@ -104,6 +123,7 @@ const gallery = z.object({
 // Live countdown to a date, e.g. a launch or an event
 const countdown = z.object({
   id,
+  ...layout,
   type: z.literal('countdown'),
   label: z.string().min(1).max(80),
   until: z.string().datetime(),
@@ -113,6 +133,7 @@ const countdown = z.object({
 // Tap to call, email, or open the map
 const contact = z.object({
   id,
+  ...layout,
   type: z.literal('contact'),
   phone: z.string().max(30).optional(),
   email: z.string().email().max(120).optional(),
@@ -124,6 +145,7 @@ const contact = z.object({
 // A YouTube or Vimeo video, or a direct .mp4 link
 const video = z.object({
   id,
+  ...layout,
   type: z.literal('video'),
   url,
   caption: z.string().max(200).optional(),
@@ -132,6 +154,7 @@ const video = z.object({
 // Features, benefits or steps, each with an emoji
 const list = z.object({
   id,
+  ...layout,
   type: z.literal('list'),
   title: z.string().max(80).optional(),
   items: z.array(z.object({ emoji: z.string().max(8).optional(), title: z.string().min(1).max(80), text: z.string().max(300).optional() })).min(1).max(20),
@@ -140,6 +163,7 @@ const list = z.object({
 // What customers say
 const reviews = z.object({
   id,
+  ...layout,
   type: z.literal('reviews'),
   title: z.string().max(80).optional(),
   items: z.array(z.object({ name: z.string().min(1).max(60), text: z.string().min(1).max(500), rating: z.number().int().min(1).max(5) })).min(1).max(12),
@@ -148,6 +172,7 @@ const reviews = z.object({
 // Two columns: a price list, opening hours, a schedule
 const rows = z.object({
   id,
+  ...layout,
   type: z.literal('rows'),
   title: z.string().max(80).optional(),
   rows: z.array(z.object({ label: z.string().min(1).max(80), value: z.string().min(1).max(80) })).min(1).max(30),
@@ -198,6 +223,8 @@ export const appSchema = z
 export type AppBlock = z.infer<typeof appBlockSchema>;
 export type AppBlockType = AppBlock['type'];
 export type MiniApp = z.infer<typeof appSchema>;
+export type BlockWidth = (typeof blockWidths)[number];
+export type BlockHeight = (typeof blockHeights)[number];
 export type AppFieldType = (typeof appFieldTypes)[number];
 
 /** Live values the server adds when serving a published app. */

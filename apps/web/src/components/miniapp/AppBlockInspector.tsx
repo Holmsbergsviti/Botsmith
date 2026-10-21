@@ -1,7 +1,7 @@
 import React from 'react';
 import ImageField from '../ImageField';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
-import { appFieldTypes, type AppBlock } from '@hob/flow';
+import { appFieldTypes, blockHeights, blockWidths, type AppBlock, type BlockHeight, type BlockWidth } from '@hob/flow';
 import Input from '../ui/Input';
 import Textarea from '../ui/Textarea';
 import Button from '../ui/Button';
@@ -396,6 +396,7 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove }:
           max={30}
         />
       )}
+      <SizeControls block={block} onChange={onChange} />
     </div>
   );
 }
@@ -403,4 +404,43 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove }:
 function toLocalInput(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+
+const WIDTH_LABEL: Record<BlockWidth, string> = { full: 'Full', twothirds: '⅔', half: '½', third: '⅓' };
+const HEIGHT_LABEL: Record<BlockHeight | 'auto', string> = { auto: 'Auto', small: 'S', medium: 'M', large: 'L' };
+
+/** Width (how much of the row) and height of any block. Blocks narrower than a row sit side by side. */
+function SizeControls({ block, onChange }: { block: AppBlock; onChange: (block: AppBlock) => void }) {
+  const { t } = useT();
+  const width = block.width ?? 'full';
+  const height = block.height ?? 'auto';
+  const segment = (active: boolean) =>
+    `flex-1 px-2 py-1.5 text-sm rounded-lg ${active ? 'bg-hob-indigo text-white' : 'text-gray-600 hover:text-hob-indigo'}`;
+  return (
+    <div className="space-y-3 border-t border-gray-100 pt-4">
+      <p className="text-sm font-semibold text-hob-charcoal">{t('Size')}</p>
+      <div>
+        <p className="mb-1 text-xs text-gray-500">{t('Width. Narrow blocks sit side by side.')}</p>
+        <div className="flex gap-1 rounded-xl border border-gray-200 bg-white p-0.5" role="group" aria-label={t('Width')}>
+          {blockWidths.map((w) => (
+            <button key={w} type="button" aria-pressed={width === w} className={segment(width === w)} onClick={() => onChange({ ...block, width: w === 'full' ? undefined : w })}>
+              {w === 'full' ? t('Full') : WIDTH_LABEL[w]}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <p className="mb-1 text-xs text-gray-500">{t('Height. Pictures and videos are cropped to fit.')}</p>
+        <div className="flex gap-1 rounded-xl border border-gray-200 bg-white p-0.5" role="group" aria-label={t('Height')}>
+          {(['auto', ...blockHeights] as const).map((h) => (
+            <button key={h} type="button" aria-pressed={height === h} className={segment(height === h)} onClick={() => onChange({ ...block, height: h === 'auto' ? undefined : h })}>
+              {h === 'auto' ? t('Auto') : HEIGHT_LABEL[h]}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="text-xs text-gray-400">{t('You can also drag the blue handles on the selected block in the preview.')}</p>
+    </div>
+  );
 }
