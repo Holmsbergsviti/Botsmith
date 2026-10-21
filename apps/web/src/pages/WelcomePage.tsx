@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Calendar, ChevronLeft, HelpCircle, Layers, MessageCircle, Smartphone, Sparkles, ShoppingBag, Target, Utensils } from 'lucide-react';
-import { appsApi, botsApi, flowsApi } from '../lib/api';
+import { botsApi } from '../lib/api';
+import { applyBundle } from '../lib/applyBundle';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
 import Spinner from '../components/ui/Spinner';
@@ -10,9 +11,6 @@ import { GOALS } from '../content/goals';
 import { BUNDLES } from '../content/bundles';
 import { FLOW_TEMPLATES } from '../components/flow/templates';
 import { APP_TEMPLATES } from '../components/miniapp/appBlocks';
-import { layout } from '../components/flow/blocks';
-import { localizeNodes } from '../components/flow/localize';
-import { localizeApp } from '../components/miniapp/localize';
 import { useT } from '../i18n';
 
 const ICONS = { sell: ShoppingBag, book: Calendar, quiz: Sparkles, help: HelpCircle, leads: Target, other: Utensils };
@@ -46,8 +44,7 @@ export default function WelcomePage() {
       if (bundle) {
         // Both halves are saved as drafts in the bot, so the chat's "open the app" button has an app to open
         try {
-          await flowsApi.save(botId, { version: 1, nodes: layout(localizeNodes(bundle.flow, t)) });
-          await appsApi.save(botId, localizeApp(bundle.app, t));
+          await applyBundle(botId, bundle, t);
           toast(t('"{name}" is ready as a chat and a Mini App. Try both, then publish.', { name: t(bundle.name) }), 'success');
         } catch (err) {
           toast(errorMessage(err, t('The draft was created, but the template could not be loaded.')), 'error');

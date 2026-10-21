@@ -1,19 +1,23 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { MessageSquare, Smartphone } from 'lucide-react';
+import { Layers, MessageSquare, Smartphone } from 'lucide-react';
 import { botsApi } from '../lib/api';
+import { applyBundle } from '../lib/applyBundle';
 import { useAuth } from '../context/AuthContext';
+import { useConfirm } from '../context/ConfirmContext';
+import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
 import Button from '../components/ui/Button';
 import { FLOW_TEMPLATES, FLOW_CATEGORIES } from '../components/flow/templates';
 import { APP_TEMPLATES, APP_CATEGORIES } from '../components/miniapp/appBlocks';
+import { BUNDLES, BUNDLE_CATEGORIES } from '../content/bundles';
 import { BLOCKS } from '../components/flow/blocks';
 import { APP_BLOCKS } from '../components/miniapp/appBlocks';
 import { cn } from '../lib/utils';
 import { useT } from '../i18n';
 
-type Kind = 'bot' | 'app';
+type Kind = 'both' | 'bot' | 'app';
 
 interface Card {
   id: string;
@@ -35,6 +39,10 @@ const BOT_CARDS: Card[] = FLOW_TEMPLATES.map((t) => ({
   ...t,
   labels: t.nodes.filter((n) => n.type !== 'start').map((n) => BLOCKS[n.type].label),
 }));
+const BOTH_CARDS: Card[] = BUNDLES.map((b) => ({
+  ...b,
+  labels: [...b.flow.filter((n) => n.type !== 'start').map((n) => BLOCKS[n.type].label), ...b.app.blocks.map((blk) => APP_BLOCKS[blk.type].label)],
+}));
 const APP_CARDS: Card[] = APP_TEMPLATES.map((t) => ({
   ...t,
   labels: t.app.blocks.map((b) => APP_BLOCKS[b.type].label),
@@ -44,7 +52,10 @@ export default function TemplatesPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { t } = useT();
-  const [kind, setKind] = useState<Kind>('bot');
+  const confirm = useConfirm();
+  const { toast } = useToast();
+  const [kind, setKind] = useState<Kind>('both');
+  const [busy, setBusy] = useState<string | null>(null);
   const [category, setCategory] = useState<string | null>(null);
   const [botId, setBotId] = useState<string>('');
 
@@ -55,13 +66,33 @@ export default function TemplatesPage() {
   });
   const targetBot = bots?.find((b) => b.id === botId) ?? bots?.[0];
 
-  const cards = kind === 'bot' ? BOT_CARDS : APP_CARDS;
-  const categories = kind === 'bot' ? FLOW_CATEGORIES : APP_CATEGORIES;
+  const cards = kind === 'both' ? BOTH_CARDS : kind === 'bot' ? BOT_CARDS : APP_CARDS;
+  const categories = kind === 'both' ? BUNDLE_CATEGORIES : kind === 'bot' ? FLOW_CATEGORIES : APP_CATEGORIES;
   const shown = useMemo(() => cards.filter((c) => !category || c.category === category), [cards, category]);
 
   // Opens the builder with the template loaded as an unsaved draft
-  const use = (templateId: string) => {
+  const use = async (templateId: string) => {
     if (!targetBot) return;
+    if (kind === 'both') {
+      const bundle = BUNDLES.find((b) => b.id === templateId);
+      if (!bundle) return;
+      const ok = await confirm({
+        title: t('Replace both drafts?'),
+        message: t('This loads the chat and the Mini App into {bot}, replacing their drafts. What is already published stays as it is until you publish.', { bot: targetBot.name }),
+        confirmLabel: t('Load both'),
+      });
+      if (!ok) return;
+      setBusy(templateId);
+      try {
+        await applyBundle(targetBot.id, bundle, t);
+        toast(t('"{name}" is ready as a chat and a Mini App. Try both, then publish.', { name: t(bundle.name) }), 'success');
+        navigate(`/bots/${targetBot.id}`);
+      } catch {
+        toast(t('Could not load the template'), 'error');
+        setBusy(null);
+      }
+      return;
+    }
     navigate(`/bots/${targetBot.id}/${kind === 'bot' ? 'flow' : 'app'}?template=${templateId}`);
   };
 
@@ -77,8 +108,8 @@ export default function TemplatesPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 mb-6">
-          <div className="grid grid-cols-2 gap-1 p-1 bg-white border border-gray-100 rounded-xl text-sm font-medium">
-            {(['bot', 'app'] as const).map((k) => (
+          <div className="grid grid-cols-3 gap-1 p-1 bg-white border border-gray-100 rounded-xl text-sm font-medium">
+            {(['both', 'bot', 'app'] as const).map((k) => (
               <button
                 key={k}
                 onClick={() => {
@@ -90,8 +121,12 @@ export default function TemplatesPage() {
                   kind === k ? 'bg-hob-indigo text-white' : 'text-gray-500 hover:text-hob-indigo',
                 )}
               >
-                {k === 'bot' ? <MessageSquare className="w-4 h-4" /> : <Smartphone className="w-4 h-4" />}
-                {k === 'bot' ? t('Chat bots ({count})', { count: BOT_CARDS.length }) : t('Mini Apps ({count})', { count: APP_CARDS.length })}
+                {k === 'both' ? <Layers className="w-4 h-4" /> : k === 'bot' ? <MessageSquare className="w-4 h-4" /> : <Smartphone className="w-4 h-4" />}
+                {k === 'both'
+                  ? t('Chat + app ({count})', { count: BOTH_CARDS.length })
+                  : k === 'bot'
+                    ? t('Chat bots ({count})', { count: BOT_CARDS.length })
+                    : t('Mini Apps ({count})', { count: APP_CARDS.length })}
               </button>
             ))}
           </div>
@@ -111,6 +146,12 @@ export default function TemplatesPage() {
             </label>
           )}
         </div>
+
+        {kind === 'both' && (
+          <p className="mb-5 text-sm text-gray-500">
+            {t('A chat bot and a Mini App for the same business, made to match: the chat opens the app, and answers from both land in one list.')}
+          </p>
+        )}
 
         <div className="flex flex-wrap gap-1.5 mb-8">
           <Chip active={!category} onClick={() => setCategory(null)}>{t('All')}</Chip>
@@ -142,7 +183,7 @@ export default function TemplatesPage() {
                   <Button size="sm" className="w-full">{t('Sign up to use this')}</Button>
                 </Link>
               ) : targetBot ? (
-                <Button size="sm" className="w-full mt-2" onClick={() => use(card.id)}>
+                <Button size="sm" className="w-full mt-2" loading={busy === card.id} disabled={busy !== null} onClick={() => use(card.id)}>
                   {t('Use in {bot}', { bot: targetBot.name })}
                 </Button>
               ) : (
