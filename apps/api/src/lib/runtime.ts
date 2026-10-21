@@ -4,6 +4,8 @@ import { Prisma } from '@hob/db';
 import { flowSchema, newSession, step, type Flow, type FlowEvent, type Session } from '@hob/flow';
 import { botApi, sendFlowMessage, sendInvoice } from './telegram.js';
 import { sendMembershipOffer } from './memberships.js';
+import { loadPublishedApp, miniAppUrl } from './app.js';
+import { resolveOwnApp } from './ownApp.js';
 import { PAYMENTS_OFF_TEXT, noteBlockedSale, ownerCanSell } from './billing.js';
 
 interface RunContext {
@@ -135,12 +137,16 @@ export async function runFlow(
         case 'checkJoin':
           check = action;
           break;
-        case 'send':
-          await sendFlowMessage(ctx.token, ctx.chatId, action);
+        case 'send': {
+          const wantsApp = action.buttons?.some((b) => b.ownApp);
+          const appUrl = wantsApp && (await loadPublishedApp(fastify, ctx.botId)) ? miniAppUrl(ctx.botId) : null;
+          const buttons = resolveOwnApp(action.buttons, appUrl);
+          await sendFlowMessage(ctx.token, ctx.chatId, { ...action, buttons, keyboard: buttons ? action.keyboard : undefined });
           await fastify.prisma.message.create({
             data: { botId: ctx.botId, botUserId: ctx.botUserId, direction: 'OUT', text: action.text },
           });
           break;
+        }
         case 'invoice':
         case 'membershipInvoice':
           // Selling needs a card on file (Botsmith charges a share of sales)
