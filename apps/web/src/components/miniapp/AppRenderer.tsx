@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Copy, Menu, Plus, Trash2, X } from 'lucide-react';
-import { GRID_COLUMNS, HOME_PAGE, appPages, blockStart, blockWidths, videoEmbedUrl, widthSpans, type AppBlock, type AppStats, type BlockHeight, type BlockWidth, type MiniApp } from '@hob/flow';
+import { GRID_COLUMNS, HOME_PAGE, appPages, blockStart, blockWidths, videoEmbedUrl, widthSpans, type AnimDelay, type AnimSpeed, type AppBlock, type AppStats, type BlockAnimation, type BlockHeight, type BlockWidth, type MiniApp } from '@hob/flow';
 import SortableList from '../ui/SortableList';
 import { useT } from '../../i18n';
 
@@ -182,7 +182,9 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
           <ToolButton label={t('Delete')} onClick={() => controls.remove(block.id)} danger><Trash2 className="w-4 h-4" /></ToolButton>
         </div>
       )}
-      <Block block={block} app={app} stats={stats} handlers={handlers} onPage={go} />
+      <Reveal key={preview ? 'edit' : 'view'} block={block} active={!preview}>
+        <Block block={block} app={app} stats={stats} handlers={handlers} onPage={go} />
+      </Reveal>
       {preview && controls && selectedId === block.id && (
         <>
           {(['left', 'right'] as const).map((side) => (
@@ -258,7 +260,7 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
           renderItem={(block, i, handle) => wrap(block, i, handle)}
         />
       ) : (
-        <div className="grid grid-cols-12 gap-4">
+        <div key={page.id} className={`grid grid-cols-12 gap-4 ${nav && app.transition && app.transition !== 'none' ? `app-page-${app.transition}` : ''}`}>
           {blocks.map((block, i) => wrap(block, i))}
         </div>
       )}
@@ -289,6 +291,57 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
           ))}
         </nav>
       )}
+    </div>
+  );
+}
+
+// How a block looks before it appears, per animation
+const REVEAL_FROM: Record<Exclude<BlockAnimation, 'pulse'>, string> = {
+  fade: 'none',
+  up: 'translateY(24px)',
+  down: 'translateY(-24px)',
+  left: 'translateX(-32px)',
+  right: 'translateX(32px)',
+  zoom: 'scale(0.92)',
+};
+const DURATION: Record<AnimSpeed, number> = { fast: 300, normal: 600, slow: 1000 };
+const DELAY: Record<AnimDelay, number> = { short: 200, long: 500 };
+const prefersStill = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** Plays a block's animation when it scrolls into view. Not in the builder's edit view (blocks stay put while you edit); Try it shows it. */
+function Reveal({ block, active, children }: { block: AppBlock; active: boolean; children: React.ReactNode }) {
+  const anim = block.anim;
+  const still = !active || !anim || anim === 'pulse' || prefersStill() || typeof IntersectionObserver === 'undefined';
+  const [shown, setShown] = useState(still);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (still || shown || !el) return;
+    const watcher = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) {
+        setShown(true);
+        watcher.disconnect();
+      }
+    }, { threshold: 0.1 });
+    watcher.observe(el);
+    return () => watcher.disconnect();
+  }, [still, shown]);
+
+  if (!anim || !active) return <>{children}</>;
+  if (anim === 'pulse') return <div className="app-pulse h-full">{children}</div>;
+  const ms = DURATION[block.animSpeed ?? 'normal'];
+  const delay = block.animDelay ? DELAY[block.animDelay] : 0;
+  return (
+    <div
+      ref={ref}
+      className="h-full"
+      style={{
+        opacity: shown ? 1 : 0,
+        transform: shown ? 'none' : REVEAL_FROM[anim],
+        transition: `opacity ${ms}ms ease ${delay}ms, transform ${ms}ms ease ${delay}ms`,
+      }}
+    >
+      {children}
     </div>
   );
 }

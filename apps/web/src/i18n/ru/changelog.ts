@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Animations in your Mini App': 'Анимации в вашем Mini App',
+  'Give any block an animation: fade in, slide in from a side, zoom in, or a pulse that keeps a button catching the eye. Choose the speed and a short or long wait before it starts': 'Добавьте любому блоку анимацию: плавное появление, выезд сбоку, увеличение или пульсацию, которая привлекает внимание к кнопке. Выберите скорость и короткую или длинную паузу перед началом',
+  'Blocks play their animation when someone scrolls to them. Switch the preview to Try it to watch them': 'Блоки проигрывают анимацию, когда до них долистывают. Переключите предпросмотр на «Попробовать», чтобы посмотреть',
+  'Apps with several pages can fade or slide when people move between pages. People who ask their phone to reduce motion see none of it': 'В приложениях с несколькими страницами при переходе между ними можно включить затухание или сдвиг. Те, кто просит телефон уменьшить анимацию, её не увидят',
   'Mini App templates with pages': 'Шаблоны Mini App со страницами',
   'Ten bigger Mini App templates are now split into pages (for example Menu, Reviews and Visit for a café, or Classes, Membership and Free trial for a gym), some with a ☰ menu and some with tabs': 'Десять больших шаблонов Mini App теперь разделены на страницы (например, «Меню», «Отзывы» и «Визит» для кафе или «Занятия», «Абонемент» и «Пробное» для спортзала), где-то с меню ☰, где-то с вкладками',
   'The chat and app bundles that use them come with the pages too': 'Наборы «чат и приложение», в которых они используются, тоже приходят со страницами',
