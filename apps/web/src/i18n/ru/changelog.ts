@@ -1,5 +1,7 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Sign in with Telegram on the website': 'Вход через Telegram на сайте',
+  'The log in and sign up pages now have Continue with Telegram: the Botsmith bot sends you a link that signs you in. Your account is the same one you use in the Telegram app': 'На страницах входа и регистрации появилась кнопка «Продолжить через Telegram»: бот Botsmith присылает ссылку, по которой вы входите. Аккаунт тот же, что и в приложении Telegram',
   'A quick guide to your bot': 'Краткий путеводитель по вашему боту',
   'A Quick guide on every bot page explains the chat builder and the Mini App builder, how Save and Publish work, and what each section is for. Hide it when you know your way around, and bring it back with the Guide button': 'Краткий путеводитель на странице каждого бота объясняет конструктор чата и конструктор Mini App, как работают «Сохранить» и «Опубликовать» и для чего каждый раздел. Скройте его, когда освоитесь, и верните кнопкой «Путеводитель»',
   'A ? button in both builders explains what is on that screen': 'Кнопка «?» в обоих конструкторах объясняет, что есть на этом экране',

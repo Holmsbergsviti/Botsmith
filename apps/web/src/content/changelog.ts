@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'Sign in with Telegram on the website',
+    tag: 'New',
+    items: [
+      'The log in and sign up pages now have Continue with Telegram: the Botsmith bot sends you a link that signs you in. Your account is the same one you use in the Telegram app',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'A quick guide to your bot',
     tag: 'New',
     items: [
