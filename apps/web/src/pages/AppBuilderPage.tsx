@@ -398,6 +398,8 @@ export default function AppBuilderPage() {
                       setBlocks((blocks) => blocks.filter((b) => b.id !== id));
                       setSelectedId(null);
                     },
+                    // Dragging the handles resizes continuously, so a whole drag is one undo step
+                    resize: (id, patch) => setBlocks((blocks) => blocks.map((b) => (b.id === id ? { ...b, ...patch } : b)), { coalesce: `resize-${id}` }),
                   }}
                 />
               </div>

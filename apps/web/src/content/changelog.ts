@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'Resize every block in your Mini App',
+    tag: 'New',
+    items: [
+      'Every block can now be a full row, two thirds, a half or a third wide, so blocks can sit side by side (two buttons, a picture next to a text)',
+      'Set a block taller or shorter too: pictures and videos are cropped to the height you pick',
+      'Drag the blue handles on the selected block in the preview, or use the new Size buttons next to the block',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Start fresh after testing',
     tag: 'New',
     items: [

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, Copy, Plus, Trash2 } from 'lucide-react';
-import { videoEmbedUrl, type AppBlock, type AppStats, type MiniApp } from '@hob/flow';
+import { videoEmbedUrl, type AppBlock, type AppStats, type BlockHeight, type BlockWidth, type MiniApp } from '@hob/flow';
 import SortableList from '../ui/SortableList';
 import { useT } from '../../i18n';
 
@@ -29,8 +29,19 @@ interface Props {
     move: (id: string, dir: -1 | 1) => void;
     duplicate: (id: string) => void;
     remove: (id: string) => void;
+    /** Resize: drag the block's right edge (width) or bottom edge (height) */
+    resize: (id: string, patch: { width?: BlockWidth; height?: BlockHeight }) => void;
   };
 }
+
+// Blocks sit on a six-column grid: a block takes 6 (full), 4 (two thirds), 3 (half) or 2 (a third) of them
+const SPAN: Record<BlockWidth, string> = { full: 'col-span-6', twothirds: 'col-span-4', half: 'col-span-3', third: 'col-span-2' };
+const WIDTH_SHARE: [BlockWidth, number][] = [['third', 1 / 3], ['half', 1 / 2], ['twothirds', 2 / 3], ['full', 1]];
+const MIN_HEIGHT: Record<BlockHeight, string> = { small: '6rem', medium: '10rem', large: '16rem' };
+// Heights of pictures and videos (a header's round picture and a gallery's tiles scale with it)
+const MEDIA_HEIGHT: Record<BlockHeight, string> = { small: 'h-28', medium: 'h-44', large: 'h-72' };
+const HEIGHT_PX: [BlockHeight, number][] = [['small', 112], ['medium', 176], ['large', 288]];
+const nearest = <V,>(options: [V, number][], target: number): V => options.reduce((best, o) => (Math.abs(o[1] - target) < Math.abs(best[1] - target) ? o : best))[0];
 
 // Telegram passes its theme as CSS variables; fall back to a light theme elsewhere
 const T = {
@@ -44,9 +55,47 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
   const preview = !!onSelect;
   const { t } = useT();
 
+  // Drag a block's right edge: it snaps to a third, half, two thirds or the full row
+  const dragWidth = (e: React.PointerEvent, block: AppBlock) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const row = (e.currentTarget as HTMLElement).closest('.grid')?.getBoundingClientRect();
+    const left = (e.currentTarget as HTMLElement).closest('[data-block]')?.getBoundingClientRect().left;
+    if (!row || left === undefined || !controls) return;
+    let last = block.width ?? 'full';
+    const move = (ev: PointerEvent) => {
+      const width = nearest(WIDTH_SHARE, (ev.clientX - left) / row.width);
+      if (width !== last) {
+        last = width;
+        controls.resize(block.id, { width });
+      }
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', () => window.removeEventListener('pointermove', move), { once: true });
+  };
+  // Drag the bottom edge: the block becomes small, medium or large
+  const dragHeight = (e: React.PointerEvent, block: AppBlock) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const top = (e.currentTarget as HTMLElement).closest('[data-block]')?.getBoundingClientRect().top;
+    if (top === undefined || !controls) return;
+    let last = block.height;
+    const move = (ev: PointerEvent) => {
+      const height = nearest(HEIGHT_PX, ev.clientY - top);
+      if (height !== last) {
+        last = height;
+        controls.resize(block.id, { height });
+      }
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', () => window.removeEventListener('pointermove', move), { once: true });
+  };
+
   const wrap = (block: AppBlock, index: number, handle?: React.ReactNode) => (
     <div
       key={block.id}
+      data-block
+      style={block.height ? { minHeight: MIN_HEIGHT[block.height] } : undefined}
       onClickCapture={
         preview
           ? (e) => {
@@ -60,8 +109,8 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
       }
       className={
         preview
-          ? `group relative rounded-xl cursor-pointer outline-offset-4 ${selectedId === block.id ? 'outline outline-2 outline-sky-500' : 'hover:outline hover:outline-1 hover:outline-sky-300'}`
-          : undefined
+          ? `group relative rounded-xl cursor-pointer outline-offset-4 h-full ${selectedId === block.id ? 'outline outline-2 outline-sky-500' : 'hover:outline hover:outline-1 hover:outline-sky-300'}`
+          : `h-full ${SPAN[block.width ?? 'full']}`
       }
     >
       {handle && (
@@ -94,6 +143,28 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
         </div>
       )}
       <Block block={block} app={app} stats={stats} handlers={handlers} />
+      {preview && controls && selectedId === block.id && (
+        <>
+          <div
+            data-builder-control
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={t('Drag to change the width')}
+            title={t('Drag to change the width')}
+            onPointerDown={(e) => dragWidth(e, block)}
+            className="absolute -right-2 top-1/2 z-20 h-10 w-3 -translate-y-1/2 cursor-ew-resize touch-none rounded-full bg-sky-500 shadow"
+          />
+          <div
+            data-builder-control
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label={t('Drag to change the height')}
+            title={t('Drag to change the height')}
+            onPointerDown={(e) => dragHeight(e, block)}
+            className="absolute -bottom-2 left-1/2 z-20 h-3 w-10 -translate-x-1/2 cursor-ns-resize touch-none rounded-full bg-sky-500 shadow"
+          />
+        </>
+      )}
     </div>
   );
 
@@ -101,14 +172,18 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
     <div style={{ background: T.bg, color: T.text, minHeight: '100%' }} className="px-4 py-4 space-y-4 text-[15px]">
       {onReorder ? (
         <SortableList
-          className="space-y-4"
+          className="grid grid-cols-6 gap-4"
+          grid
           items={app.blocks}
           getId={(b) => b.id}
           onReorder={onReorder}
+          itemClassName={(b) => SPAN[b.width ?? 'full']}
           renderItem={(block, i, handle) => wrap(block, i, handle)}
         />
       ) : (
-        app.blocks.map((block, i) => wrap(block, i))
+        <div className="grid grid-cols-6 gap-4">
+          {app.blocks.map((block, i) => wrap(block, i))}
+        </div>
       )}
       {preview && controls && (
         <button
@@ -139,7 +214,13 @@ function Block({ block, app, stats, handlers }: { block: AppBlock; app: MiniApp;
     case 'header':
       return (
         <div className="text-center space-y-2">
-          {block.imageUrl && <img src={block.imageUrl} alt="" className="w-24 h-24 mx-auto rounded-full object-cover" />}
+          {block.imageUrl && (
+            <img
+              src={block.imageUrl}
+              alt=""
+              className={`mx-auto rounded-full object-cover ${block.height === 'small' ? 'w-16 h-16' : block.height === 'large' ? 'w-40 h-40' : 'w-24 h-24'}`}
+            />
+          )}
           <h1 className="text-2xl font-bold" style={{ fontFamily: 'inherit' }}>{block.title}</h1>
           {block.subtitle && <p style={{ color: T.hint }}>{block.subtitle}</p>}
         </div>
@@ -149,7 +230,7 @@ function Block({ block, app, stats, handlers }: { block: AppBlock; app: MiniApp;
     case 'image':
       return (
         <figure>
-          <img src={block.url} alt={block.caption ?? ''} className="w-full rounded-xl object-cover" />
+          <img src={block.url} alt={block.caption ?? ''} className={`w-full rounded-xl object-cover ${block.height ? MEDIA_HEIGHT[block.height] : ''}`} />
           {block.caption && <figcaption style={{ color: T.hint }} className="text-xs mt-1 text-center">{block.caption}</figcaption>}
         </figure>
       );
@@ -228,7 +309,7 @@ function Block({ block, app, stats, handlers }: { block: AppBlock; app: MiniApp;
         <div className="grid grid-cols-2 gap-2">
           {block.images.map((image, i) => (
             <figure key={i}>
-              <img src={image.url} alt={image.caption ?? ''} className="w-full aspect-square rounded-xl object-cover" />
+              <img src={image.url} alt={image.caption ?? ''} className={`w-full rounded-xl object-cover ${block.height ? MEDIA_HEIGHT[block.height] : 'aspect-square'}`} />
               {image.caption && <figcaption style={{ color: T.hint }} className="text-xs mt-1 text-center">{image.caption}</figcaption>}
             </figure>
           ))}
@@ -262,12 +343,12 @@ function Block({ block, app, stats, handlers }: { block: AppBlock; app: MiniApp;
             <iframe
               src={embed}
               title={block.caption ?? t('Video')}
-              className="w-full aspect-video rounded-xl"
+              className={`w-full rounded-xl ${block.height ? MEDIA_HEIGHT[block.height] : 'aspect-video'}`}
               allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
               allowFullScreen
             />
           ) : (
-            <video src={block.url} controls playsInline className="w-full rounded-xl" />
+            <video src={block.url} controls playsInline className={`w-full rounded-xl object-cover ${block.height ? MEDIA_HEIGHT[block.height] : ''}`} />
           )}
           {block.caption && <figcaption style={{ color: T.hint }} className="text-xs mt-1 text-center">{block.caption}</figcaption>}
         </figure>

@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Resize every block in your Mini App': 'Меняйте размер любого блока в Mini App',
+  'Every block can now be a full row, two thirds, a half or a third wide, so blocks can sit side by side (two buttons, a picture next to a text)': 'Теперь любой блок может занимать всю строку, две трети, половину или треть, так что блоки встают рядом (две кнопки, картинка рядом с текстом)',
+  'Set a block taller or shorter too: pictures and videos are cropped to the height you pick': 'Блок можно сделать выше или ниже: картинки и видео обрезаются под выбранную высоту',
+  'Drag the blue handles on the selected block in the preview, or use the new Size buttons next to the block': 'Перетаскивайте синие ручки у выбранного блока в предпросмотре или используйте новые кнопки «Размер» рядом с блоком',
   'Start fresh after testing': 'Начните с чистого листа после проверок',
   'Clear the submissions, chats and statistics you collected while trying your bot out, from the bot settings or right on the Submissions, Analytics and Inbox screens': 'Очищайте заявки, чаты и статистику, накопленные при проверке бота, в настройках бота или прямо на экранах «Заявки», «Аналитика» и «Входящие»',
   'When you publish a draft to Telegram, a ticked box clears your test data as it goes live': 'При публикации черновика в Telegram отмеченный флажок очистит тестовые данные в момент запуска',

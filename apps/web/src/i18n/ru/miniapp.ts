@@ -151,6 +151,18 @@ const ru: Record<string, string> = {
   'To open the app from a message too, add a Link button in the flow builder with this link and tick "Open inside Telegram".': 'Чтобы открывать приложение и из сообщения, добавьте в конструкторе сценариев кнопку-ссылку с этим адресом и отметьте «Открывать внутри Telegram».',
   'Click or tap a block in the preview to edit it. Add new ones with the Add button.': 'Нажмите на блок в предпросмотре, чтобы изменить его. Новые добавляйте кнопкой «Добавить».',
   'Payment received, thank you! 🎉': 'Оплата получена, спасибо! 🎉',
+
+  // Resizing blocks
+  Size: 'Размер',
+  'Width. Narrow blocks sit side by side.': 'Ширина. Узкие блоки встают рядом.',
+  Width: 'Ширина',
+  Full: 'Вся',
+  'Height. Pictures and videos are cropped to fit.': 'Высота. Картинки и видео обрезаются под неё.',
+  Height: 'Высота',
+  Auto: 'Авто',
+  'You can also drag the blue handles on the selected block in the preview.': 'Можно также перетащить синие ручки у выбранного блока в предпросмотре.',
+  'Drag to change the width': 'Перетащите, чтобы изменить ширину',
+  'Drag to change the height': 'Перетащите, чтобы изменить высоту',
 };
 
 export default ru;
