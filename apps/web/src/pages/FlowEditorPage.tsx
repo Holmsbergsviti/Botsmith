@@ -92,6 +92,10 @@ function FlowEditor() {
     queryKey: ['flow', botId],
     queryFn: () => flowsApi.get(botId!).then((r) => r.data),
     enabled: !!botId,
+    // Always start from what the server has now: a copy kept from an earlier visit would miss a
+    // template loaded or a change saved since, and the editor only reads it once when it opens
+    staleTime: 0,
+    gcTime: 0,
   });
 
   // The flow's blocks are the single source of truth; canvas nodes and edges are derived.
@@ -155,6 +159,17 @@ function FlowEditor() {
       history.reset(layout(remote.draft.nodes));
     }
   }, [remote, blocks, searchParams, setSearchParams, toast, history, fitView, t]);
+
+  // A newer copy from the server (a template loaded elsewhere, another tab) replaces what is shown,
+  // unless there are unsaved changes here
+  const shown = useRef({ blocks, dirty, reset: history.reset });
+  shown.current = { blocks, dirty, reset: history.reset };
+  useEffect(() => {
+    const { blocks: current, dirty: unsaved, reset } = shown.current;
+    if (!remote || current === null || unsaved) return;
+    const next = layout(remote.draft.nodes);
+    if (JSON.stringify(next) !== JSON.stringify(current)) reset(next);
+  }, [remote]);
 
   const { update: updateHistory } = history;
   const update = useCallback(
