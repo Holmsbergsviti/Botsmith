@@ -68,6 +68,7 @@ export default function BotEditorPage() {
         welcomeMessage: settingsForm.welcomeMessage,
       });
       qc.invalidateQueries({ queryKey: ['bot', id] });
+      qc.invalidateQueries({ queryKey: ['bots'] });
       setEditSettings(false);
       toast(t('Settings saved!'), 'success');
     } catch {
@@ -89,6 +90,7 @@ export default function BotEditorPage() {
         toast(t('Bot activated! 🚀'), 'success');
       }
       qc.invalidateQueries({ queryKey: ['bot', id] });
+      qc.invalidateQueries({ queryKey: ['bots'] });
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? t('Something went wrong. Please try again.');
       toast(msg, 'error');
@@ -118,6 +120,10 @@ export default function BotEditorPage() {
     if (!ok) return;
     try {
       await botsApi.delete(id!);
+      // Drop it from the list now, so the dashboard doesn't show it while the list reloads
+      qc.removeQueries({ queryKey: ['bot', id] });
+      qc.setQueryData<{ id: string }[]>(['bots'], (list) => list?.filter((b) => b.id !== id));
+      qc.invalidateQueries({ queryKey: ['me'] });
       toast(shared ? t('Removed from your account') : t('Bot deleted'), 'info');
       navigate('/dashboard');
     } catch {

@@ -2,11 +2,13 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Plus, Bot, Zap, ZapOff } from 'lucide-react';
-import { botsApi } from '../lib/api';
+import { PLANS, formatUsd } from '@hob/flow';
+import { authApi, botsApi, type Bot as BotInfo, type User } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
 import Spinner from '../components/ui/Spinner';
 import Navbar from '../components/layout/Navbar';
+import { LiveDot } from '../components/UsageMeter';
 import { useT } from '../i18n';
 
 export default function DashboardPage() {
@@ -17,6 +19,14 @@ export default function DashboardPage() {
     queryKey: ['bots'],
     queryFn: () => botsApi.list().then((r) => r.data.bots),
   });
+  // Shares its cache with the Account page, which keeps the numbers up to date
+  const { data: me } = useQuery({
+    queryKey: ['me'],
+    queryFn: () => authApi.me().then((r) => r.data.user),
+    refetchInterval: 60_000,
+  });
+  const drafts = data?.filter((b) => b.practice) ?? [];
+  const published = data?.filter((b) => !b.practice) ?? [];
 
   const handleToggle = async (id: string, isActive: boolean) => {
     try {
@@ -48,6 +58,8 @@ export default function DashboardPage() {
           </Link>
         </div>
 
+        {me?.bill && data && data.length > 0 && <UsageStrip user={me} />}
+
         {isLoading ? (
           <div className="flex justify-center py-20">
             <Spinner className="w-10 h-10" />
@@ -55,34 +67,81 @@ export default function DashboardPage() {
         ) : !data || data.length === 0 ? (
           <EmptyState />
         ) : (
-          <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm animate-fade-up">
-            {data.map((bot) => (
-              <BotRow key={bot.id} bot={bot} onToggle={handleToggle} />
-            ))}
-          </ul>
+          <div className="space-y-8 animate-fade-up">
+            {published.length > 0 && (
+              <BotSection title={t('Published')} hint={t('Live in Telegram')}>
+                {published.map((bot) => (
+                  <BotRow key={bot.id} bot={bot} onToggle={handleToggle} />
+                ))}
+              </BotSection>
+            )}
+            {drafts.length > 0 && (
+              <BotSection title={t('Drafts')} hint={t('Build and test here, publish when you are ready')}>
+                {drafts.map((bot) => (
+                  <BotRow key={bot.id} bot={bot} onToggle={handleToggle} />
+                ))}
+              </BotSection>
+            )}
+          </div>
         )}
       </main>
     </div>
   );
 }
 
+/** This month's cost and audience at a glance; the Account page has the full breakdown. */
+function UsageStrip({ user }: { user: User }) {
+  const { t, locale } = useT();
+  const plan = user.plan ?? 'FREE';
+  const limit = user.peopleLimit === undefined ? PLANS.FREE.peopleLimit : user.peopleLimit;
+  const people = user.peopleCount ?? 0;
+  return (
+    <Link
+      to="/account#plan"
+      className="group mb-8 flex items-center gap-4 rounded-2xl border border-gray-100 bg-white px-4 py-3.5 shadow-sm transition-all hover:-translate-y-px hover:shadow-md sm:px-5"
+    >
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <p className="text-sm text-gray-500">{t('Charged so far, last 30 days')}</p>
+          <LiveDot />
+        </div>
+        <p className="mt-0.5 flex flex-wrap items-baseline gap-x-3">
+          <span className="font-serif text-2xl font-bold tabular-nums text-hob-indigo">{formatUsd(user.bill?.total ?? 0)}</span>
+          <span className="text-sm text-gray-500">
+            {limit === null
+              ? t('{count} people', { count: people })
+              : t('{used} of {limit} people', { used: people.toLocaleString(locale), limit: limit.toLocaleString(locale) })}
+            {' · '}
+            {PLANS[plan].name}
+          </span>
+        </p>
+      </div>
+      <span className="hidden shrink-0 text-sm font-medium text-hob-indigo sm:inline">{t('See details')}</span>
+      <ChevronRight className="h-5 w-5 shrink-0 text-gray-300 transition-transform group-hover:translate-x-0.5" />
+    </Link>
+  );
+}
+
+function BotSection({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <div className="mb-2 flex items-baseline gap-2 px-1">
+        <h2 className="font-serif text-lg font-bold text-hob-indigo">{title}</h2>
+        <p className="truncate text-sm text-gray-400">{hint}</p>
+      </div>
+      <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">{children}</ul>
+    </section>
+  );
+}
+
 interface BotRowProps {
-  bot: {
-    id: string;
-    name: string;
-    username?: string;
-    isActive: boolean;
-    userCount?: number;
-    shared?: boolean;
-    duplicate?: boolean;
-    practice?: boolean;
-  };
+  bot: Pick<BotInfo, 'id' | 'name' | 'username' | 'isActive' | 'userCount' | 'shared' | 'duplicate' | 'practice' | 'createdAt'>;
   onToggle: (id: string, isActive: boolean) => void;
 }
 
 /** One bot: a calm row you click to open, with a single action on the right. */
 function BotRow({ bot, onToggle }: BotRowProps) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const status = bot.practice
     ? { label: t('Draft'), dot: 'bg-hob-gold' }
     : bot.isActive
@@ -106,9 +165,15 @@ function BotRow({ bot, onToggle }: BotRowProps) {
           </span>
           {bot.username && <span className="hidden truncate text-gray-400 sm:inline">@{bot.username}</span>}
           {note && <span className="hidden text-gray-400 sm:inline">· {note}</span>}
+          {/* Tells apart bots that share a name */}
+          <span className="hidden text-gray-400 sm:inline">· {t('Created {date}', { date: new Date(bot.createdAt).toLocaleDateString(locale) })}</span>
         </p>
       </div>
-      {!bot.practice && <p className="hidden shrink-0 text-sm text-gray-500 md:block">{t('{count} users', { count: bot.userCount ?? 0 })}</p>}
+      {!bot.practice && (
+        <p className="hidden shrink-0 text-sm text-gray-500 md:block">
+          {bot.userCount === 1 ? t('1 user') : t('{count} users', { count: bot.userCount ?? 0 })}
+        </p>
+      )}
       <div className="relative z-10 shrink-0">
         {bot.practice ? (
           <Link

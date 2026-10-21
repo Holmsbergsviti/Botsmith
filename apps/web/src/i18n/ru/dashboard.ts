@@ -1,6 +1,15 @@
 // Your bots, New bot wizard and the Templates page
 const ru: Record<string, string> = {
   // Your bots
+  Published: 'Опубликованные',
+  Drafts: 'Черновики',
+  'Live in Telegram': 'Работают в Telegram',
+  'Build and test here, publish when you are ready': 'Собирайте и проверяйте здесь, публикуйте, когда будете готовы',
+  'Created {date}': 'Создан {date}',
+  '1 user': '1 пользователь',
+  '{count} people': '{count} человек|{count} человека|{count} человек',
+  '{used} of {limit} people': '{used} из {limit} человек',
+  'See details': 'Подробнее',
   'Welcome back, {name} 👋': 'С возвращением, {name} 👋',
   'Welcome back 👋': 'С возвращением 👋',
   'Manage your bots and track performance.': 'Управляйте ботами и следите за результатами.',

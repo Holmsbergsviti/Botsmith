@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'See what you will be charged, live',
+    tag: 'New',
+    items: [
+      'A live total on the Account page and above your bots shows what the last 30 days cost on your plan, updating as people use your bots',
+      'The total is broken down into people, AI answers and the share of sales',
+      'The Account page and the Your bots list have a cleaner look, with published bots and drafts in their own sections',
+      'Edits and deletes now show up everywhere right away, instead of after a refresh',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Stronger security',
     tag: 'Improved',
     items: [

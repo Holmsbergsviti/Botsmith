@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Check, CreditCard, ExternalLink, KeyRound, LogOut, Trash2, UserCircle } from 'lucide-react';
+import { Activity, AlertTriangle, Check, CreditCard, ExternalLink, KeyRound, LogOut, Trash2 } from 'lucide-react';
 import { authApi, billingApi, type BillingInfo, type Plan } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useConfirm } from '../context/ConfirmContext';
@@ -12,7 +12,8 @@ import Input from '../components/ui/Input';
 import Spinner from '../components/ui/Spinner';
 import { cn } from '../lib/utils';
 import PricingPlans from '../components/pricing/PricingPlans';
-import { PLANS, formatUsd, type Bill } from '@hob/flow';
+import UsageMeter from '../components/UsageMeter';
+import { PLANS, formatUsd } from '@hob/flow';
 import { useT, withNodes } from '../i18n';
 
 const errorMessage = (err: unknown, fallback: string) =>
@@ -28,8 +29,14 @@ export default function AccountPage() {
   const { data: user, isLoading } = useQuery({
     queryKey: ['me'],
     queryFn: () => authApi.me().then((r) => r.data.user),
+    // The usage figures change as people use your bots, so they're re-read while this page is open
+    refetchInterval: 30_000,
   });
-  const { data: billing } = useQuery({ queryKey: ['billing'], queryFn: () => billingApi.get().then((r) => r.data) });
+  const { data: billing } = useQuery({
+    queryKey: ['billing'],
+    queryFn: () => billingApi.get().then((r) => r.data),
+    refetchInterval: 30_000,
+  });
   const [busy, setBusy] = useState<string | null>(null);
 
   // Landing page "Choose plan" links here with #plan
@@ -97,20 +104,22 @@ export default function AccountPage() {
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6">
         <h1 className="font-serif text-2xl sm:text-3xl font-bold text-hob-indigo">{t('Your account')}</h1>
 
-        <Card icon={<UserCircle className="w-5 h-5" />} title={t('Details')}>
-          <dl className="grid sm:grid-cols-3 gap-4 text-sm">
-            <Detail label={t('Email')} value={user.email ?? t('Not set yet')} />
-            {user.telegramName && <Detail label={t('Telegram')} value={user.telegramName} />}
-            <Detail label={t('Member since')} value={new Date(user.createdAt).toLocaleDateString(locale)} />
-            <Detail
-              label={t('Bots')}
-              value={t('{used} of {limit}', { used: user.botCount ?? 0, limit: user.botLimit === null ? t('unlimited') : user.botLimit ?? 1 })}
-            />
-          </dl>
+        <section className="flex flex-wrap items-center gap-4 rounded-2xl border border-gray-100 bg-white p-5 sm:p-6 shadow-sm">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-hob-indigo font-serif text-2xl font-bold text-white">
+            {((user.email ?? user.telegramName ?? '?').trim()[0] ?? '?').toUpperCase()}
+          </div>
+          <div className="min-w-0 flex-1 basis-48">
+            <p className="truncate font-semibold text-hob-charcoal">{user.email ?? user.telegramName ?? t('Not set yet')}</p>
+            {user.email && user.telegramName && <p className="truncate text-sm text-gray-500">Telegram: {user.telegramName}</p>}
+            <p className="mt-0.5 text-sm text-gray-500">
+              {t('Member since {date}', { date: new Date(user.createdAt).toLocaleDateString(locale) })}
+              {' · '}
+              {t('{used} of {limit} bots', { used: user.botCount ?? 0, limit: user.botLimit === null ? t('unlimited') : user.botLimit ?? 1 })}
+            </p>
+          </div>
           <Button
             variant="ghost"
             size="sm"
-            className="mt-5"
             onClick={() => {
               logout();
               navigate('/');
@@ -118,19 +127,24 @@ export default function AccountPage() {
           >
             <LogOut className="w-4 h-4" /> {t('Log out')}
           </Button>
-        </Card>
+        </section>
 
-        <div id="plan">
-          <Card icon={<CreditCard className="w-5 h-5" />} title={t('Plan and usage')}>
-            <PeopleUsage
+        <div id="plan" className="space-y-6">
+          <Card icon={<Activity className="w-5 h-5" />} title={t('Usage and cost')}>
+            <UsageMeter
               plan={user.plan ?? 'FREE'}
-              used={user.peopleCount ?? 0}
+              people={user.peopleCount ?? 0}
               limit={user.peopleLimit === undefined ? PLANS.FREE.peopleLimit : user.peopleLimit}
               stars={user.starsEarned ?? 0}
               bill={user.bill}
               growBill={user.growBill}
             />
-            <div className="mt-6">
+          </Card>
+          <Card icon={<CreditCard className="w-5 h-5" />} title={t('Your plan')}>
+            <p className="mb-5 text-sm text-gray-600">
+              {withNodes(t('You are on {plan}.'), { plan: <strong className="text-hob-charcoal">{PLANS[user.plan ?? 'FREE'].name}</strong> })}
+            </p>
+            <div>
               <PricingPlans
                 current={user.plan ?? 'FREE'}
                 initialPeople={Math.max(user.peopleCount ?? 0, 50)}
@@ -176,80 +190,6 @@ export default function AccountPage() {
           }}
         />
       </main>
-    </div>
-  );
-}
-
-/** The last 30 days: people, Stars earned, and what that costs on your plan. */
-function PeopleUsage({
-  plan,
-  used,
-  limit,
-  stars,
-  bill,
-  growBill,
-}: {
-  plan: Plan;
-  used: number;
-  limit: number | null;
-  stars: number;
-  bill?: Bill;
-  growBill?: Bill;
-}) {
-  const { t, locale } = useT();
-  const num = (n: number) => n.toLocaleString(locale);
-  const over = limit !== null && used > limit;
-  const share = limit ? Math.min(1, used / limit) : 0;
-  return (
-    <div className="space-y-4">
-      <p className="text-sm text-gray-600">
-        {withNodes(t("You're on {plan}. In the last 30 days:"), { plan: <strong className="text-hob-charcoal">{PLANS[plan].name}</strong> })}
-      </p>
-      <div className="grid grid-cols-3 gap-2 text-center">
-        <Figure label={t('People')} value={limit === null ? num(used) : `${num(used)} / ${num(limit)}`} warn={over} />
-        <Figure label={t('Stars earned')} value={`${num(stars)} ⭐`} />
-        <Figure label={t('Would cost')} value={bill ? formatUsd(bill.total) : '…'} />
-      </div>
-      {limit !== null && (
-        <div
-          className="h-2.5 rounded-full bg-gray-100 overflow-hidden"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={limit}
-          aria-valuenow={used}
-          aria-label={t('People this month')}
-        >
-          <div
-            className={cn('h-full rounded-full', over ? 'bg-red-500' : share >= 0.8 ? 'bg-hob-gold' : 'bg-hob-indigo')}
-            style={{ width: `${Math.max(share * 100, used ? 2 : 0)}%` }}
-          />
-        </div>
-      )}
-      {bill && (
-        <p className="text-xs text-gray-500">
-          {plan === 'FREE' ? 'Free: ' : `Grow: ${t('{usd} for people', { usd: formatUsd(bill.usage) })}, `}
-          {plan !== 'FREE' && bill.aiAnswers
-            ? `${t('{usd} for {answers} AI answers', { usd: formatUsd(bill.ai), answers: num(bill.aiAnswers), count: bill.aiAnswers })}, `
-            : ''}
-          {bill.fee > 0
-            ? t('{usd} for the {percent}% share of sales', { usd: formatUsd(bill.fee), percent: Math.round(PLANS[plan].salesFee * 100) })
-            : t('no sales share')}
-          .
-          {plan === 'FREE' && growBill && (over || used > (limit ?? 0) * 0.8)
-            ? ` ${t('On Grow, the same month would cost {usd} with no people limit.', { usd: formatUsd(growBill.total) })}`
-            : ''}
-        </p>
-      )}
-      {over && <p className="text-xs text-red-600">{t("You're over the Free plan's people. Grow has no limit.")}</p>}
-    </div>
-  );
-}
-
-function Figure({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
-  return (
-    <div className="rounded-xl bg-gray-50 px-2 py-3">
-      <p className={cn('text-base sm:text-lg font-bold tabular-nums', warn ? 'text-red-600' : 'text-hob-charcoal')}>{value}</p>
-      <p className="text-[11px] text-gray-500">{label}</p>
     </div>
   );
 }
@@ -329,16 +269,6 @@ function Card({ icon, title, children, danger }: { icon: React.ReactNode; title:
   );
 }
 
-function Detail({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-gray-400 text-xs uppercase tracking-wide">{label}</dt>
-      <dd className="text-hob-charcoal font-medium mt-0.5 break-all">{value}</dd>
-    </div>
-  );
-}
-
-/** Ends every sign-in of this account, for when a device is lost or a login may have leaked. */
 function SignOutEverywhere() {
   const { toast } = useToast();
   const confirm = useConfirm();

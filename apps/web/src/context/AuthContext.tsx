@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authApi, type User } from '../lib/api';
+import { queryClient } from '../lib/queryClient';
 
 interface AuthContextValue {
   user: User | null;
@@ -18,12 +19,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(() => {
     localStorage.removeItem('hob_token');
+    // The next person to sign in on this browser must not see this account's bots
+    queryClient.clear();
     setToken(null);
     setUser(null);
   }, []);
 
   const login = useCallback((newToken: string, newUser: User) => {
     localStorage.setItem('hob_token', newToken);
+    queryClient.clear();
     setToken(newToken);
     setUser(newUser);
   }, []);

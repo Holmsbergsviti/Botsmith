@@ -1,5 +1,10 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'See what you will be charged, live': 'Смотрите, сколько с вас спишут, в реальном времени',
+  'A live total on the Account page and above your bots shows what the last 30 days cost on your plan, updating as people use your bots': 'Итог на странице аккаунта и над списком ботов показывает, сколько стоили последние 30 дней на вашем тарифе, и обновляется, пока люди пользуются ботами',
+  'The total is broken down into people, AI answers and the share of sales': 'Итог разбит на людей, ответы ИИ и долю от продаж',
+  'The Account page and the Your bots list have a cleaner look, with published bots and drafts in their own sections': 'Страница аккаунта и список ботов стали аккуратнее: опубликованные боты и черновики — в отдельных разделах',
+  'Edits and deletes now show up everywhere right away, instead of after a refresh': 'Изменения и удаления теперь сразу видны везде, а не после обновления страницы',
   'Stronger security': 'Более надёжная защита',
   'Changing your password now signs out every other device, and a new "Sign out everywhere" button on the Account page does it on demand': 'Смена пароля теперь выводит из аккаунта все остальные устройства, а новая кнопка «Выйти везде» на странице аккаунта делает это по требованию',
   'New passwords can no longer be a very common one, your email, or longer than 72 characters': 'Новый пароль теперь не может быть слишком распространённым, совпадать с email или быть длиннее 72 символов',
