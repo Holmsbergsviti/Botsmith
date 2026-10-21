@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { FastifyPluginAsync } from 'fastify';
-import type { FlowEvent } from '@hob/flow';
+import { allBlocks, type FlowEvent } from '@hob/flow';
 import type { Plan } from '@hob/db';
 import { activeSince, canServeNewPerson, planInfo } from '../lib/plans.js';
 import { sendMessage, answerCallbackQuery, answerPreCheckoutQuery, botApi } from '../lib/telegram.js';
@@ -198,7 +198,7 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
           if (q.invoice_payload.startsWith('a:')) {
             // Bought from a product block in the Mini App
             const app = await loadPublishedApp(fastify, bot.id);
-            const product = app?.blocks.find((b) => b.id === q.invoice_payload.slice(2));
+            const product = (app ? allBlocks(app) : []).find((b) => b.id === q.invoice_payload.slice(2));
             valid = product?.type === 'product' && product.price === q.total_amount && q.currency === 'XTR';
           } else if (q.invoice_payload.startsWith('m:')) {
             const node = flow?.nodes.find((n) => n.id === q.invoice_payload.slice(2));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appSchema, blockStart, centeredStart, videoEmbedUrl } from './app';
+import { HOME_PAGE, allBlocks, appPages, appSchema, blockStart, centeredStart, videoEmbedUrl, withPageBlocks } from './app';
 
 describe('video links', () => {
   it('turns YouTube and Vimeo links into players', () => {
@@ -53,5 +53,39 @@ describe('block position', () => {
     expect(centeredStart('third')).toBe(5);
     expect(centeredStart('half')).toBe(4);
     expect(centeredStart('twothirds')).toBe(3);
+  });
+});
+
+describe('app pages', () => {
+  const text = (id: string) => ({ id, type: 'text' as const, text: 'Hi' });
+  const base = { version: 1 as const, buttonText: 'Open', accent: '#112233' };
+  const multi = { ...base, blocks: [text('a')], pages: [{ id: 'p1', title: 'Prices', icon: '💰', blocks: [text('b')] }], nav: 'tabs' as const };
+
+  it('accepts an app with pages and still accepts one without', () => {
+    expect(appSchema.safeParse(multi).success).toBe(true);
+    expect(appSchema.safeParse({ ...base, blocks: [text('a')] }).success).toBe(true);
+  });
+  it('rejects an unknown menu style, too many pages and clashing ids', () => {
+    expect(appSchema.safeParse({ ...multi, nav: 'drawer' }).success).toBe(false);
+    const many = Array.from({ length: 10 }, (_, i) => ({ id: `p${i}`, title: 'P', blocks: [] }));
+    expect(appSchema.safeParse({ ...multi, pages: many }).success).toBe(false);
+    expect(appSchema.safeParse({ ...multi, pages: [{ id: 'p1', title: 'P', blocks: [text('a')] }] }).success).toBe(false);
+    expect(appSchema.safeParse({ ...multi, pages: [{ id: HOME_PAGE, title: 'P', blocks: [] }] }).success).toBe(false);
+  });
+  it('lists the home page first and finds blocks on every page', () => {
+    expect(appPages(multi).map((p) => [p.id, p.title])).toEqual([[HOME_PAGE, 'Home'], ['p1', 'Prices']]);
+    expect(appPages({ ...multi, homeTitle: 'Start' })[0]!.title).toBe('Start');
+    expect(allBlocks(multi).map((b) => b.id)).toEqual(['a', 'b']);
+  });
+  it('changes the blocks of one page only', () => {
+    const next = withPageBlocks(multi, 'p1', (blocks) => [...blocks, text('c')]);
+    expect(next.pages![0]!.blocks.map((b) => b.id)).toEqual(['b', 'c']);
+    expect(next.blocks.map((b) => b.id)).toEqual(['a']);
+    expect(withPageBlocks(multi, HOME_PAGE, () => []).blocks).toEqual([]);
+    expect(withPageBlocks(multi, 'gone', () => []).blocks).toEqual([]);
+  });
+  it('lets a button go to a page', () => {
+    const button = { id: 'g', type: 'button', label: 'Prices', action: 'page', page: 'p1' };
+    expect(appSchema.safeParse({ ...multi, blocks: [button] }).success).toBe(true);
   });
 });

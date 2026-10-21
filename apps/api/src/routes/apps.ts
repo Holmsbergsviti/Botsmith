@@ -1,7 +1,7 @@
 import { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Prisma } from '@hob/db';
-import { appInvoicePayload, appSchema, emptyApp } from '@hob/flow';
+import { allBlocks, appInvoicePayload, appSchema, emptyApp } from '@hob/flow';
 import { decryptToken } from '../lib/crypto.js';
 import { appStats, loadPublishedApp, miniAppUrl } from '../lib/app.js';
 import { createInvoiceLink, setMenuButtonWebApp } from '../lib/telegram.js';
@@ -74,7 +74,7 @@ export const appRoutes: FastifyPluginAsync = async (fastify) => {
       fastify.log.warn({ err }, 'setChatMenuButton failed');
       warning = "Published! The bot's menu button couldn't be set in Telegram, but the app is live at its link.";
     }
-    if (result.data.blocks.some((b) => b.type === 'product') && !(await ownerCanSell(fastify, bot.userId))) {
+    if (allBlocks(result.data).some((b) => b.type === 'product') && !(await ownerCanSell(fastify, bot.userId))) {
       warning = `Published. ${NO_CARD_WARNING}`;
     }
     return reply.send({ publishedAt: updated.publishedAt, url, warning });
@@ -129,7 +129,7 @@ export const publicAppRoutes: FastifyPluginAsync = async (fastify) => {
     const user = verifyInitData(body.data.initData, decryptToken(found.bot.token));
     if (!user) return reply.status(401).send({ error: 'Open this app from Telegram to submit' });
 
-    const block = found.app.blocks.find((b) => b.id === body.data.blockId);
+    const block = allBlocks(found.app).find((b) => b.id === body.data.blockId);
     if (block?.type !== 'form') return reply.status(400).send({ error: 'Form not found' });
 
     const data: Record<string, string> = {};
@@ -166,7 +166,7 @@ export const publicAppRoutes: FastifyPluginAsync = async (fastify) => {
     const user = verifyInitData(body.data.initData, token);
     if (!user) return reply.status(401).send({ error: 'Open this app from Telegram to pay' });
 
-    const product = found.app.blocks.find((b) => b.id === body.data.productId);
+    const product = allBlocks(found.app).find((b) => b.id === body.data.productId);
     if (product?.type !== 'product') return reply.status(400).send({ error: 'Product not found' });
 
     // Selling needs a card on file (Botsmith charges a share of sales)
