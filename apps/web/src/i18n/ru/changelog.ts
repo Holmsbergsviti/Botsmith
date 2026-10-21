@@ -1,5 +1,12 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'A quick guide to your bot': 'Краткий путеводитель по вашему боту',
+  'A Quick guide on every bot page explains the chat builder and the Mini App builder, how Save and Publish work, and what each section is for. Hide it when you know your way around, and bring it back with the Guide button': 'Краткий путеводитель на странице каждого бота объясняет конструктор чата и конструктор Mini App, как работают «Сохранить» и «Опубликовать» и для чего каждый раздел. Скройте его, когда освоитесь, и верните кнопкой «Путеводитель»',
+  'A ? button in both builders explains what is on that screen': 'Кнопка «?» в обоих конструкторах объясняет, что есть на этом экране',
+  'Resize every block in your Mini App': 'Меняйте размер любого блока в Mini App',
+  'Every block can now be a full row, two thirds, a half or a third wide, so blocks can sit side by side (two buttons, a picture next to a text)': 'Теперь любой блок может занимать всю строку, две трети, половину или треть, так что блоки встают рядом (две кнопки, картинка рядом с текстом)',
+  'Set a block taller or shorter too: pictures and videos are cropped to the height you pick': 'Блок можно сделать выше или ниже: картинки и видео обрезаются под выбранную высоту',
+  'Drag the blue handles on the selected block in the preview, or use the new Size buttons next to the block': 'Перетаскивайте синие ручки у выбранного блока в предпросмотре или используйте новые кнопки «Размер» рядом с блоком',
   'Personal lists: let people save things in your bot': 'Личные списки: пусть люди сохраняют что-то в вашем боте',
   'Two new blocks: Save to list remembers something a person typed (a film to watch, a wish, a note), and Show list shows it back': 'Два новых блока: «Сохранить в список» запоминает то, что написал человек (фильм, желание, заметку), а «Показать список» показывает это обратно',
   'Under the list, every item has buttons to tick it off, edit it, remove it and move it up, and ➕ adds a new one. Each person has their own list': 'Под списком у каждого пункта есть кнопки: отметить, изменить, удалить и поднять выше, а ➕ добавляет новый. У каждого человека свой список',

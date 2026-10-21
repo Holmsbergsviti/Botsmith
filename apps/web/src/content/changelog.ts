@@ -12,6 +12,25 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'A quick guide to your bot',
+    tag: 'New',
+    items: [
+      'A Quick guide on every bot page explains the chat builder and the Mini App builder, how Save and Publish work, and what each section is for. Hide it when you know your way around, and bring it back with the Guide button',
+      'A ? button in both builders explains what is on that screen',
+    ],
+  },
+  {
+    date: '2026-10-21',
+    title: 'Resize every block in your Mini App',
+    tag: 'New',
+    items: [
+      'Every block can now be a full row, two thirds, a half or a third wide, so blocks can sit side by side (two buttons, a picture next to a text)',
+      'Set a block taller or shorter too: pictures and videos are cropped to the height you pick',
+      'Drag the blue handles on the selected block in the preview, or use the new Size buttons next to the block',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Personal lists: let people save things in your bot',
     tag: 'New',
     items: [

@@ -42,6 +42,7 @@ import Button from '../components/ui/Button';
 import HomeLogo from '../components/layout/HomeLogo';
 import DraftStatus from '../components/layout/DraftStatus';
 import UnsavedBar from '../components/layout/UnsavedBar';
+import EditorHelp from '../components/EditorHelp';
 import { useUnsavedGuard } from '../lib/useUnsavedGuard';
 import Spinner from '../components/ui/Spinner';
 import BlockNode, { type BlockNodeType } from '../components/flow/BlockNode';
@@ -92,6 +93,10 @@ function FlowEditor() {
     queryKey: ['flow', botId],
     queryFn: () => flowsApi.get(botId!).then((r) => r.data),
     enabled: !!botId,
+    // Always start from what the server has now: a copy kept from an earlier visit would miss a
+    // template loaded or a change saved since, and the editor only reads it once when it opens
+    staleTime: 0,
+    gcTime: 0,
   });
 
   // The flow's blocks are the single source of truth; canvas nodes and edges are derived.
@@ -155,6 +160,17 @@ function FlowEditor() {
       history.reset(layout(remote.draft.nodes));
     }
   }, [remote, blocks, searchParams, setSearchParams, toast, history, fitView, t]);
+
+  // A newer copy from the server (a template loaded elsewhere, another tab) replaces what is shown,
+  // unless there are unsaved changes here
+  const shown = useRef({ blocks, dirty, reset: history.reset });
+  shown.current = { blocks, dirty, reset: history.reset };
+  useEffect(() => {
+    const { blocks: current, dirty: unsaved, reset } = shown.current;
+    if (!remote || current === null || unsaved) return;
+    const next = layout(remote.draft.nodes);
+    if (JSON.stringify(next) !== JSON.stringify(current)) reset(next);
+  }, [remote]);
 
   const { update: updateHistory } = history;
   const update = useCallback(
@@ -598,6 +614,7 @@ function FlowEditor() {
               <AlertTriangle className="w-5 h-5" />
             </button>
           )}
+          <EditorHelp kind="flow" />
           <div className="flex items-center">
             <IconButton title={`${t('Undo')} (${MOD}+Z)`} disabled={!history.canUndo} onClick={() => { history.undo(); setDirty(true); }}>
               <Undo2 className="w-4 h-4" />
@@ -658,10 +675,8 @@ function FlowEditor() {
         unpublished={!!remote?.hasUnpublishedChanges}
         published={!!remote?.publishedAt}
         saving={saving}
-        publishing={publishing}
         blocked={!!problem}
         onSave={() => void save()}
-        onPublish={() => void publish()}
       />
 
       <div className="flex-1 flex min-h-0 relative">
