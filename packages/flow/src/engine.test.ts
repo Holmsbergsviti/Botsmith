@@ -428,4 +428,23 @@ describe('analytics', () => {
     const first = r.actions[0];
     expect(first.type === 'send' && first.buttons).toEqual([{ label: 'Open the app', ownApp: true }]);
   });
+
+  it('saves to a personal list and shows it', () => {
+    const lists = flowSchema.parse({
+      version: 1,
+      nodes: [
+        { id: 'start', type: 'start', trigger: '/start', next: 'ask' },
+        { id: 'ask', type: 'question', text: 'Which film?', variable: 'film', next: 'save' },
+        { id: 'save', type: 'listAdd', list: 'Films', text: '{{film}} (to watch)', successText: 'Saved {{film}}!', next: 'show' },
+        { id: 'show', type: 'listShow', list: 'Films', title: 'Your films', emptyText: 'Nothing yet' },
+      ],
+    });
+    const first = step(lists, newSession(), { kind: 'text', text: '/start' });
+    const done = step(lists, first.session, { kind: 'text', text: 'Alien' });
+    expect(done.actions).toEqual([
+      { type: 'listAdd', list: 'Films', text: 'Alien (to watch)' },
+      { type: 'send', text: 'Saved Alien!' },
+      { type: 'listShow', nodeId: 'show', list: 'Films', title: 'Your films', emptyText: 'Nothing yet' },
+    ]);
+  });
 });

@@ -6,6 +6,7 @@ import { activeSince, canServeNewPerson, planInfo } from '../lib/plans.js';
 import { sendMessage, answerCallbackQuery, answerPreCheckoutQuery, botApi } from '../lib/telegram.js';
 import { decryptToken } from '../lib/crypto.js';
 import { loadPublishedFlow, notifyOwner, referralVars, runFlow } from '../lib/runtime.js';
+import { handleListCallback, handleListReply } from '../lib/lists.js';
 import { adminLinkCode } from '../lib/crypto.js';
 import { loadPublishedApp } from '../lib/app.js';
 import { recordVote } from '../lib/channels.js';
@@ -303,6 +304,9 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
             },
           });
 
+          // A list asked for something (a new item, or new text for one): this message is the answer
+          if (await handleListReply({ fastify, botId: bot.id, botUserId: botUser.id, token: rawToken, chatId, flow }, text)) return;
+
           if (await tryFlow(from, botUser, chatId, { kind: 'text', text })) return;
 
           // Fall back to simple command → reply pairs
@@ -367,6 +371,18 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
           if (data.startsWith('v:')) {
             const notice = await recordVote(fastify, rawToken, data, String(from.id));
             await answerCallbackQuery(rawToken, cb.id, notice ?? undefined);
+            return;
+          }
+
+          // Buttons under a saved list: tick, edit, move, remove, add
+          if (data.startsWith('ls:') && chatId) {
+            const person = await upsertBotUser(from);
+            const notice = await handleListCallback(
+              { fastify, botId: bot.id, botUserId: person.id, token: rawToken, chatId, flow },
+              data,
+              cb.message?.message_id,
+            );
+            await answerCallbackQuery(rawToken, cb.id, notice);
             return;
           }
 

@@ -43,6 +43,10 @@ export type Action =
   | { type: 'submit'; formName: string; data: Record<string, string> }
   | { type: 'tag'; add: string[]; remove: string[] }
   | { type: 'notify'; text: string }
+  /** Save `text` to the person's list `list` */
+  | { type: 'listAdd'; list: string; text: string }
+  /** Show the person their list (the caller reads it from the database and adds the buttons) */
+  | { type: 'listShow'; nodeId: string; list: string; title?: string; emptyText?: string }
   | { type: 'webhook'; url: string; data: Record<string, string> }
   /** The conversation is handed to a person; the bot stays quiet until a command or "resume" */
   | { type: 'handoff'; text?: string }
@@ -319,6 +323,23 @@ function advance(
 
       case 'notify':
         actions.push({ type: 'notify', text: interpolate(node.text, vars) });
+        id = node.next;
+        break;
+
+      case 'listAdd':
+        actions.push({ type: 'listAdd', list: node.list, text: interpolate(node.text, vars) });
+        if (node.successText) actions.push({ type: 'send', text: interpolate(node.successText, vars) });
+        id = node.next;
+        break;
+
+      case 'listShow':
+        actions.push({
+          type: 'listShow',
+          nodeId: node.id,
+          list: node.list,
+          title: node.title ? interpolate(node.title, vars) : undefined,
+          emptyText: node.emptyText ? interpolate(node.emptyText, vars) : undefined,
+        });
         id = node.next;
         break;
 

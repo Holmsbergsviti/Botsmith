@@ -6,6 +6,7 @@ import { botApi, sendFlowMessage, sendInvoice } from './telegram.js';
 import { sendMembershipOffer } from './memberships.js';
 import { loadPublishedApp, miniAppUrl } from './app.js';
 import { resolveOwnApp } from './ownApp.js';
+import { addItem, sendList } from './lists.js';
 import { PAYMENTS_OFF_TEXT, noteBlockedSale, ownerCanSell } from './billing.js';
 
 interface RunContext {
@@ -147,6 +148,12 @@ export async function runFlow(
           });
           break;
         }
+        case 'listAdd':
+          await addItem(fastify, ctx, action.list, action.text);
+          break;
+        case 'listShow':
+          await sendList({ ...ctx, fastify, flow }, action.nodeId, action.list, action.title, action.emptyText);
+          break;
         case 'invoice':
         case 'membershipInvoice':
           // Selling needs a card on file (Botsmith charges a share of sales)

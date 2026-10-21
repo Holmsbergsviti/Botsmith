@@ -153,6 +153,8 @@ export interface OutgoingButton {
   url?: string;
   /** Open `url` as a Mini App inside Telegram */
   app?: boolean;
+  /** Buttons with the same row number sit on one line under the message (inline buttons); without it each gets its own line */
+  row?: number;
 }
 
 export interface OutgoingMessage {
@@ -176,15 +178,20 @@ function replyMarkup(msg: OutgoingMessage): unknown {
     for (let i = 0; i < keys.length; i += 2) rows.push(keys.slice(i, i + 2));
     return { keyboard: rows, resize_keyboard: true, is_persistent: true };
   }
-  return {
-    inline_keyboard: buttons.map((b) => [
-      b.url
-        ? b.app
-          ? { text: b.label, web_app: { url: b.url } }
-          : { text: b.label, url: b.url }
-        : { text: b.label, callback_data: b.data },
-    ]),
-  };
+  const inline = (b: OutgoingButton) =>
+    b.url
+      ? b.app
+        ? { text: b.label, web_app: { url: b.url } }
+        : { text: b.label, url: b.url }
+      : { text: b.label, callback_data: b.data };
+  // Buttons that share a row number go on one line; the rest each get their own
+  const lines: { row?: number; buttons: unknown[] }[] = [];
+  for (const b of buttons) {
+    const last = lines[lines.length - 1];
+    if (b.row !== undefined && last && last.row === b.row) last.buttons.push(inline(b));
+    else lines.push({ row: b.row, buttons: [inline(b)] });
+  }
+  return { inline_keyboard: lines.map((l) => l.buttons) };
 }
 
 /**
@@ -205,6 +212,11 @@ export async function sendFlowMessage(
     if (!photo.ok) return photo;
   }
   return call(token, 'sendMessage', { chat_id: chatId, text: msg.text, reply_markup: markup });
+}
+
+/** Replaces the text and buttons of a message already sent (used to refresh a list in place). */
+export async function editFlowMessage(token: string, chatId: number | string, messageId: number, msg: OutgoingMessage): Promise<SendResult> {
+  return call(token, 'editMessageText', { chat_id: chatId, message_id: messageId, text: msg.text, reply_markup: replyMarkup(msg) ?? { inline_keyboard: [] } });
 }
 
 /** Fills the "/" command menu users see in the chat. */

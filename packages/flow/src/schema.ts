@@ -209,6 +209,33 @@ export const subscribeNodeSchema = z.object({
   next: id.optional(),
 });
 
+const listName = z.string().trim().min(1).max(40);
+
+// Saves something to one of the person's own lists (films to watch, wishes, notes). The list is
+// per person and per bot; the text can use variables, e.g. {{film}}.
+export const listAddNodeSchema = z.object({
+  ...base,
+  type: z.literal('listAdd'),
+  list: listName,
+  text: z.string().min(1).max(500),
+  // Sent after saving
+  successText: z.string().max(1000).optional(),
+  next: id.optional(),
+});
+
+// Shows the person their saved list, with buttons to tick items off, edit, move, remove and add
+export const listShowNodeSchema = z.object({
+  ...base,
+  type: z.literal('listShow'),
+  list: listName,
+  title: z.string().max(200).optional(),
+  emptyText: z.string().max(500).optional(),
+  // Asked when the person presses ➕ or ✏️ under the list
+  addPrompt: z.string().max(300).optional(),
+  editPrompt: z.string().max(300).optional(),
+  next: id.optional(),
+});
+
 export const endNodeSchema = z.object({
   ...base,
   type: z.literal('end'),
@@ -231,6 +258,8 @@ export const nodeSchema = z.discriminatedUnion('type', [
   quizNodeSchema,
   membershipNodeSchema,
   languageNodeSchema,
+  listAddNodeSchema,
+  listShowNodeSchema,
   endNodeSchema,
 ]);
 
