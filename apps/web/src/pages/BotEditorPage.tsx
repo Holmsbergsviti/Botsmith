@@ -113,9 +113,11 @@ export default function BotEditorPage() {
     const ok = await confirm({
       message: shared
         ? t('Remove this bot from your account? It keeps working, and the account that shared it keeps it.')
-        : t('Are you sure you want to delete this bot? This cannot be undone.'),
+        : t('Deleting {name} also deletes its flow, Mini App, people and messages. This cannot be undone.', { name: botData?.name ?? '' }),
       confirmLabel: shared ? t('Remove bot') : t('Delete bot'),
       danger: true,
+      // Removing a shared bot leaves it running, so only a real delete needs the name typed
+      requireText: shared ? undefined : botData?.name,
     });
     if (!ok) return;
     try {

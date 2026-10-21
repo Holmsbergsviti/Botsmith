@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, HelpCircle } from 'lucide-react';
 import Button from '../components/ui/Button';
-import { useT } from '../i18n';
+import { useT, withNodes } from '../i18n';
 
 interface ConfirmOptions {
   message: string;
@@ -10,6 +10,8 @@ interface ConfirmOptions {
   confirmLabel?: string;
   /** Red button and a warning icon, for things that can't be undone */
   danger?: boolean;
+  /** A second check for things that can't be undone: the button stays off until this is typed (not case-sensitive) */
+  requireText?: string;
 }
 
 type Confirm = (options: ConfirmOptions) => Promise<boolean>;
@@ -20,9 +22,14 @@ const ConfirmContext = createContext<Confirm | null>(null);
 export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   const { t } = useT();
   const [pending, setPending] = useState<{ options: ConfirmOptions; resolve: (ok: boolean) => void } | null>(null);
+  const [typed, setTyped] = useState('');
   const cancelButton = useRef<HTMLButtonElement>(null);
+  const typedInput = useRef<HTMLInputElement>(null);
 
-  const confirm = useCallback<Confirm>((options) => new Promise((resolve) => setPending({ options, resolve })), []);
+  const confirm = useCallback<Confirm>((options) => new Promise((resolve) => {
+    setTyped('');
+    setPending({ options, resolve });
+  }), []);
 
   const close = (ok: boolean) => {
     pending?.resolve(ok);
@@ -31,7 +38,8 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!pending) return;
-    cancelButton.current?.focus();
+    // With a word to type, the cursor starts in the box; otherwise on the safe choice
+    (typedInput.current ?? cancelButton.current)?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         pending.resolve(false);
@@ -43,6 +51,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   }, [pending]);
 
   const options = pending?.options;
+  const matches = !options?.requireText || typed.trim().toLowerCase() === options.requireText.trim().toLowerCase();
   const Icon = options?.danger ? AlertTriangle : HelpCircle;
   return (
     <ConfirmContext.Provider value={confirm}>
@@ -55,6 +64,22 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             </div>
             <h2 className="font-serif text-xl font-bold text-hob-indigo">{options.title ?? t('Are you sure?')}</h2>
             <p className="mt-2 text-sm text-gray-600">{options.message}</p>
+            {options.requireText && (
+              <label className="mt-4 block text-sm text-gray-600">
+                {withNodes(t('Type {name} to confirm'), { name: <strong className="break-all text-hob-charcoal">{options.requireText}</strong> })}
+                <input
+                  ref={typedInput}
+                  value={typed}
+                  onChange={(e) => setTyped(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && matches) close(true);
+                  }}
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="mt-1.5 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-hob-charcoal outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100"
+                />
+              </label>
+            )}
             <div className="mt-6 flex gap-3">
               <button
                 ref={cancelButton}
@@ -64,7 +89,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
               >
                 {t('Cancel')}
               </button>
-              <Button className="flex-1" variant={options.danger ? 'danger' : 'primary'} onClick={() => close(true)}>
+              <Button className="flex-1" variant={options.danger ? 'danger' : 'primary'} disabled={!matches} onClick={() => close(true)}>
                 {options.confirmLabel ?? t('Confirm')}
               </Button>
             </div>
