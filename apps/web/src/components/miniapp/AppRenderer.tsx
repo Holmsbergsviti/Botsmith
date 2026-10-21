@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { ChevronDown, ChevronUp, Copy, Plus, Trash2 } from 'lucide-react';
-import { GRID_COLUMNS, blockStart, blockWidths, videoEmbedUrl, widthSpans, type AppBlock, type AppStats, type BlockHeight, type BlockWidth, type MiniApp } from '@hob/flow';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronDown, ChevronUp, Copy, Menu, Plus, Trash2, X } from 'lucide-react';
+import { GRID_COLUMNS, HOME_PAGE, appPages, blockStart, blockWidths, videoEmbedUrl, widthSpans, type AppBlock, type AppStats, type BlockHeight, type BlockWidth, type MiniApp } from '@hob/flow';
 import SortableList from '../ui/SortableList';
 import { useT } from '../../i18n';
 
@@ -18,6 +18,10 @@ interface Props {
   app: MiniApp;
   stats: AppStats;
   handlers: AppHandlers;
+  /** Which page to show, when the page around decides (the builder); otherwise the app keeps track itself */
+  pageId?: string;
+  onPage?: (id: string) => void;
+  className?: string;
   /** Builder preview: clicking a block selects it instead of using it */
   selectedId?: string | null;
   onSelect?: (id: string) => void;
@@ -56,9 +60,25 @@ const T = {
   card: 'var(--tg-theme-secondary-bg-color, #f3f4f6)',
 };
 
-export default function AppRenderer({ app, stats, handlers, selectedId, onSelect, onReorder, controls }: Props) {
+export default function AppRenderer({ app, stats, handlers, selectedId, onSelect, onReorder, controls, pageId, onPage, className }: Props) {
   const preview = !!onSelect;
   const { t } = useT();
+
+  // Pages: the home page and any others, reached from a menu (☰) or tabs along the bottom
+  const pages = appPages(app, t('Home'));
+  const [ownPage, setOwnPage] = useState(HOME_PAGE);
+  const page = pages.find((p) => p.id === (pageId ?? ownPage)) ?? pages[0]!;
+  const blocks = page.blocks;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const go = (id: string) => {
+    const target = pages.find((p) => p.id === id) ?? pages[0]!;
+    setOwnPage(target.id);
+    onPage?.(target.id);
+    setMenuOpen(false);
+    if (!preview) root.current?.scrollIntoView?.({ block: 'start' });
+  };
+  const nav = pages.length > 1 ? (app.nav ?? 'menu') : null;
 
   // Drag a block's left or right edge: it snaps to a third, half, two thirds or the full row, and the
   // edge you did not touch stays where it is, so a block can grow or shrink towards either side
@@ -162,7 +182,7 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
           <ToolButton label={t('Delete')} onClick={() => controls.remove(block.id)} danger><Trash2 className="w-4 h-4" /></ToolButton>
         </div>
       )}
-      <Block block={block} app={app} stats={stats} handlers={handlers} />
+      <Block block={block} app={app} stats={stats} handlers={handlers} onPage={go} />
       {preview && controls && selectedId === block.id && (
         <>
           {(['left', 'right'] as const).map((side) => (
@@ -192,12 +212,46 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
   );
 
   return (
-    <div style={{ background: T.bg, color: T.text, minHeight: '100%' }} className="px-4 py-4 space-y-4 text-[15px]">
+    <div ref={root} style={{ background: T.bg, color: T.text, minHeight: '100%' }} className={`flex flex-col px-4 py-4 space-y-4 text-[15px] ${className ?? ''}`}>
+      {nav === 'menu' && (
+        <div className="sticky top-0 z-30 -mx-4 -mt-4 px-4 py-2.5 flex items-center gap-3 border-b" style={{ background: T.bg, borderColor: 'rgba(127,127,127,0.2)' }}>
+          <button
+            type="button"
+            aria-label={t('Menu')}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
+            className="p-1.5 -ml-1.5 rounded-lg hover:bg-black/5"
+          >
+            {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+          <span className="font-semibold truncate">{page.icon ? `${page.icon} ` : ''}{page.title}</span>
+          {menuOpen && (
+            <>
+              <div className="fixed inset-0" onClick={() => setMenuOpen(false)} />
+              <ul className="absolute left-2 right-2 top-full mt-1 rounded-xl border shadow-lg overflow-hidden py-1" style={{ background: T.bg, borderColor: 'rgba(127,127,127,0.25)' }}>
+                {pages.map((p) => (
+                  <li key={p.id}>
+                    <button
+                      type="button"
+                      onClick={() => go(p.id)}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-black/5"
+                      style={p.id === page.id ? { color: app.accent, fontWeight: 600 } : undefined}
+                    >
+                      <span className="w-6 text-center">{p.icon ?? '•'}</span>
+                      {p.title}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
       {onReorder ? (
         <SortableList
           className="grid grid-cols-12 gap-4"
           grid
-          items={app.blocks}
+          items={blocks}
           getId={(b) => b.id}
           onReorder={onReorder}
           itemStyle={(b) => ({ gridColumn: gridColumn(b) })}
@@ -205,19 +259,36 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
         />
       ) : (
         <div className="grid grid-cols-12 gap-4">
-          {app.blocks.map((block, i) => wrap(block, i))}
+          {blocks.map((block, i) => wrap(block, i))}
         </div>
       )}
       {preview && controls && (
         <button
           type="button"
-          onClick={() => controls.insert(app.blocks.length)}
+          onClick={() => controls.insert(blocks.length)}
           className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-sky-300 py-3 text-sm font-medium text-sky-600 hover:bg-sky-50"
         >
           <Plus className="w-4 h-4" /> {t('Add a block')}
         </button>
       )}
-      {!app.blocks.length && <p style={{ color: T.hint }} className="text-center py-10">{t('Add blocks to build your app.')}</p>}
+      {!blocks.length && <p style={{ color: T.hint }} className="text-center py-10">{t('Add blocks to build your app.')}</p>}
+      {nav === 'tabs' && (
+        <nav className="sticky bottom-0 z-30 -mx-4 -mb-4 !mt-auto flex overflow-x-auto border-t" style={{ background: T.bg, borderColor: 'rgba(127,127,127,0.2)' }}>
+          {pages.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => go(p.id)}
+              aria-current={p.id === page.id ? 'page' : undefined}
+              className="flex-1 min-w-[4.5rem] px-2 py-2 flex flex-col items-center gap-0.5 text-[11px] leading-tight"
+              style={p.id === page.id ? { color: app.accent, fontWeight: 600 } : { color: T.hint }}
+            >
+              <span className="text-lg leading-none">{p.icon ?? '•'}</span>
+              <span className="max-w-full truncate">{p.title}</span>
+            </button>
+          ))}
+        </nav>
+      )}
     </div>
   );
 }
@@ -230,7 +301,7 @@ function ToolButton({ label, onClick, danger, children }: { label: string; onCli
   );
 }
 
-function Block({ block, app, stats, handlers }: { block: AppBlock; app: MiniApp; stats: AppStats; handlers: AppHandlers }) {
+function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: MiniApp; stats: AppStats; handlers: AppHandlers; onPage: (id: string) => void }) {
   const accent = app.accent;
   const { t } = useT();
   switch (block.type) {
@@ -260,7 +331,7 @@ function Block({ block, app, stats, handlers }: { block: AppBlock; app: MiniApp;
     case 'button':
       return (
         <button
-          onClick={() => (block.action === 'close' ? handlers.onClose() : block.url && handlers.onLink(block.url))}
+          onClick={() => (block.action === 'close' ? handlers.onClose() : block.action === 'page' ? onPage(block.page || HOME_PAGE) : block.url && handlers.onLink(block.url))}
           className="w-full py-3 rounded-xl font-semibold text-white"
           style={{ background: accent }}
         >

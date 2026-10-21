@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { appSchema, type AppStats, type MiniApp } from '@hob/flow';
+import { allBlocks, appSchema, type AppStats, type MiniApp } from '@hob/flow';
 
 /** Public address of a bot's Mini App page (served by the dashboard). */
 export function miniAppUrl(botId: string): string | null {
@@ -25,7 +25,7 @@ export async function appStats(fastify: FastifyInstance, botId: string, app: Min
   const progress: Record<string, number> = {};
   let starsTotal: number | undefined;
 
-  for (const block of app.blocks) {
+  for (const block of allBlocks(app)) {
     if (block.type !== 'progress') continue;
     if (block.source === 'stars') {
       starsTotal ??=
@@ -43,7 +43,7 @@ export async function appStats(fastify: FastifyInstance, botId: string, app: Min
     }
   }
 
-  const limit = Math.max(0, ...app.blocks.map((b) => (b.type === 'leaderboard' ? b.limit : 0)));
+  const limit = Math.max(0, ...allBlocks(app).map((b) => (b.type === 'leaderboard' ? b.limit : 0)));
   let leaderboard: AppStats['leaderboard'] = [];
   if (limit) {
     const top = await fastify.prisma.payment.groupBy({

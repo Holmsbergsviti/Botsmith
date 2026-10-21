@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Pages in your Mini App': 'Страницы в вашем Mini App',
+  'Split your app into pages (Prices, Book, About…): add them with the + Page button above the preview, then name them and give each an emoji': 'Разделите приложение на страницы («Цены», «Запись», «О нас»…): добавляйте их кнопкой «+ Страница» над предпросмотром, затем назовите и выберите каждой эмодзи',
+  'People move between pages with a ☰ menu at the top or with tabs along the bottom, your choice': 'Люди переходят между страницами через меню ☰ сверху или вкладки внизу, на ваш выбор',
+  'A Button block can now take people to another page of the app': 'Блок «Кнопка» теперь может вести на другую страницу приложения',
   'Place Mini App blocks where you want them': 'Размещайте блоки Mini App где хотите',
   'A Try it switch above the preview lets you use your app like a visitor: open the questions, press the buttons, fill the form. Nothing is sent or charged': 'Переключатель «Попробовать» над предпросмотром позволяет пользоваться приложением как посетитель: раскрывать вопросы, нажимать кнопки, заполнять форму. Ничего не отправляется и не списывается',
   'A narrow block can now sit on the left, in the centre or on the right of its row, or anywhere in between: use the Position buttons and the arrows next to the block': 'Узкий блок теперь можно поставить слева, по центру или справа в строке, либо где-то между: используйте кнопки «Положение» и стрелки рядом с блоком',
