@@ -945,6 +945,22 @@ const ru: Record<string, string> = {
   'Could not load the template': 'Не удалось загрузить шаблон',
   'Chat + app ({count})': 'Чат + приложение ({count})',
   'A chat bot and a Mini App for the same business, made to match: the chat opens the app, and answers from both land in one list.': 'Чат-бот и Mini App для одного бизнеса, подобранные друг к другу: чат открывает приложение, а ответы из обоих попадают в один список.',
+
+  // Watchlist template
+  'Watchlist: films to see later': 'Список фильмов на потом',
+  'People save films to watch later and keep their own list: tick off, edit, move, remove and add.': 'Люди сохраняют фильмы на потом и ведут свой список: отмечают, меняют, переносят, удаляют и добавляют.',
+  'Open my watchlist': 'Открыть мой список',
+  'Show my watchlist': 'Показать мой список',
+  'Hi {{first_name}}! 🎬 This is your personal watchlist.': 'Привет, {{first_name}}! 🎬 Это ваш личный список фильмов.',
+  '➕ Add a film': '➕ Добавить фильм',
+  '📋 My list': '📋 Мой список',
+  'Which film do you want to watch?': 'Какой фильм вы хотите посмотреть?',
+  '{{film}}': '{{film}}',
+  'Added ✅': 'Добавлено ✅',
+  '🎬 Your watchlist': '🎬 Ваш список фильмов',
+  'Nothing here yet. Tap ➕ to add a film.': 'Пока пусто. Нажмите ➕, чтобы добавить фильм.',
+  'Which film do you want to add?': 'Какой фильм вы хотите добавить?',
+  'Send the new title.': 'Отправьте новое название.',
 };
 
 export default ru;

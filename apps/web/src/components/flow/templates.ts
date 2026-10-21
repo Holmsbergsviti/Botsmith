@@ -620,6 +620,37 @@ export const FLOW_TEMPLATES: FlowTemplate[] = [
       { id: 'done', type: 'message', text: 'Great, {{name}}! We will call you to set the date of your free class. 💪' },
     ],
   },
+  {
+    id: 'watchlist',
+    name: 'Watchlist: films to see later',
+    emoji: '🎬',
+    category: 'Fun',
+    description: 'People save films to watch later and keep their own list: tick off, edit, move, remove and add.',
+    nodes: [
+      { id: 'start', type: 'start', trigger: '/start', description: 'Open my watchlist', next: 'home' },
+      { id: 'startList', type: 'start', trigger: '/list', description: 'Show my watchlist', next: 'show' },
+      {
+        id: 'home',
+        type: 'message',
+        text: 'Hi {{first_name}}! 🎬 This is your personal watchlist.',
+        buttons: [
+          { id: 'add', label: '➕ Add a film', next: 'ask' },
+          { id: 'list', label: '📋 My list', next: 'show' },
+        ],
+      },
+      { id: 'ask', type: 'question', text: 'Which film do you want to watch?', variable: 'film', inputType: 'text', next: 'save' },
+      { id: 'save', type: 'listAdd', list: 'Films to watch', text: '{{film}}', successText: 'Added ✅', next: 'show' },
+      {
+        id: 'show',
+        type: 'listShow',
+        list: 'Films to watch',
+        title: '🎬 Your watchlist',
+        emptyText: 'Nothing here yet. Tap ➕ to add a film.',
+        addPrompt: 'Which film do you want to add?',
+        editPrompt: 'Send the new title.',
+      },
+    ],
+  },
 ];
 
 export const FLOW_CATEGORIES = [...new Set(FLOW_TEMPLATES.map((t) => t.category))];

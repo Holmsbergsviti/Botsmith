@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Personal lists: let people save things in your bot': 'Личные списки: пусть люди сохраняют что-то в вашем боте',
+  'Two new blocks: Save to list remembers something a person typed (a film to watch, a wish, a note), and Show list shows it back': 'Два новых блока: «Сохранить в список» запоминает то, что написал человек (фильм, желание, заметку), а «Показать список» показывает это обратно',
+  'Under the list, every item has buttons to tick it off, edit it, remove it and move it up, and ➕ adds a new one. Each person has their own list': 'Под списком у каждого пункта есть кнопки: отметить, изменить, удалить и поднять выше, а ➕ добавляет новый. У каждого человека свой список',
+  'A new template, Watchlist, shows how it works. The test chat tries lists too': 'Новый шаблон «Список фильмов» показывает, как это работает. Тестовый чат тоже умеет списки',
   'Start fresh after testing': 'Начните с чистого листа после проверок',
   'Clear the submissions, chats and statistics you collected while trying your bot out, from the bot settings or right on the Submissions, Analytics and Inbox screens': 'Очищайте заявки, чаты и статистику, накопленные при проверке бота, в настройках бота или прямо на экранах «Заявки», «Аналитика» и «Входящие»',
   'When you publish a draft to Telegram, a ticked box clears your test data as it goes live': 'При публикации черновика в Telegram отмеченный флажок очистит тестовые данные в момент запуска',

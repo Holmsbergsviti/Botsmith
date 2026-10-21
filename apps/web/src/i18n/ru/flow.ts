@@ -251,6 +251,32 @@ const ru: Record<string, string> = {
   'Click any block on the canvas to edit it.': 'Нажмите на любой блок на холсте, чтобы изменить его.',
   'Pick one, then change the texts and buttons to fit your business.': 'Выберите шаблон, затем поменяйте тексты и кнопки под свой бизнес.',
   "This replaces what's on the canvas. Your live bot doesn't change until you publish.": 'Это заменит то, что сейчас на холсте. Работающий бот не изменится, пока вы не опубликуете.',
+
+  // Saved lists
+  'Save to list': 'Сохранить в список',
+  "Remember something in the person's own list": 'Запомнить что-то в личном списке человека',
+  'Show list': 'Показать список',
+  'Show their list: tick off, edit, move, remove, add': 'Показать список: отметить, изменить, переместить, удалить, добавить',
+  Memory: 'Память',
+  'List name': 'Название списка',
+  'Each person has their own list with this name, e.g. Films to watch. Use the same name in Show list.': 'У каждого человека свой список с этим названием, например «Фильмы». Используйте то же название в блоке «Показать список».',
+  'What to save': 'Что сохранить',
+  'Usually an answer from a question block, like {name}. Up to 500 characters.': 'Обычно ответ из блока с вопросом, например {name}. До 500 символов.',
+  'Message after saving': 'Сообщение после сохранения',
+  'The list to show. It must match the name used in Save to list.': 'Список, который нужно показать. Название должно совпадать с названием в блоке «Сохранить в список».',
+  'When the list is empty': 'Если список пуст',
+  'Question when adding': 'Вопрос при добавлении',
+  'Asked when the person taps ➕': 'Задаётся, когда человек нажимает ➕',
+  'Question when editing': 'Вопрос при изменении',
+  'Asked when the person taps ✏️': 'Задаётся, когда человек нажимает ✏️',
+  'Under the list, each item gets buttons to tick it off, edit it, remove it and move it up, and ➕ adds a new one. People only ever see and change their own list.': 'Под списком у каждого пункта есть кнопки: отметить, изменить, удалить и поднять выше, а ➕ добавляет новый. Люди видят и меняют только свой список.',
+  'Saved to the list "{list}": {text}': 'Сохранено в список «{list}»: {text}',
+  'My list': 'Мой список',
+  'Saved ✅': 'Сохранено ✅',
+  'Your list': 'Ваш список',
+  'Nothing here yet. Tap ➕ to add something.': 'Пока пусто. Нажмите ➕, чтобы что-нибудь добавить.',
+  'What do you want to add? Send it as a message.': 'Что вы хотите добавить? Отправьте это сообщением.',
+  'Send the new text for this item.': 'Отправьте новый текст для этого пункта.',
 };
 
 export default ru;

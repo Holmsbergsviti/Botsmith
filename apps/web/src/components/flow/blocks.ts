@@ -16,6 +16,8 @@ import {
   ListChecks,
   Crown,
   Languages,
+  ListPlus,
+  ListTodo,
   type LucideIcon,
 } from 'lucide-react';
 import type { FlowNode, NodeType } from '@hob/flow';
@@ -47,12 +49,15 @@ export const BLOCKS: Record<NodeType, BlockMeta> = {
   quiz: { label: 'Quiz question', hint: 'Multiple choice with a right answer and a score', icon: ListChecks, accent: 'bg-fuchsia-100 text-fuchsia-800' },
   membership: { label: 'Paid membership', hint: 'Monthly Stars subscription, members-only chat', icon: Crown, accent: 'bg-yellow-100 text-yellow-900' },
   subscribe: { label: 'Must join channel', hint: 'Continue only after joining your channel', icon: UserCheck, accent: 'bg-cyan-100 text-cyan-800' },
+  listAdd: { label: 'Save to list', hint: "Remember something in the person's own list", icon: ListPlus, accent: 'bg-rose-100 text-rose-800' },
+  listShow: { label: 'Show list', hint: 'Show their list: tick off, edit, move, remove, add', icon: ListTodo, accent: 'bg-rose-100 text-rose-800' },
   random: { label: 'Random split', hint: 'A/B tests and giveaways', icon: Shuffle, accent: 'bg-indigo-100 text-indigo-800' },
   end: { label: 'End', hint: 'Stop the conversation here', icon: Square, accent: 'bg-gray-200 text-gray-700' },
 };
 
 export const PALETTE_GROUPS: { title: string; types: NodeType[] }[] = [
   { title: 'Conversation', types: ['start', 'message', 'question', 'quiz', 'condition', 'language', 'wait', 'random', 'end'] },
+  { title: 'Memory', types: ['listAdd', 'listShow'] },
   { title: 'Business', types: ['form', 'payment', 'membership', 'tag', 'subscribe', 'human'] },
   { title: 'Integrations', types: ['notify', 'webhook'] },
 ];
@@ -127,6 +132,19 @@ export function createBlock(type: NodeType, position: { x: number; y: number }, 
         resetScore: !existing.some((n) => n.type === 'quiz'),
       };
     }
+    case 'listAdd':
+      return { id, type, position, list: t('My list'), text: '{{name}}', successText: t('Saved ✅') };
+    case 'listShow':
+      return {
+        id,
+        type,
+        position,
+        list: t('My list'),
+        title: t('Your list'),
+        emptyText: t('Nothing here yet. Tap ➕ to add something.'),
+        addPrompt: t('What do you want to add? Send it as a message.'),
+        editPrompt: t('Send the new text for this item.'),
+      };
     case 'subscribe':
       return { id, type, position, channel: '@your_channel', text: t('To continue, join our channel, then press "I\'ve joined".') };
     case 'end':
@@ -245,6 +263,10 @@ export function summary(node: FlowNode, t: TFn = english): string {
         hours: t('Wait {count} hours', { count: node.amount }),
         days: t('Wait {count} days', { count: node.amount }),
       }[node.unit];
+    case 'listAdd':
+      return `${node.list}: ${node.text}`;
+    case 'listShow':
+      return `📋 ${node.list}`;
     case 'end':
       return t('End of conversation');
   }

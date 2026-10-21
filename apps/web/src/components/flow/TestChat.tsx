@@ -1,13 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RotateCcw, Send } from 'lucide-react';
-import { newSession, step, type Action, type Flow, type FlowEvent, type OutButton, type Session } from '@hob/flow';
+import { LIST_DEFAULTS, MAX_ITEMS, cleanText, newSession, renderList, step, type Action, type Flow, type FlowEvent, type OutButton, type Session } from '@hob/flow';
 import { useT, type TFn } from '../../i18n';
 
 // Runs the flow in the browser with the same engine the live bot uses, so people
 // can try their bot without Telegram. Payments and saved answers are simulated.
 
+// A saved list in the test: same drawing as the live bot, kept in memory only
+interface TestItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+type ListRef = { nodeId: string; list: string; title?: string; emptyText?: string };
+
 type Bubble =
   | { from: 'user'; text: string }
+  | { from: 'list'; ref: ListRef }
   | { from: 'bot'; text: string; imageUrl?: string; buttons?: OutButton[]; inline: boolean }
   | { from: 'system'; text: string };
 
@@ -27,6 +36,9 @@ export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
   const [session, setSession] = useState<Session>(() => newSession(PROFILE));
   const [keyboard, setKeyboard] = useState<OutButton[]>([]);
   const [input, setInput] = useState('');
+  // Saved lists, by name, and what the chat is waiting for after ➕ or ✏️
+  const [lists, setLists] = useState<Record<string, TestItem[]>>({});
+  const [listPrompt, setListPrompt] = useState<{ mode: 'add'; ref: ListRef } | { mode: 'edit'; list: string; id: string } | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
   const commands = flow?.nodes.flatMap((n) => (n.type === 'start' ? [n.trigger] : [])) ?? [];
@@ -39,6 +51,8 @@ export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
     setBubbles([]);
     setSession(newSession(PROFILE));
     setKeyboard([]);
+    setLists({});
+    setListPrompt(null);
     onActiveChange(null);
   };
 
@@ -49,14 +63,81 @@ export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
     if (!result.handled) {
       next.push({ from: 'system', text: t("The bot doesn't reply to this. Try a command or a button.") });
     }
-    for (const action of result.actions) next.push(...render(action, setKeyboard, t));
+    for (const action of result.actions) {
+      if (action.type === 'listAdd') {
+        addTestItem(action.list, action.text);
+        next.push({ from: 'system', text: `📝 ${t('Saved to the list "{list}": {text}', { list: action.list, text: action.text })}` });
+      } else if (action.type === 'listShow') {
+        next.push({ from: 'list', ref: { nodeId: action.nodeId, list: action.list, title: action.title, emptyText: action.emptyText } });
+      } else {
+        next.push(...render(action, setKeyboard, t));
+      }
+    }
     setBubbles((b) => [...b, ...next]);
     setSession(result.session);
     onActiveChange(result.session.nodeId);
   };
 
+  const addTestItem = (list: string, text: string) => {
+    const clean = cleanText(text);
+    if (!clean) return;
+    setLists((all) => {
+      const items = all[list] ?? [];
+      return items.length >= MAX_ITEMS ? all : { ...all, [list]: [...items, { id: Math.random().toString(36).slice(2, 8), text: clean, done: false }] };
+    });
+  };
+
+  // The ➕, ✏️, ✅, 🗑 and ⬆️ buttons under a shown list, acting on the in-memory list
+  const listAction = (data: string) => {
+    const [, action, ref] = data.split(':');
+    if (action === 'a') {
+      const node = flow?.nodes.find((n) => n.id === ref);
+      if (node?.type !== 'listShow') return;
+      const listRef = { nodeId: node.id, list: node.list, title: node.title, emptyText: node.emptyText };
+      setListPrompt({ mode: 'add', ref: listRef });
+      setBubbles((b) => [...b, { from: 'bot', text: node.addPrompt?.trim() || LIST_DEFAULTS.add, inline: true }]);
+      return;
+    }
+    const list = Object.keys(lists).find((name) => lists[name]!.some((i) => i.id === ref));
+    if (!list) return;
+    const items = lists[list]!;
+    const index = items.findIndex((i) => i.id === ref);
+    if (action === 'e') {
+      setListPrompt({ mode: 'edit', list, id: ref! });
+      const node = flow?.nodes.find((n) => n.type === 'listShow' && n.list === list);
+      const ask = (node?.type === 'listShow' && node.editPrompt?.trim()) || LIST_DEFAULTS.edit;
+      setBubbles((b) => [...b, { from: 'bot', text: `${ask}\n\n${items[index]!.text}`, inline: true }]);
+      return;
+    }
+    const next = items.map((i) => ({ ...i }));
+    if (action === 't') next[index]!.done = !next[index]!.done;
+    else if (action === 'd') next.splice(index, 1);
+    else if (action === 'u' && index > 0) [next[index - 1], next[index]] = [next[index]!, next[index - 1]!];
+    setLists((all) => ({ ...all, [list]: next }));
+  };
+
   const sendText = (text: string) => {
     if (!text.trim()) return;
+    // A list asked for something: this message is the answer (a command cancels the question)
+    if (listPrompt && !text.startsWith('/')) {
+      const prompt = listPrompt;
+      setListPrompt(null);
+      setInput('');
+      if (prompt.mode === 'add') {
+        addTestItem(prompt.ref.list, text);
+        setBubbles((b) => [...b, { from: 'user', text }, { from: 'list', ref: prompt.ref }]);
+      } else {
+        setLists((all) => ({ ...all, [prompt.list]: (all[prompt.list] ?? []).map((i) => (i.id === prompt.id ? { ...i, text: cleanText(text) || i.text } : i)) }));
+        const node = flow?.nodes.find((n) => n.type === 'listShow' && n.list === prompt.list);
+        setBubbles((b) => [
+          ...b,
+          { from: 'user', text },
+          ...(node?.type === 'listShow' ? [{ from: 'list' as const, ref: { nodeId: node.id, list: node.list, title: node.title, emptyText: node.emptyText } }] : []),
+        ]);
+      }
+      return;
+    }
+    setListPrompt(null);
     dispatch({ kind: 'text', text }, text);
     setInput('');
   };
@@ -116,7 +197,9 @@ export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
           </div>
         )}
         {bubbles.map((b, i) =>
-          b.from === 'system' ? (
+          b.from === 'list' ? (
+            <ListBubble key={i} ref_={b.ref} items={lists[b.ref.list] ?? []} onPress={listAction} />
+          ) : b.from === 'system' ? (
             <p key={i} className="text-center text-[11px] text-gray-500 px-4">{b.text}</p>
           ) : b.from === 'user' ? (
             <div key={i} className="flex justify-end">
@@ -179,6 +262,30 @@ export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
   );
 }
 
+function ListBubble({ ref_, items, onPress }: { ref_: ListRef; items: TestItem[]; onPress: (data: string) => void }) {
+  const shown = items.slice(0, 10);
+  const message = renderList(shown, items.length, { nodeId: ref_.nodeId, title: ref_.title, emptyText: ref_.emptyText });
+  // Buttons that share a row number sit on one line, like under the real message
+  const rows = new Map<number, typeof message.buttons>();
+  message.buttons.forEach((b) => rows.set(b.row, [...(rows.get(b.row) ?? []), b]));
+  return (
+    <div className="max-w-[85%] space-y-1">
+      <div className="rounded-2xl rounded-bl-sm bg-white shadow-sm overflow-hidden">
+        <p className="px-3 py-1.5 text-sm whitespace-pre-wrap">{message.text}</p>
+      </div>
+      {[...rows.entries()].map(([row, buttons]) => (
+        <div key={row} className="flex gap-1">
+          {buttons.map((btn) => (
+            <button key={btn.data} onClick={() => onPress(btn.data)} className="flex-1 rounded-lg bg-white/80 hover:bg-white px-2 py-1.5 text-sm text-sky-700 font-medium shadow-sm">
+              {btn.label}
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function render(action: Action, setKeyboard: (k: OutButton[]) => void, t: TFn): Bubble[] {
   switch (action.type) {
     case 'send':
@@ -231,6 +338,10 @@ function render(action: Action, setKeyboard: (k: OutButton[]) => void, t: TFn): 
           inline: true,
         },
       ];
+    case 'listAdd':
+    case 'listShow':
+      // Drawn by the chat itself, which keeps the lists
+      return [];
     case 'checkJoin':
       return [
         {
