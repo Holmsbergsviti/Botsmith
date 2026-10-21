@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appSchema, videoEmbedUrl } from './app';
+import { appSchema, blockStart, centeredStart, videoEmbedUrl } from './app';
 
 describe('video links', () => {
   it('turns YouTube and Vimeo links into players', () => {
@@ -32,5 +32,26 @@ describe('new app blocks', () => {
     expect(appSchema.safeParse({ ...base, blocks: [{ id: 'd', type: 'divider', width: 'third' }] }).success).toBe(true);
     expect(appSchema.safeParse({ ...base, blocks: [{ ...block, width: 'wide' }] }).success).toBe(false);
     expect(appSchema.safeParse({ ...base, blocks: [{ ...block, height: 'tiny' }] }).success).toBe(false);
+  });
+});
+
+describe('block position', () => {
+  it('accepts a start column and rejects one off the grid', () => {
+    const base = { version: 1, buttonText: 'Open', accent: '#112233' };
+    const block = { id: 'a', type: 'text', text: 'Hi', width: 'half' };
+    expect(appSchema.safeParse({ ...base, blocks: [{ ...block, col: 4 }] }).success).toBe(true);
+    expect(appSchema.safeParse({ ...base, blocks: [{ ...block, col: 0 }] }).success).toBe(false);
+    expect(appSchema.safeParse({ ...base, blocks: [{ ...block, col: 13 }] }).success).toBe(false);
+  });
+  it('keeps a block inside the row and ignores the column of a full-width one', () => {
+    expect(blockStart({ width: 'half', col: 4 })).toBe(4);
+    expect(blockStart({ width: 'half', col: 10 })).toBe(7);
+    expect(blockStart({ width: 'half' })).toBeUndefined();
+    expect(blockStart({ col: 3 })).toBeUndefined();
+  });
+  it('centres every width on a whole column', () => {
+    expect(centeredStart('third')).toBe(5);
+    expect(centeredStart('half')).toBe(4);
+    expect(centeredStart('twothirds')).toBe(3);
   });
 });

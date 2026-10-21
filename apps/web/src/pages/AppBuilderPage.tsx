@@ -67,6 +67,8 @@ export default function AppBuilderPage() {
   const history = useHistory<MiniApp>();
   const app = history.present;
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Try it: the preview behaves like the real app (FAQs open, buttons press) instead of selecting blocks
+  const [tryIt, setTryIt] = useState(false);
   const [dirty, setDirty] = useState(false);
   useUnsavedGuard(dirty);
   const [saving, setSaving] = useState(false);
@@ -386,6 +388,25 @@ export default function AppBuilderPage() {
         {/* Phone preview */}
         <div className="flex-1 min-w-0 overflow-y-auto flex justify-center pt-3 pb-24 lg:py-8 px-2" onClick={() => setSelectedId(null)}>
           <div className="w-full max-w-[375px]">
+            <div className="mb-3 flex justify-center">
+              <div className="inline-flex gap-1 rounded-xl border border-gray-200 bg-white p-0.5 text-sm" role="group" aria-label={t('Preview mode')}>
+                {([false, true] as const).map((mode) => (
+                  <button
+                    key={String(mode)}
+                    type="button"
+                    aria-pressed={tryIt === mode}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setTryIt(mode);
+                      setSelectedId(null);
+                    }}
+                    className={`px-3 py-1.5 rounded-lg ${tryIt === mode ? 'bg-hob-indigo text-white' : 'text-gray-600 hover:text-hob-indigo'}`}
+                  >
+                    {mode ? t('Try it') : t('Edit')}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="rounded-[2rem] sm:rounded-[2.5rem] border-[6px] sm:border-[10px] border-hob-charcoal bg-white shadow-2xl overflow-hidden">
               <div className="flex items-center gap-2 px-4 py-2.5 border-b border-gray-100 text-sm" style={{ background: app.accent, color: 'white' }}>
                 <Smartphone className="w-4 h-4" />
@@ -396,10 +417,10 @@ export default function AppBuilderPage() {
                   app={app}
                   stats={stats}
                   handlers={{ onSubmit: noop, onBuy: noop, onLink: () => {}, onClose: () => {} }}
-                  selectedId={selectedId}
-                  onSelect={setSelectedId}
-                  onReorder={(blocks) => setBlocks(() => blocks)}
-                  controls={{
+                  selectedId={tryIt ? null : selectedId}
+                  onSelect={tryIt ? undefined : setSelectedId}
+                  onReorder={tryIt ? undefined : (blocks) => setBlocks(() => blocks)}
+                  controls={tryIt ? undefined : {
                     insert: setInsertAt,
                     move,
                     duplicate: (id) => {
@@ -417,10 +438,16 @@ export default function AppBuilderPage() {
               </div>
             </div>
             <p className="text-center text-xs text-gray-400 mt-3">
-              <span className="lg:hidden">{t('Preview with sample numbers. Tap a block to edit it.')}</span>
-              <span className="hidden lg:inline">
-                {t('Preview with sample numbers. Click a block to edit it, drag its grip to move it, press Delete to remove it.')}
-              </span>
+              {tryIt ? (
+                t('Try it: open the questions, press the buttons. Nothing is sent or charged. Switch back to Edit to change blocks.')
+              ) : (
+                <>
+                  <span className="lg:hidden">{t('Preview with sample numbers. Tap a block to edit it.')}</span>
+                  <span className="hidden lg:inline">
+                    {t('Preview with sample numbers. Click a block to edit it, drag its grip to move it, press Delete to remove it.')}
+                  </span>
+                </>
+              )}
             </p>
           </div>
         </div>
@@ -432,7 +459,7 @@ export default function AppBuilderPage() {
 
       {/* Phones: floating buttons over the preview */}
       <div
-        className="lg:hidden fixed inset-x-0 bottom-0 z-30 p-3 flex items-end pointer-events-none"
+        className={`lg:hidden fixed inset-x-0 bottom-0 z-30 p-3 items-end pointer-events-none ${tryIt ? 'hidden' : 'flex'}`}
         style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
       >
         {selected ? (

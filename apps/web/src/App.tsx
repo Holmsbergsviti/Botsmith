@@ -27,6 +27,7 @@ import NotificationsPage from './pages/NotificationsPage';
 import WhatsNewPage from './pages/WhatsNewPage';
 import LegalPage from './pages/LegalPage';
 import TelegramEntryPage from './pages/TelegramEntryPage';
+import TelegramLoginPage from './pages/TelegramLoginPage';
 import BroadcastsPage from './pages/BroadcastsPage';
 import TemplatesPage from './pages/TemplatesPage';
 import NotFoundPage from './pages/NotFoundPage';
@@ -237,6 +238,7 @@ export default function App() {
           <Route path="/terms" element={<LegalPage page="terms" />} />
           <Route path="/privacy" element={<LegalPage page="privacy" />} />
           <Route path="/tg" element={<TelegramEntryPage />} />
+          <Route path="/tg-login" element={<TelegramLoginPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
         </Page>

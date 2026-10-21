@@ -1,16 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Bell, Bot, LogOut, LayoutDashboard, BookTemplate, Plus, UserCircle, Sparkles, Menu, X } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { ArrowRight, Bell, Bot, LogIn, LogOut, LayoutDashboard, BookTemplate, Plus, UserCircle, Sparkles, Menu, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useLogout } from '../../lib/useLogout';
 import { LanguageSwitch, useT } from '../../i18n';
 import { notificationsApi } from '../../lib/api';
 import NewBadge from '../NewBadge';
 
 export default function Navbar() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { t } = useT();
-  const navigate = useNavigate();
   const location = useLocation();
   // Phones: the links live in a menu that drops down from the top bar
   const [menuOpen, setMenuOpen] = useState(false);
@@ -24,10 +24,7 @@ export default function Navbar() {
   });
   const unread = inbox?.unread ?? 0;
 
-  const handleLogout = () => {
-    logout();
-    navigate('/');
-  };
+  const handleLogout = useLogout();
 
   return (
     <header className="bg-hob-indigo text-white shadow-lg">
@@ -100,20 +97,22 @@ export default function Navbar() {
               </span>
             </nav>
           ) : (
-            <nav className="flex items-center gap-3">
+            <nav className="flex items-center gap-1.5 min-[400px]:gap-3">
               <LanguageSwitch dark />
               <Link to="/#pricing" className="hidden sm:inline-flex h-9 items-center rounded-full px-3 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-colors">
                 {t('Pricing')}
               </Link>
-              <Link to="/login" className="inline-flex h-9 items-center rounded-full px-3 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-colors whitespace-nowrap">
-                {t('Log in')}
+              {/* On narrow phones the header must fit in one row, so Log in shrinks to an icon */}
+              <Link to="/login" aria-label={t('Log in')} title={t('Log in')} className="inline-flex h-9 items-center rounded-full px-2 min-[480px]:px-3 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-colors whitespace-nowrap">
+                <LogIn className="w-5 h-5 min-[480px]:hidden" />
+                <span className="hidden min-[480px]:inline">{t('Log in')}</span>
               </Link>
               <Link
                 to="/register"
-                className="group inline-flex h-9 items-center gap-1.5 rounded-full bg-hob-gold px-4 text-sm font-semibold text-hob-charcoal whitespace-nowrap shadow-sm transition-all hover:-translate-y-px hover:bg-yellow-400 hover:shadow-md active:translate-y-0"
+                className="group inline-flex h-9 items-center gap-1.5 rounded-full bg-hob-gold px-3 min-[400px]:px-4 text-sm font-semibold text-hob-charcoal whitespace-nowrap shadow-sm transition-all hover:-translate-y-px hover:bg-yellow-400 hover:shadow-md active:translate-y-0"
               >
                 {t('Get started')}
-                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                <ArrowRight className="hidden min-[400px]:block w-4 h-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </nav>
           )}

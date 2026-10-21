@@ -10,9 +10,15 @@ const url = z.string().url();
 // Height: a minimum height; pictures and videos become that tall (cropped to fit).
 export const blockWidths = ['full', 'twothirds', 'half', 'third'] as const;
 export const blockHeights = ['small', 'medium', 'large'] as const;
+// The page is a grid of 12 columns: a block takes 12 (full), 8 (two thirds), 6 (half) or 4 (a third) of them.
+// `col` is the column it starts at, so a narrow block can sit left, centred, right or anywhere between.
+// Without it the block simply follows the one before.
+export const GRID_COLUMNS = 12;
+export const widthSpans: Record<(typeof blockWidths)[number], number> = { full: 12, twothirds: 8, half: 6, third: 4 };
 const layout = {
   width: z.enum(blockWidths).optional(),
   height: z.enum(blockHeights).optional(),
+  col: z.number().int().min(1).max(GRID_COLUMNS).optional(),
 };
 
 export const appFieldTypes = ['text', 'number', 'email', 'phone', 'longtext'] as const;
@@ -225,6 +231,16 @@ export type AppBlockType = AppBlock['type'];
 export type MiniApp = z.infer<typeof appSchema>;
 export type BlockWidth = (typeof blockWidths)[number];
 export type BlockHeight = (typeof blockHeights)[number];
+/** The column a block starts at, kept inside the page: undefined means "follow the previous block" */
+export function blockStart(block: { width?: BlockWidth; col?: number }): number | undefined {
+  const span = widthSpans[block.width ?? 'full'];
+  if (block.col === undefined || span >= GRID_COLUMNS) return undefined;
+  return Math.min(Math.max(block.col, 1), GRID_COLUMNS - span + 1);
+}
+
+/** The first column that centres a block of this width */
+export const centeredStart = (width: BlockWidth | undefined): number => (GRID_COLUMNS - widthSpans[width ?? 'full']) / 2 + 1;
+
 export type AppFieldType = (typeof appFieldTypes)[number];
 
 /** Live values the server adds when serving a published app. */
