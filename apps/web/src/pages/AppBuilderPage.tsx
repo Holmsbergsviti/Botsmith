@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ChevronLeft, ChevronUp, ChevronDown, Undo2, Redo2, Plus, Pencil, Copy, LayoutTemplate, Rocket, Save, Settings, Smartphone, Trash2 } from 'lucide-react';
-import { appSchema, type AppBlock, type AppStats, type MiniApp } from '@hob/flow';
+import { HOME_PAGE, allBlocks, appPages, appSchema, withPageBlocks, type AppBlock, type AppStats, type MiniApp } from '@hob/flow';
 import { appsApi, botsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
@@ -21,6 +21,7 @@ import Input from '../components/ui/Input';
 import Spinner from '../components/ui/Spinner';
 import AppRenderer from '../components/miniapp/AppRenderer';
 import AppBlockInspector from '../components/miniapp/AppBlockInspector';
+import PagesPanel, { MAX_PAGES } from '../components/miniapp/PagesPanel';
 import { APP_BLOCKS, APP_CATEGORIES, APP_PALETTE_GROUPS, APP_TEMPLATES, createAppBlock, type AppTemplate } from '../components/miniapp/appBlocks';
 import { useT } from '../i18n';
 import { localizeApp } from '../components/miniapp/localize';
@@ -31,7 +32,7 @@ const errorMessage = (err: unknown, fallback: string) =>
 // Sample numbers so goal bars and leaderboards look alive in the preview
 const PREVIEW_STATS = (app: MiniApp): AppStats => ({
   progress: Object.fromEntries(
-    app.blocks.flatMap((b) => (b.type === 'progress' ? [[b.id, Math.round(b.goal * 0.62)]] : [])),
+    allBlocks(app).flatMap((b) => (b.type === 'progress' ? [[b.id, Math.round(b.goal * 0.62)]] : [])),
   ),
   leaderboard: [
     { name: 'Maria K.', stars: 1000 },
@@ -67,6 +68,8 @@ export default function AppBuilderPage() {
   const history = useHistory<MiniApp>();
   const app = history.present;
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The page being edited (and shown in the preview)
+  const [pageId, setPageId] = useState(HOME_PAGE);
   // Try it: the preview behaves like the real app (FAQs open, buttons press) instead of selecting blocks
   const [tryIt, setTryIt] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -108,8 +111,30 @@ export default function AppBuilderPage() {
     history.update(fn, options);
     setDirty(true);
   };
+  const pages = app ? appPages(app, t('Home')) : [];
+  const currentId = pages.some((p) => p.id === pageId) ? pageId : HOME_PAGE;
+  const pageBlocks = pages.find((p) => p.id === currentId)?.blocks ?? [];
   const setBlocks = (fn: (blocks: AppBlock[]) => AppBlock[], options?: UpdateOptions) =>
-    update((a) => ({ ...a, blocks: fn(a.blocks) }), options);
+    update((a) => withPageBlocks(a, currentId, fn), options);
+
+  const goToPage = (id: string) => {
+    setPageId(id);
+    setSelectedId(null);
+  };
+  const addPage = () => {
+    if (!app || pages.length >= MAX_PAGES) return;
+    const id = Math.random().toString(36).slice(2, 8);
+    update((a) => ({ ...a, pages: [...(a.pages ?? []), { id, title: t('Page {n}', { n: pages.length + 1 }), blocks: [] }] }));
+    goToPage(id);
+  };
+  const removePage = (id: string) => {
+    const page = pages.find((p) => p.id === id);
+    if (!page) return;
+    // Buttons that went to this page now go home
+    const fixButtons = (blocks: AppBlock[]) => blocks.map((b) => (b.type === 'button' && b.action === 'page' && b.page === id ? { ...b, page: HOME_PAGE } : b));
+    update((a) => ({ ...a, blocks: fixButtons(a.blocks), pages: a.pages?.filter((p) => p.id !== id).map((p) => ({ ...p, blocks: fixButtons(p.blocks) })) }));
+    if (currentId === id) goToPage(HOME_PAGE);
+  };
 
   const removeSelected = () => {
     if (!selectedId) return;
@@ -119,7 +144,7 @@ export default function AppBuilderPage() {
   };
 
   const duplicateSelected = (id = selectedId) => {
-    const original = app?.blocks.find((b) => b.id === id);
+    const original = pageBlocks.find((b) => b.id === id);
     if (!original) return;
     const copy = { ...structuredClone(original), id: Math.random().toString(36).slice(2, 8) };
     setBlocks((blocks) => {
@@ -132,7 +157,7 @@ export default function AppBuilderPage() {
   const validation = useMemo(() => (app ? appSchema.safeParse(app) : null), [app]);
   const problem = validation && !validation.success ? validation.error.issues[0] : null;
   const stats = useMemo(() => (app ? PREVIEW_STATS(app) : null), [app]);
-  const selected = app?.blocks.find((b) => b.id === selectedId) ?? null;
+  const selected = pageBlocks.find((b) => b.id === selectedId) ?? null;
 
   const addBlock = (type: AppBlock['type'], index?: number) => {
     const block = createAppBlock(type, t);
@@ -157,6 +182,7 @@ export default function AppBuilderPage() {
 
   const applyTemplate = (template: AppTemplate) => {
     update(() => localizeApp(template.app, t));
+    setPageId(HOME_PAGE);
     setSelectedId(null);
     setShowTemplates(false);
   };
@@ -277,9 +303,13 @@ export default function AppBuilderPage() {
               onChange={(next) => setBlocks((blocks) => blocks.map((b) => (b.id === next.id ? next : b)), { coalesce: `edit:${next.id}` })}
               onDelete={removeSelected}
               onMove={(dir) => move(selected.id, dir)}
+              pages={pages.map((p) => ({ id: p.id, title: p.title }))}
             />
           ) : (
-            <AppSettings app={app} url={remote?.url ?? null} onChange={(patch) => update((a) => ({ ...a, ...patch }), { coalesce: 'settings' })} onTemplates={() => setShowTemplates(true)} />
+            <AppSettings
+              app={app}
+              pagesPanel={<PagesPanel app={app} current={currentId} onSelect={goToPage} onChange={(fn) => update(fn)} onAdd={addPage} onRemove={removePage} />}
+              url={remote?.url ?? null} onChange={(patch) => update((a) => ({ ...a, ...patch }), { coalesce: 'settings' })} onTemplates={() => setShowTemplates(true)} />
           )}
     </>
   );
@@ -388,6 +418,25 @@ export default function AppBuilderPage() {
         {/* Phone preview */}
         <div className="flex-1 min-w-0 overflow-y-auto flex justify-center pt-3 pb-24 lg:py-8 px-2" onClick={() => setSelectedId(null)}>
           <div className="w-full max-w-[375px]">
+            <div className="mb-2 flex items-center gap-1 overflow-x-auto pb-1" role="tablist" aria-label={t('Pages')} onClick={(e) => e.stopPropagation()}>
+              {pages.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={p.id === currentId}
+                  onClick={() => goToPage(p.id)}
+                  className={`shrink-0 max-w-[10rem] truncate px-3 py-1.5 rounded-full text-sm border ${p.id === currentId ? 'bg-hob-indigo text-white border-hob-indigo' : 'bg-white border-gray-200 text-gray-600 hover:border-hob-indigo'}`}
+                >
+                  {p.icon ? `${p.icon} ` : ''}{p.title}
+                </button>
+              ))}
+              {pages.length < MAX_PAGES && (
+                <button type="button" onClick={addPage} className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm border border-dashed border-sky-300 text-sky-600 hover:bg-sky-50">
+                  <Plus className="w-3.5 h-3.5" /> {t('Page')}
+                </button>
+              )}
+            </div>
             <div className="mb-3 flex justify-center">
               <div className="inline-flex gap-1 rounded-xl border border-gray-200 bg-white p-0.5 text-sm" role="group" aria-label={t('Preview mode')}>
                 {([false, true] as const).map((mode) => (
@@ -415,6 +464,8 @@ export default function AppBuilderPage() {
               <div className="h-[60vh] sm:h-[640px] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                 <AppRenderer
                   app={app}
+                  pageId={currentId}
+                  onPage={goToPage}
                   stats={stats}
                   handlers={{ onSubmit: noop, onBuy: noop, onLink: () => {}, onClose: () => {} }}
                   selectedId={tryIt ? null : selectedId}
@@ -577,11 +628,13 @@ export default function AppBuilderPage() {
 
 function AppSettings({
   app,
+  pagesPanel,
   url,
   onChange,
   onTemplates,
 }: {
   app: MiniApp;
+  pagesPanel: React.ReactNode;
   url: string | null;
   onChange: (patch: Partial<MiniApp>) => void;
   onTemplates: () => void;
@@ -609,6 +662,7 @@ function AppSettings({
           <span className="text-xs text-gray-500">{t('Used for buttons and goal bars')}</span>
         </span>
       </label>
+      {pagesPanel}
       {url && (
         <div className="space-y-1">
           <p className="font-medium text-hob-charcoal">{t('App link')}</p>

@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'Pages in your Mini App',
+    tag: 'New',
+    items: [
+      'Split your app into pages (Prices, Book, About…): add them with the + Page button above the preview, then name them and give each an emoji',
+      'People move between pages with a ☰ menu at the top or with tabs along the bottom, your choice',
+      'A Button block can now take people to another page of the app',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Place Mini App blocks where you want them',
     tag: 'Improved',
     items: [
