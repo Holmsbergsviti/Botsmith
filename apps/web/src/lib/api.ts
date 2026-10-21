@@ -68,14 +68,19 @@ export const botsApi = {
   /** A practice bot: build and test without a Telegram bot */
   practice: (name?: string) => api.post<{ bot: { id: string; name: string } }>('/bots/practice', name ? { name } : {}),
   /** Connect a practice bot to a real Telegram bot and put it live */
-  connect: (id: string, token: string) =>
-    api.post<{ bot: { id: string; username?: string; isActive: boolean } }>(`/bots/${id}/connect`, { token }),
+  connect: (id: string, token: string, startFresh?: boolean) =>
+    api.post<{ bot: { id: string; username?: string; isActive: boolean } }>(`/bots/${id}/connect`, { token, startFresh }),
   update: (id: string, data: Partial<Pick<Bot, 'name' | 'welcomeMessage' | 'avatarUrl'>>) =>
     api.patch<{ bot: Bot }>(`/bots/${id}`, data),
   delete: (id: string) => api.delete(`/bots/${id}`),
   activate: (id: string) => api.post<{ bot: Pick<Bot, 'id' | 'isActive'> }>(`/bots/${id}/activate`),
   pause: (id: string) => api.post<{ bot: Pick<Bot, 'id' | 'isActive'> }>(`/bots/${id}/pause`),
   stats: (id: string) => api.get<BotStats>(`/bots/${id}/stats`),
+  /** What "start fresh" would clear, with real numbers */
+  data: (id: string) =>
+    api.get<{ data: { submissions: number; people: number; messages: number; statDays: number; payments: number } }>(`/bots/${id}/data`),
+  /** Clear submissions, chats and people, and/or statistics collected while testing. Owner only; payments are kept */
+  reset: (id: string, parts: ('submissions' | 'chats' | 'stats')[]) => api.post(`/bots/${id}/reset`, { parts }),
   /** You opened Inbox or Submissions: what is there now stops counting as new */
   seen: (id: string, area: 'inbox' | 'submissions') => api.post(`/bots/${id}/seen`, { area }),
   /** Save a new key for the same Telegram bot after the old one was revoked or changed */

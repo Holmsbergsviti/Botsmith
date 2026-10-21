@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, ChevronLeft } from 'lucide-react';
+import { BarChart3, ChevronLeft, Eraser } from 'lucide-react';
 import { analyticsApi, botsApi, flowsApi } from '../lib/api';
 import Navbar from '../components/layout/Navbar';
+import ResetDataDialog from '../components/ResetDataDialog';
 import Spinner from '../components/ui/Spinner';
 import { BLOCKS, summary } from '../components/flow/blocks';
 import { cn } from '../lib/utils';
@@ -17,6 +18,7 @@ export default function AnalyticsPage() {
   const { id: botId } = useParams<{ id: string }>();
   const { t } = useT();
   const [days, setDays] = useState<(typeof RANGES)[number]>(30);
+  const [resetting, setResetting] = useState(false);
   const { data: bot } = useQuery({ queryKey: ['bot', botId], queryFn: () => botsApi.get(botId!).then((r) => r.data.bot), enabled: !!botId });
   const { data, isLoading } = useQuery({
     queryKey: ['analytics', botId, days],
@@ -30,6 +32,7 @@ export default function AnalyticsPage() {
   return (
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
+      {resetting && <ResetDataDialog botId={botId!} preselect={['chats', 'stats']} onClose={() => setResetting(false)} />}
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
         <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo">
           <ChevronLeft className="w-4 h-4" /> {bot?.name ?? t('Bot')}
@@ -40,6 +43,12 @@ export default function AnalyticsPage() {
             <BarChart3 className="w-5 h-5 text-hob-indigo" />
             <h1 className="font-serif text-2xl font-bold text-hob-indigo">{t('Analytics')}</h1>
           </div>
+          <div className="flex items-center gap-3">
+          {bot && !bot.shared && (
+            <button onClick={() => setResetting(true)} className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-red-600">
+              <Eraser className="w-3.5 h-3.5" /> {t('Reset…')}
+            </button>
+          )}
           <div className="inline-flex rounded-xl border border-gray-200 bg-white p-0.5" role="group" aria-label={t('Time range')}>
             {RANGES.map((r) => (
               <button
@@ -51,6 +60,7 @@ export default function AnalyticsPage() {
                 {t('{count} days', { count: r })}
               </button>
             ))}
+          </div>
           </div>
         </div>
 

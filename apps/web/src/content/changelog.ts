@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'Start fresh after testing',
+    tag: 'New',
+    items: [
+      'Clear the submissions, chats and statistics you collected while trying your bot out, from the bot settings or right on the Submissions, Analytics and Inbox screens',
+      'When you publish a draft to Telegram, a ticked box clears your test data as it goes live',
+      'Payment records and people who paid are always kept',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'A notifications inbox for your account',
     tag: 'New',
     items: [

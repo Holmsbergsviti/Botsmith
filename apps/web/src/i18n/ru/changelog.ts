@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Start fresh after testing': 'Начните с чистого листа после проверок',
+  'Clear the submissions, chats and statistics you collected while trying your bot out, from the bot settings or right on the Submissions, Analytics and Inbox screens': 'Очищайте заявки, чаты и статистику, накопленные при проверке бота, в настройках бота или прямо на экранах «Заявки», «Аналитика» и «Входящие»',
+  'When you publish a draft to Telegram, a ticked box clears your test data as it goes live': 'При публикации черновика в Telegram отмеченный флажок очистит тестовые данные в момент запуска',
+  'Payment records and people who paid are always kept': 'Записи об оплатах и люди, которые платили, сохраняются всегда',
   'A notifications inbox for your account': 'Входящие уведомления для аккаунта',
   'A bell in the top bar collects what you should know: a bot about to pause or paused, a bot key Telegram rejects, a payment problem, a subscription ending, or the Free plan limit': 'Колокольчик в верхней панели собирает то, что вам стоит знать: бот скоро встанет на паузу или уже на паузе, Telegram отклоняет ключ бота, проблема с платежом, подписка заканчивается или достигнут лимит тарифа Free',
   'It only tells you. Botsmith never changes your plan or your bots because of a notification': 'Оно только сообщает. Botsmith никогда не меняет ваш тариф или ботов из-за уведомления',

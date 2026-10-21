@@ -92,6 +92,23 @@ const ru: Record<string, string> = {
   'Nobody has used it for a while. Message it or edit it to keep it running, or switch to Grow so it never pauses.': 'Им давно никто не пользовался. Напишите ему или измените его, чтобы он продолжал работать, или перейдите на Grow, где он никогда не встанет на паузу.',
   'Restart bot': 'Перезапустить бота',
   'See Grow': 'Узнать про Grow',
+
+  // Start fresh: clear test data
+  'Start fresh': 'Начать с чистого листа',
+  'Clear the chats, submissions and statistics from my testing when it goes live.': 'Очистить чаты, заявки и статистику от моих проверок, когда бот запустится.',
+  '{count} form answers and orders': '{count} ответ из форм и заказов|{count} ответа из форм и заказов|{count} ответов из форм и заказов',
+  'People and chats': 'Люди и чаты',
+  '{people} people, {messages} messages (also clears the inbox and the audience counts)': 'Людей: {people}, сообщений: {messages} (очистит также входящие и счётчики аудитории)',
+  Statistics: 'Статистика',
+  'Which blocks people visited, for the Analytics page': 'Какие блоки посещали люди — для страницы аналитики',
+  'Cleared. You are starting fresh.': 'Очищено. Вы начинаете с чистого листа.',
+  'Could not clear the data': 'Не удалось очистить данные',
+  'Clear what was collected while you were trying things out, so real use starts from zero. This cannot be undone.': 'Очистите то, что накопилось, пока вы всё пробовали, чтобы настоящая работа началась с нуля. Это нельзя отменить.',
+  'There is nothing to clear yet.': 'Очищать пока нечего.',
+  'Kept: payment records ({count}) and people who paid or are members, because those are real customers. Your flow, app and settings are not touched.': 'Остаются: записи об оплатах ({count}) и люди, которые платили или являются участниками, — это настоящие клиенты. Сценарий, приложение и настройки не затрагиваются.',
+  'Clear selected': 'Очистить выбранное',
+  'Reset…': 'Сбросить…',
+  'Clear…': 'Очистить…',
 };
 
 export default ru;
