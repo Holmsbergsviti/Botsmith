@@ -41,7 +41,7 @@ export const PLANS: Record<PlanId, PlanInfo> = {
     aiIncluded: 0,
     salesFee: 0.05,
     branding: true,
-    extras: ['Every builder and block'],
+    extras: ['Every builder and block', 'Pauses after 30 days without use'],
   },
   GROW: {
     id: 'GROW',
@@ -54,7 +54,7 @@ export const PLANS: Record<PlanId, PlanInfo> = {
     aiIncluded: 300,
     salesFee: 0.02,
     branding: false,
-    extras: ['Every builder and block', 'No Botsmith branding', 'Priority support'],
+    extras: ['Every builder and block', 'Never pauses', 'No Botsmith branding', 'Priority support'],
   },
 };
 
@@ -82,6 +82,11 @@ export const AI_DAILY_CAP = 2_000;
 
 /** What Telegram pays developers per Star, in US dollars (approximate). */
 export const STAR_USD = 0.013;
+
+/** Free-plan bots that nobody has used or edited for this many days are paused. Grow bots never are. */
+export const FREE_IDLE_PAUSE_DAYS = 30;
+/** The owner is warned this many days before the pause. */
+export const FREE_IDLE_WARN_DAYS = 7;
 
 /** Days a person counts as active after their last message or tap. */
 export const ACTIVE_DAYS = 30;

@@ -136,7 +136,7 @@ function BotSection({ title, hint, children }: { title: string; hint: string; ch
 }
 
 interface BotRowProps {
-  bot: Pick<BotInfo, 'id' | 'name' | 'username' | 'isActive' | 'userCount' | 'shared' | 'duplicate' | 'practice' | 'keyProblem' | 'createdAt'>;
+  bot: Pick<BotInfo, 'id' | 'name' | 'username' | 'isActive' | 'userCount' | 'shared' | 'duplicate' | 'practice' | 'keyProblem' | 'autoPaused' | 'createdAt'>;
   onToggle: (id: string, isActive: boolean) => void;
 }
 
@@ -149,7 +149,7 @@ function BotRow({ bot, onToggle }: BotRowProps) {
     ? { label: t('Draft'), dot: 'bg-hob-gold' }
     : bot.isActive
       ? { label: t('Live'), dot: 'bg-green-500' }
-      : { label: t('Paused'), dot: 'bg-gray-400' };
+      : { label: bot.autoPaused ? t('Paused, not used for 30 days') : t('Paused'), dot: 'bg-gray-400' };
   const note = bot.practice ? null : bot.duplicate ? t('Second copy') : bot.shared ? t('Shared with you') : null;
 
   return (

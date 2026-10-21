@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Free bots pause when nobody uses them': 'Бесплатные боты ставятся на паузу, если ими не пользуются',
+  'A Free bot that nobody has messaged or edited for 30 days is paused. You get a message in Telegram and a notice on the bot a week before': 'Бесплатный бот, которому никто не писал и который не меняли 30 дней, ставится на паузу. За неделю до этого вы получите сообщение в Telegram и уведомление на странице бота',
+  'Restart a paused bot with one click, which also starts a fresh month. Grow bots never pause': 'Бота на паузе можно перезапустить одним нажатием — это начинает новый месяц. Боты на Grow на паузу не ставятся',
   'Botsmith now notices a revoked bot key': 'Botsmith теперь замечает отозванный ключ бота',
   'If a bot key is revoked or changed in @BotFather, Botsmith now shows a red notice on the bot and "Key problem" in Your bots, instead of still saying Live': 'Если ключ бота отозвали или заменили в @BotFather, Botsmith теперь показывает красное уведомление на странице бота и «Проблема с ключом» в списке ботов, а не «Работает»',
   'Paste the new key right on the bot page and the bot starts answering again, with no need to rebuild anything': 'Вставьте новый ключ прямо на странице бота — и бот снова отвечает, ничего пересобирать не нужно',

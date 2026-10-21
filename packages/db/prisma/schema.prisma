@@ -55,6 +55,12 @@ model Bot {
   avatarUrl      String?
   welcomeMessage String         @default("Welcome! I'm ready to help.")
   isActive       Boolean        @default(false)
+  // Free-plan bots pause after a month without use (see FREE_IDLE_PAUSE_DAYS in @hob/flow).
+  // activatedAt: when the bot was last turned on (starts a fresh idle clock);
+  // idleWarnedAt: when the owner was told it is about to pause; autoPausedAt: when it was paused for being idle.
+  activatedAt    DateTime?
+  idleWarnedAt   DateTime?
+  autoPausedAt   DateTime?
   // Sent by Telegram in X-Telegram-Bot-Api-Secret-Token on every webhook call
   webhookSecret  String?
   // Owner's own Telegram chat, linked with /admin <code>, for "Notify me" alerts

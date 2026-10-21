@@ -8,6 +8,7 @@ import { commandMenu } from '@hob/flow';
 import { loadPublishedFlow } from '../lib/runtime.js';
 import { loadPublishedApp, miniAppUrl } from '../lib/app.js';
 import { botsWithBadKey, forgetKeyStatus } from '../lib/tokenHealth.js';
+import { idleState, lastActivity } from '../lib/idle.js';
 
 const createBotSchema = z.object({
   token: z.string().trim().min(1, 'Bot token is required'),
@@ -55,6 +56,8 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
       practice: bot.isDemo,
       // Telegram no longer accepts this bot's key (revoked or changed in @BotFather)
       keyProblem: badKey.has(bot.id),
+      // Paused by Botsmith because nobody used it for a month (Free plan); Activate restarts it
+      autoPaused: !!bot.autoPausedAt && !bot.isActive,
     }));
 
     return reply.send({ bots: botsWithStats });
@@ -104,6 +107,7 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
       where: accessibleBot(id, request.user.userId),
       include: {
         _count: { select: { commands: true, botUsers: true, members: true } },
+        user: { select: { plan: true } },
       },
     });
 
@@ -112,6 +116,12 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
     }
     const live = await liveCopyOf(fastify, bot);
     const badKey = await botsWithBadKey([bot]);
+    // A running Free bot that is close to being paused for inactivity: when it will be
+    let pausesAt: Date | null = null;
+    if (bot.isActive && !bot.isDemo && bot.user.plan === 'FREE') {
+      const idle = idleState(await lastActivity(fastify, bot.id));
+      if (idle.state !== 'active') pausesAt = idle.pausesAt;
+    }
 
     return reply.send({
       bot: {
@@ -132,6 +142,8 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
         shared: bot.userId !== request.user.userId,
         practice: bot.isDemo,
         keyProblem: badKey.has(bot.id),
+        autoPaused: !!bot.autoPausedAt && !bot.isActive,
+        pausesAt,
         memberCount: bot._count.members,
         // This is a second copy of a Telegram bot that's in Botsmith elsewhere
         duplicateOf: live ? { id: live.id, name: live.name, yours: live.userId === request.user.userId } : null,

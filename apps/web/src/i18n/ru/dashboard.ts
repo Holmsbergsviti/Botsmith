@@ -90,6 +90,8 @@ const ru: Record<string, string> = {
 
   'Key problem': 'Проблема с ключом',
   'Fix the key': 'Исправить ключ',
+
+  'Paused, not used for 30 days': 'На паузе: не использовался 30 дней',
 };
 
 export default ru;
