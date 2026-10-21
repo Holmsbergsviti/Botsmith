@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'A quick guide to your bot': 'Краткий путеводитель по вашему боту',
+  'A Quick guide on every bot page explains the chat builder and the Mini App builder, how Save and Publish work, and what each section is for. Hide it when you know your way around, and bring it back with the Guide button': 'Краткий путеводитель на странице каждого бота объясняет конструктор чата и конструктор Mini App, как работают «Сохранить» и «Опубликовать» и для чего каждый раздел. Скройте его, когда освоитесь, и верните кнопкой «Путеводитель»',
+  'A ? button in both builders explains what is on that screen': 'Кнопка «?» в обоих конструкторах объясняет, что есть на этом экране',
   'Resize every block in your Mini App': 'Меняйте размер любого блока в Mini App',
   'Every block can now be a full row, two thirds, a half or a third wide, so blocks can sit side by side (two buttons, a picture next to a text)': 'Теперь любой блок может занимать всю строку, две трети, половину или треть, так что блоки встают рядом (две кнопки, картинка рядом с текстом)',
   'Set a block taller or shorter too: pictures and videos are cropped to the height you pick': 'Блок можно сделать выше или ниже: картинки и видео обрезаются под выбранную высоту',

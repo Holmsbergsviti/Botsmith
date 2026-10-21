@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useConfirm } from '../context/ConfirmContext';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Eraser, Plus, Pencil, Trash2, Zap, ZapOff, Settings, ChevronLeft, Users, MessageSquare, Workflow, ClipboardList, Smartphone, Inbox, Megaphone, Bell, Copy, Radio, Shield, Gift, Sparkles, Crown, BarChart3, AtSign } from 'lucide-react';
+import { AlertTriangle, Eraser, HelpCircle, Plus, Pencil, Trash2, Zap, ZapOff, Settings, ChevronLeft, Users, MessageSquare, Workflow, ClipboardList, Smartphone, Inbox, Megaphone, Bell, Copy, Radio, Shield, Gift, Sparkles, Crown, BarChart3, AtSign } from 'lucide-react';
 import { botsApi, commandsApi, type Command } from '../lib/api';
 import SortableList from '../components/ui/SortableList';
 import { isTyping } from '../lib/useHistory';
@@ -15,6 +15,7 @@ import Badge from '../components/ui/Badge';
 import Input from '../components/ui/Input';
 import NewBadge from '../components/NewBadge';
 import ResetDataDialog from '../components/ResetDataDialog';
+import BotGuide from '../components/BotGuide';
 import Textarea from '../components/ui/Textarea';
 import Spinner from '../components/ui/Spinner';
 import { useT, withNodes } from '../i18n';
@@ -53,6 +54,23 @@ export default function BotEditorPage() {
   const [savingSettings, setSavingSettings] = useState(false);
   const [toggling, setToggling] = useState(false);
   const [resetting, setResetting] = useState(false);
+  // The quick guide shows until it is hidden; the choice is remembered per bot (or ?guide=1 opens it)
+  const [guide, setGuide] = useState(() => {
+    if (searchParams.get('guide') === '1') return true;
+    try {
+      return localStorage.getItem(`hob_guide_${id}`) !== 'hidden';
+    } catch {
+      return true;
+    }
+  });
+  const setGuideShown = (shown: boolean) => {
+    setGuide(shown);
+    try {
+      localStorage.setItem(`hob_guide_${id}`, shown ? 'shown' : 'hidden');
+    } catch {
+      // the choice just isn't remembered
+    }
+  };
 
   const openSettings = () => {
     if (!botData) return;
@@ -187,6 +205,9 @@ export default function BotEditorPage() {
             </div>
           </div>
           <div className="flex gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setGuideShown(!guide)} aria-pressed={guide}>
+              <HelpCircle className="w-4 h-4" /> {t('Guide')}
+            </Button>
             <Button variant="ghost" size="sm" onClick={openSettings}>
               <Settings className="w-4 h-4" /> {t('Settings')}
             </Button>
@@ -284,6 +305,8 @@ export default function BotEditorPage() {
             <StatCard icon={<MessageSquare className="w-5 h-5" />} label={t('This week')} value={stats.messagesThisWeek} />
           </div>
         )}
+
+        {guide && <BotGuide botId={botData.id} practice={!!botData.practice} onPublish={() => setPublishing(true)} onClose={() => setGuideShown(false)} />}
 
         {/* Builders: the main things you do with a bot. Two cards, same look. */}
         <div className="grid md:grid-cols-2 gap-3 sm:gap-4 mb-6 sm:mb-8">
