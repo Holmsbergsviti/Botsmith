@@ -163,6 +163,26 @@ export async function connectToken(fastify: FastifyInstance, bot: Bot, token: st
 }
 
 /** Points Telegram at our webhook with a fresh secret and marks the bot live. */
+/**
+ * Saves a new key for a bot whose old one was revoked or changed in @BotFather. BotFather gives
+ * the same Telegram bot a new key, so it has to belong to the same bot (same number before the colon).
+ * A bot that was running gets its webhook set again, so it starts answering at once.
+ */
+export async function replaceKey(fastify: FastifyInstance, bot: Bot, token: string): Promise<Bot> {
+  if (bot.isDemo) throw new BotError(CONNECT_FIRST);
+  if (!isBotToken(token)) throw new BotError("That doesn't look like a bot token. Copy it again from @BotFather.");
+  if (telegramIdFromToken(token) !== telegramIdFromToken(decryptToken(bot.token))) {
+    throw new BotError("That key belongs to a different Telegram bot. Paste the new key of this same bot from @BotFather (Bot Settings, API Token).");
+  }
+  try {
+    await getMe(token);
+  } catch {
+    throw new BotError('Invalid bot token. Please check and try again.');
+  }
+  const saved = await fastify.prisma.bot.update({ where: { id: bot.id }, data: { token: encryptToken(token) } });
+  return saved.isActive ? activateBot(fastify, saved) : saved;
+}
+
 export async function activateBot(fastify: FastifyInstance, bot: Bot): Promise<Bot> {
   if (bot.isDemo) throw new BotError(CONNECT_FIRST);
   const apiUrl = process.env.API_URL;

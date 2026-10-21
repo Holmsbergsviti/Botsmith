@@ -40,6 +40,23 @@ export async function getMe(token: string): Promise<TelegramUser> {
   return data.result;
 }
 
+export type TokenStatus = 'ok' | 'rejected' | 'unknown';
+
+/**
+ * Whether Telegram still accepts a bot's key. 'rejected' only for a clear 401 (revoked or
+ * changed in @BotFather); a timeout or a Telegram hiccup is 'unknown', never a false alarm.
+ */
+export async function tokenStatus(token: string): Promise<TokenStatus> {
+  try {
+    const res = await fetch(botUrl(token, 'getMe'), { signal: AbortSignal.timeout(4_000) });
+    const data = (await res.json()) as TelegramResponse<unknown> & { error_code?: number };
+    if (data.ok) return 'ok';
+    return data.error_code === 401 ? 'rejected' : 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
 export async function sendMessage(
   token: string,
   chatId: number | string,

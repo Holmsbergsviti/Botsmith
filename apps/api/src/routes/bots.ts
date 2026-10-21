@@ -2,11 +2,12 @@ import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { deleteWebhook, setMenuButtonWebApp, setMyCommands } from '../lib/telegram.js';
 import { decryptToken, adminLinkCode } from '../lib/crypto.js';
-import { BotError, activateBot, connectToken, createBotForUser, createPracticeBot, liveCopyOf, pauseBot } from '../lib/botService.js';
+import { BotError, activateBot, connectToken, createBotForUser, createPracticeBot, liveCopyOf, pauseBot, replaceKey } from '../lib/botService.js';
 import { accessibleBot, accessibleBots } from '../lib/access.js';
 import { commandMenu } from '@hob/flow';
 import { loadPublishedFlow } from '../lib/runtime.js';
 import { loadPublishedApp, miniAppUrl } from '../lib/app.js';
+import { botsWithBadKey, forgetKeyStatus } from '../lib/tokenHealth.js';
 
 const createBotSchema = z.object({
   token: z.string().trim().min(1, 'Bot token is required'),
@@ -32,6 +33,7 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
       orderBy: { createdAt: 'desc' },
     });
 
+    const badKey = await botsWithBadKey(bots);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const botsWithStats = (bots as any[]).map((bot) => ({
       id: bot.id,
@@ -51,6 +53,8 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
       duplicate: !bot.telegramBotId && !bot.isDemo,
       // A practice bot, not connected to Telegram yet
       practice: bot.isDemo,
+      // Telegram no longer accepts this bot's key (revoked or changed in @BotFather)
+      keyProblem: badKey.has(bot.id),
     }));
 
     return reply.send({ bots: botsWithStats });
@@ -107,6 +111,7 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.status(404).send({ error: 'Bot not found' });
     }
     const live = await liveCopyOf(fastify, bot);
+    const badKey = await botsWithBadKey([bot]);
 
     return reply.send({
       bot: {
@@ -126,11 +131,29 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
         adminLinkCode: adminLinkCode(bot.id),
         shared: bot.userId !== request.user.userId,
         practice: bot.isDemo,
+        keyProblem: badKey.has(bot.id),
         memberCount: bot._count.members,
         // This is a second copy of a Telegram bot that's in Botsmith elsewhere
         duplicateOf: live ? { id: live.id, name: live.name, yours: live.userId === request.user.userId } : null,
       },
     });
+  });
+
+  // Replace the key after it was revoked or changed in @BotFather. It must be the same Telegram bot.
+  fastify.post('/:id/key', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const body = z.object({ token: z.string().trim().min(1, 'Paste the new key from @BotFather') }).safeParse(request.body);
+    if (!body.success) return reply.status(400).send({ error: body.error.errors[0]?.message ?? 'Paste the new key' });
+    const bot = await fastify.prisma.bot.findFirst({ where: accessibleBot(id, request.user.userId) });
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    try {
+      const updated = await replaceKey(fastify, bot, body.data.token);
+      forgetKeyStatus(bot.id);
+      return reply.send({ bot: { id: updated.id, username: updated.username, isActive: updated.isActive } });
+    } catch (err) {
+      if (err instanceof BotError) return reply.status(err.status).send({ error: err.message });
+      throw err;
+    }
   });
 
   // Stop sending owner alerts to the linked chat

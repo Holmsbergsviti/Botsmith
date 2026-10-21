@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Botsmith now notices a revoked bot key': 'Botsmith теперь замечает отозванный ключ бота',
+  'If a bot key is revoked or changed in @BotFather, Botsmith now shows a red notice on the bot and "Key problem" in Your bots, instead of still saying Live': 'Если ключ бота отозвали или заменили в @BotFather, Botsmith теперь показывает красное уведомление на странице бота и «Проблема с ключом» в списке ботов, а не «Работает»',
+  'Paste the new key right on the bot page and the bot starts answering again, with no need to rebuild anything': 'Вставьте новый ключ прямо на странице бота — и бот снова отвечает, ничего пересобирать не нужно',
   'Try it right away, and never lose changes by accident': 'Пробуйте сразу и не теряйте изменения случайно',
   'A new bot made from a template or bundle is published straight away, so you can try the chat and open the Mini App at once. After that, only your later changes need Publish': 'Новый бот из шаблона или набора публикуется сразу, поэтому чат можно проверить, а Mini App открыть без лишних шагов. Дальше публиковать нужно только последующие изменения',
   'A bar under the editor now says clearly when you have unsaved changes (lost if you leave) or saved changes that are not live yet, with Save draft and Publish buttons': 'Полоса под редактором теперь ясно сообщает, что у вас есть несохранённые изменения (они пропадут, если уйти) или сохранённые, но ещё не опубликованные, и показывает кнопки «Сохранить черновик» и «Опубликовать»',

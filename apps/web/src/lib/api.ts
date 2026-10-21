@@ -76,6 +76,9 @@ export const botsApi = {
   activate: (id: string) => api.post<{ bot: Pick<Bot, 'id' | 'isActive'> }>(`/bots/${id}/activate`),
   pause: (id: string) => api.post<{ bot: Pick<Bot, 'id' | 'isActive'> }>(`/bots/${id}/pause`),
   stats: (id: string) => api.get<BotStats>(`/bots/${id}/stats`),
+  /** Save a new key for the same Telegram bot after the old one was revoked or changed */
+  updateKey: (id: string, token: string) =>
+    api.post<{ bot: { id: string; username?: string; isActive: boolean } }>(`/bots/${id}/key`, { token }),
   unlinkAdmin: (id: string) => api.post(`/bots/${id}/admin/unlink`),
   applyTemplate: (id: string, templateId: string) =>
     api.post(`/bots/${id}/apply-template`, { templateId }),
@@ -340,6 +343,8 @@ export interface Bot {
   memberCount?: number;
   /** A practice bot, not connected to Telegram yet */
   practice?: boolean;
+  /** Telegram no longer accepts the bot's key: it was revoked or changed in @BotFather */
+  keyProblem?: boolean;
   /** A second copy of a Telegram bot that's in Botsmith elsewhere (added before bots were shared) */
   duplicate?: boolean;
   duplicateOf?: { id: string; name: string; yours: boolean } | null;

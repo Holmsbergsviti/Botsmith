@@ -136,14 +136,16 @@ function BotSection({ title, hint, children }: { title: string; hint: string; ch
 }
 
 interface BotRowProps {
-  bot: Pick<BotInfo, 'id' | 'name' | 'username' | 'isActive' | 'userCount' | 'shared' | 'duplicate' | 'practice' | 'createdAt'>;
+  bot: Pick<BotInfo, 'id' | 'name' | 'username' | 'isActive' | 'userCount' | 'shared' | 'duplicate' | 'practice' | 'keyProblem' | 'createdAt'>;
   onToggle: (id: string, isActive: boolean) => void;
 }
 
 /** One bot: a calm row you click to open, with a single action on the right. */
 function BotRow({ bot, onToggle }: BotRowProps) {
   const { t, locale } = useT();
-  const status = bot.practice
+  const status = bot.keyProblem
+    ? { label: t('Key problem'), dot: 'bg-red-500' }
+    : bot.practice
     ? { label: t('Draft'), dot: 'bg-hob-gold' }
     : bot.isActive
       ? { label: t('Live'), dot: 'bg-green-500' }
@@ -176,7 +178,14 @@ function BotRow({ bot, onToggle }: BotRowProps) {
         </p>
       )}
       <div className="relative z-10 shrink-0">
-        {bot.practice ? (
+        {bot.keyProblem ? (
+          <Link
+            to={`/bots/${bot.id}`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3.5 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100"
+          >
+            {t('Fix the key')}
+          </Link>
+        ) : bot.practice ? (
           <Link
             to={`/bots/${bot.id}?publish=1`}
             className="inline-flex h-9 items-center gap-1.5 rounded-full bg-hob-indigo px-4 text-sm font-semibold text-white transition-colors hover:bg-indigo-900"
