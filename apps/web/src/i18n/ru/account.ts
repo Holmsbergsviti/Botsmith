@@ -10,6 +10,15 @@ const ru: Record<string, string> = {
   "You're on {plan} now": 'Теперь у вас тариф {plan}',
 
   // Plan and usage
+  'Member since {date}': 'С нами с {date}',
+  '{used} of {limit} bots': '{used} из {limit} ботов',
+  'Usage and cost': 'Использование и стоимость',
+  'Your plan': 'Ваш тариф',
+  'You are on {plan}.': 'Ваш тариф — {plan}.',
+  'Charged so far, last 30 days': 'Начислено за последние 30 дней',
+  'about {cents}¢ per person': 'около {cents}¢ за человека',
+  Included: 'Включено',
+  'Share of sales': 'Доля от продаж',
   'Plan and usage': 'Тариф и использование',
   'Current plan': 'Текущий тариф',
   'Add a card and start Grow': 'Добавить карту и перейти на Grow',
