@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'More templates and safer deleting',
+    tag: 'New',
+    items: [
+      '8 new bot templates: support tickets, ratings, launch waitlist, property enquiries, giveaway, welcome series, movie picker and a free trial class',
+      '8 new Mini App templates: barbershop, bakery pre-orders, podcast, conference, pet care, coaching sessions, giveaway and guesthouse',
+      'Deleting a bot now asks you to type its name first',
+      'The empty Your bots screen has a single button to create your first bot',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'See what you will be charged, live',
     tag: 'New',
     items: [
