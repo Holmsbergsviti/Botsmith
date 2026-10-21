@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, Download, Star } from 'lucide-react';
+import { ChevronLeft, Download, Eraser, Star } from 'lucide-react';
 import { botsApi, flowsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
 import Button from '../components/ui/Button';
 import Spinner from '../components/ui/Spinner';
+import ResetDataDialog from '../components/ResetDataDialog';
 import { useT, withNodes } from '../i18n';
 
 export default function SubmissionsPage() {
@@ -15,6 +16,7 @@ export default function SubmissionsPage() {
   const { t, locale } = useT();
   const [form, setForm] = useState<string | undefined>();
   const [downloading, setDownloading] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   const { data: bot } = useQuery({
     queryKey: ['bot', botId],
@@ -60,6 +62,7 @@ export default function SubmissionsPage() {
   return (
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
+      {resetting && <ResetDataDialog botId={botId!} preselect={['submissions']} onClose={() => setResetting(false)} />}
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
         <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo">
           <ChevronLeft className="w-4 h-4" /> {bot?.name ?? t('Bot')}
@@ -68,6 +71,11 @@ export default function SubmissionsPage() {
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm">
           <div className="flex flex-wrap items-center gap-3 px-4 sm:px-6 py-4 border-b border-gray-100">
             <h1 className="font-serif text-xl font-bold text-hob-indigo mr-auto">{t('Form submissions')}</h1>
+            {bot && !bot.shared && (
+              <button onClick={() => setResetting(true)} className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-red-600">
+                <Eraser className="w-3.5 h-3.5" /> {t('Clear…')}
+              </button>
+            )}
             <div className="flex flex-wrap gap-1.5">
               <FilterChip active={!form} onClick={() => setForm(undefined)}>{t('All')}</FilterChip>
               {data?.forms.map((f) => (

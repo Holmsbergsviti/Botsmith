@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, Headset, Play, Send } from 'lucide-react';
+import { ChevronLeft, Eraser, Headset, Play, Send } from 'lucide-react';
 import { botsApi, inboxApi, type Conversation } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
 import Button from '../components/ui/Button';
 import Spinner from '../components/ui/Spinner';
+import ResetDataDialog from '../components/ResetDataDialog';
 import { cn } from '../lib/utils';
 import { activeLocale, useT } from '../i18n';
 
@@ -26,6 +27,7 @@ export default function InboxPage() {
   const [selected, setSelected] = useState<string | null>(null);
   // Phones show the list or one chat, not both
   const [chatOpen, setChatOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   const { data: bot } = useQuery({
     queryKey: ['bot', botId],
@@ -55,11 +57,17 @@ export default function InboxPage() {
   return (
     <div className="h-screen flex flex-col bg-hob-cream">
       <Navbar />
+      {resetting && <ResetDataDialog botId={botId!} preselect={['chats']} onClose={() => setResetting(false)} />}
       <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
         <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo">
           <ChevronLeft className="w-4 h-4" /> {bot?.name ?? t('Bot')}
         </Link>
         <h1 className="font-serif text-2xl font-bold text-hob-indigo ml-2">{t('Inbox')}</h1>
+        {bot && !bot.shared && (
+          <button onClick={() => setResetting(true)} className="ml-auto inline-flex items-center gap-1 text-xs text-gray-500 hover:text-red-600">
+            <Eraser className="w-3.5 h-3.5" /> {t('Clear…')}
+          </button>
+        )}
         {waiting > 0 && (
           <span className="text-xs font-semibold bg-teal-100 text-teal-800 rounded-full px-2.5 py-1">{t('{count} waiting for you', { count: waiting })}</span>
         )}

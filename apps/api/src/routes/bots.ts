@@ -10,6 +10,7 @@ import { loadPublishedApp, miniAppUrl } from '../lib/app.js';
 import { botsWithBadKey, forgetKeyStatus } from '../lib/tokenHealth.js';
 import { idleState, lastActivity } from '../lib/idle.js';
 import { SEEN_AREAS, markSeen, newCounts } from '../lib/seen.js';
+import { RESET_PARTS, dataSummary, resetData } from '../lib/resetData.js';
 
 const createBotSchema = z.object({
   token: z.string().trim().min(1, 'Bot token is required'),
@@ -157,6 +158,24 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
     });
   });
 
+  // What a reset would clear, so the dialog can show real numbers
+  fastify.get('/:id/data', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const bot = await fastify.prisma.bot.findFirst({ where: accessibleBot(id, request.user.userId), select: { id: true } });
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    return reply.send({ data: await dataSummary(fastify, bot.id) });
+  });
+
+  // Start fresh: clear submissions, chats and people, and/or statistics collected so far. Owner only.
+  fastify.post('/:id/reset', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const body = z.object({ parts: z.array(z.enum(RESET_PARTS)).min(1) }).safeParse(request.body);
+    if (!body.success) return reply.status(400).send({ error: 'Choose what to clear' });
+    const bot = await fastify.prisma.bot.findFirst({ where: { id, userId: request.user.userId }, select: { id: true } });
+    if (!bot) return reply.status(404).send({ error: 'Only the owner of a bot can clear its data' });
+    return reply.send({ cleared: await resetData(fastify, bot.id, body.data.parts) });
+  });
+
   // The person opened Inbox or Submissions: what's there now stops counting as new
   fastify.post('/:id/seen', { preHandler: [fastify.authenticate] }, async (request, reply) => {
     const { id } = request.params as { id: string };
@@ -277,12 +296,14 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
   // Connect a practice bot to a real Telegram bot, then put it live
   fastify.post('/:id/connect', { preHandler: [fastify.authenticate] }, async (request, reply) => {
     const { id } = request.params as { id: string };
-    const body = z.object({ token: z.string().trim().min(1, 'Paste the token from @BotFather') }).safeParse(request.body);
+    const body = z.object({ token: z.string().trim().min(1, 'Paste the token from @BotFather'), startFresh: z.boolean().optional() }).safeParse(request.body);
     if (!body.success) return reply.status(400).send({ error: body.error.errors[0]?.message ?? 'Paste the token' });
     const bot = await fastify.prisma.bot.findFirst({ where: accessibleBot(id, request.user.userId) });
     if (!bot) return reply.status(404).send({ error: 'Bot not found' });
     try {
       let connected = await connectToken(fastify, bot, body.data.token);
+      // Going live for real: drop what the practice run collected, if the owner chose to
+      if (body.data.startFresh) await resetData(fastify, bot.id, [...RESET_PARTS]);
       connected = await activateBot(fastify, connected);
       // What was published while practising goes live too: the "/" menu and the Mini App button
       const token = body.data.token;

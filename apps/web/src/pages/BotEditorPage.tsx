@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useConfirm } from '../context/ConfirmContext';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Plus, Pencil, Trash2, Zap, ZapOff, Settings, ChevronLeft, Users, MessageSquare, Workflow, ClipboardList, Smartphone, Inbox, Megaphone, Bell, Copy, Radio, Shield, Gift, Sparkles, Crown, BarChart3, AtSign } from 'lucide-react';
+import { AlertTriangle, Eraser, Plus, Pencil, Trash2, Zap, ZapOff, Settings, ChevronLeft, Users, MessageSquare, Workflow, ClipboardList, Smartphone, Inbox, Megaphone, Bell, Copy, Radio, Shield, Gift, Sparkles, Crown, BarChart3, AtSign } from 'lucide-react';
 import { botsApi, commandsApi, type Command } from '../lib/api';
 import SortableList from '../components/ui/SortableList';
 import { isTyping } from '../lib/useHistory';
@@ -14,6 +14,7 @@ import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import Input from '../components/ui/Input';
 import NewBadge from '../components/NewBadge';
+import ResetDataDialog from '../components/ResetDataDialog';
 import Textarea from '../components/ui/Textarea';
 import Spinner from '../components/ui/Spinner';
 import { useT, withNodes } from '../i18n';
@@ -51,6 +52,7 @@ export default function BotEditorPage() {
   const [settingsForm, setSettingsForm] = useState({ name: '', welcomeMessage: '' });
   const [savingSettings, setSavingSettings] = useState(false);
   const [toggling, setToggling] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   const openSettings = () => {
     if (!botData) return;
@@ -201,6 +203,7 @@ export default function BotEditorPage() {
           </div>
         </div>
 
+        {resetting && <ResetDataDialog botId={botData.id} preselect={['submissions', 'chats', 'stats']} onClose={() => setResetting(false)} />}
         {botData.keyProblem && <KeyProblemBanner botId={botData.id} />}
         {(botData.autoPaused || (botData.isActive && botData.pausesAt)) && (
           <IdleBanner paused={!!botData.autoPaused && !botData.isActive} pausesAt={botData.pausesAt} onRestart={toggleActive} restarting={toggling} />
@@ -260,7 +263,12 @@ export default function BotEditorPage() {
               <div className="flex gap-3">
                 <Button variant="ghost" onClick={() => setEditSettings(false)}>{t('Cancel')}</Button>
                 <Button onClick={saveSettings} loading={savingSettings}>{t('Save changes')}</Button>
-                <Button variant="danger" onClick={deleteBot} className="ml-auto">
+                {!botData.shared && (
+                  <Button variant="ghost" onClick={() => setResetting(true)} className="ml-auto">
+                    <Eraser className="w-4 h-4" /> {t('Start fresh')}
+                  </Button>
+                )}
+                <Button variant="danger" onClick={deleteBot} className={botData.shared ? 'ml-auto' : ''}>
                   <Trash2 className="w-4 h-4" /> {botData.shared ? t('Remove from my account') : t('Delete bot')}
                 </Button>
               </div>

@@ -19,6 +19,8 @@ export default function PublishDialog({ botId, onClose }: { botId: string; onClo
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const [liveAs, setLiveAs] = useState<string | null>(null);
+  // What was collected while trying the bot out (test chat, test sign-ups) is cleared as it goes live, unless unticked
+  const [startFresh, setStartFresh] = useState(true);
 
   const copy = async () => {
     try {
@@ -35,7 +37,7 @@ export default function PublishDialog({ botId, onClose }: { botId: string; onClo
     setBusy(true);
     setError('');
     try {
-      const { data } = await botsApi.connect(botId, token.trim());
+      const { data } = await botsApi.connect(botId, token.trim(), startFresh);
       qc.invalidateQueries({ queryKey: ['bot', botId] });
       qc.invalidateQueries({ queryKey: ['bots'] });
       setLiveAs(data.bot.username ?? '');
@@ -94,6 +96,14 @@ export default function PublishDialog({ botId, onClose }: { botId: string; onClo
               />
               {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
             </Step>
+            <label className="flex items-start gap-2.5 text-sm text-gray-600 cursor-pointer">
+              <input type="checkbox" className="mt-0.5" checked={startFresh} onChange={(e) => setStartFresh(e.target.checked)} />
+              <span>
+                <span className="font-medium text-hob-charcoal">{t('Start fresh')}</span>
+                {' · '}
+                {t('Clear the chats, submissions and statistics from my testing when it goes live.')}
+              </span>
+            </label>
             <Button type="submit" className="w-full" loading={busy} disabled={!token.trim()}>
               <Rocket className="w-4 h-4" /> {t('Check and publish')}
             </Button>
