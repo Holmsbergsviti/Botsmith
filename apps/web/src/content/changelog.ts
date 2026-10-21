@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'Place Mini App blocks where you want them',
+    tag: 'Improved',
+    items: [
+      'A Try it switch above the preview lets you use your app like a visitor: open the questions, press the buttons, fill the form. Nothing is sent or charged',
+      'A narrow block can now sit on the left, in the centre or on the right of its row, or anywhere in between: use the Position buttons and the arrows next to the block',
+      'Resize a block from either side: drag its left or right blue handle and the other edge stays where it is',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'A quick guide to your bot',
     tag: 'New',
     items: [
