@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, Copy, Plus, Trash2 } from 'lucide-react';
-import { videoEmbedUrl, type AppBlock, type AppStats, type BlockHeight, type BlockWidth, type MiniApp } from '@hob/flow';
+import { GRID_COLUMNS, blockStart, blockWidths, videoEmbedUrl, widthSpans, type AppBlock, type AppStats, type BlockHeight, type BlockWidth, type MiniApp } from '@hob/flow';
 import SortableList from '../ui/SortableList';
 import { useT } from '../../i18n';
 
@@ -29,14 +29,19 @@ interface Props {
     move: (id: string, dir: -1 | 1) => void;
     duplicate: (id: string) => void;
     remove: (id: string) => void;
-    /** Resize: drag the block's right edge (width) or bottom edge (height) */
-    resize: (id: string, patch: { width?: BlockWidth; height?: BlockHeight }) => void;
+    /** Resize: drag the block's left or right edge (width, and where it starts) or its bottom edge (height) */
+    resize: (id: string, patch: { width?: BlockWidth; height?: BlockHeight; col?: number }) => void;
   };
 }
 
-// Blocks sit on a six-column grid: a block takes 6 (full), 4 (two thirds), 3 (half) or 2 (a third) of them
-const SPAN: Record<BlockWidth, string> = { full: 'col-span-6', twothirds: 'col-span-4', half: 'col-span-3', third: 'col-span-2' };
-const WIDTH_SHARE: [BlockWidth, number][] = [['third', 1 / 3], ['half', 1 / 2], ['twothirds', 2 / 3], ['full', 1]];
+// Blocks sit on a twelve-column grid: a block takes 12 (full), 8 (two thirds), 6 (half) or 4 (a third) of them,
+// starting at its own column when it has one (left, centred, right...) or right after the previous block
+const gridColumn = (block: AppBlock): string => {
+  const span = widthSpans[block.width ?? 'full'];
+  const start = blockStart(block);
+  return start ? `${start} / span ${span}` : `span ${span}`;
+};
+const WIDTH_SPANS = blockWidths.map((w): [BlockWidth, number] => [w, widthSpans[w]]);
 const MIN_HEIGHT: Record<BlockHeight, string> = { small: '6rem', medium: '10rem', large: '16rem' };
 // Heights of pictures and videos (a header's round picture and a gallery's tiles scale with it)
 const MEDIA_HEIGHT: Record<BlockHeight, string> = { small: 'h-28', medium: 'h-44', large: 'h-72' };
@@ -55,19 +60,34 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
   const preview = !!onSelect;
   const { t } = useT();
 
-  // Drag a block's right edge: it snaps to a third, half, two thirds or the full row
-  const dragWidth = (e: React.PointerEvent, block: AppBlock) => {
+  // Drag a block's left or right edge: it snaps to a third, half, two thirds or the full row, and the
+  // edge you did not touch stays where it is, so a block can grow or shrink towards either side
+  const dragWidth = (e: React.PointerEvent, block: AppBlock, side: 'left' | 'right') => {
     e.preventDefault();
     e.stopPropagation();
-    const row = (e.currentTarget as HTMLElement).closest('.grid')?.getBoundingClientRect();
-    const left = (e.currentTarget as HTMLElement).closest('[data-block]')?.getBoundingClientRect().left;
-    if (!row || left === undefined || !controls) return;
-    let last = block.width ?? 'full';
+    const grid = (e.currentTarget as HTMLElement).closest('.grid');
+    const el = (e.currentTarget as HTMLElement).closest('[data-block]');
+    if (!grid || !el || !controls) return;
+    const row = grid.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+    const step = (row.width + gap) / GRID_COLUMNS;
+    const startCol = Math.round((box.left - row.left) / step) + 1;
+    const endCol = Math.round((box.right - row.left + gap) / step); // last column the block covers
+    let last = `${block.width ?? 'full'}/${block.col ?? ''}`;
     const move = (ev: PointerEvent) => {
-      const width = nearest(WIDTH_SHARE, (ev.clientX - left) / row.width);
-      if (width !== last) {
-        last = width;
-        controls.resize(block.id, { width });
+      const room = side === 'right' ? Math.max(GRID_COLUMNS - startCol + 1, 4) : Math.max(endCol, 4);
+      const options = WIDTH_SPANS.filter(([, n]) => n <= room);
+      const width =
+        side === 'right'
+          ? nearest(options, (ev.clientX - box.left + gap) / step)
+          : nearest(options, endCol - Math.min(Math.max(Math.round((ev.clientX - row.left) / step) + 1, 1), endCol - 3) + 1);
+      const n = widthSpans[width];
+      const col = n >= GRID_COLUMNS ? undefined : side === 'left' ? endCol - n + 1 : block.col === undefined ? undefined : startCol;
+      const key = `${width}/${col ?? ''}`;
+      if (key !== last) {
+        last = key;
+        controls.resize(block.id, { width, col });
       }
     };
     window.addEventListener('pointermove', move);
@@ -95,7 +115,7 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
     <div
       key={block.id}
       data-block
-      style={block.height ? { minHeight: MIN_HEIGHT[block.height] } : undefined}
+      style={{ ...(block.height ? { minHeight: MIN_HEIGHT[block.height] } : null), ...(preview ? null : { gridColumn: gridColumn(block) }) }}
       onClickCapture={
         preview
           ? (e) => {
@@ -110,7 +130,7 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
       className={
         preview
           ? `group relative rounded-xl cursor-pointer outline-offset-4 h-full ${selectedId === block.id ? 'outline outline-2 outline-sky-500' : 'hover:outline hover:outline-1 hover:outline-sky-300'}`
-          : `h-full ${SPAN[block.width ?? 'full']}`
+          : 'h-full'
       }
     >
       {handle && (
@@ -145,15 +165,18 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
       <Block block={block} app={app} stats={stats} handlers={handlers} />
       {preview && controls && selectedId === block.id && (
         <>
-          <div
-            data-builder-control
-            role="separator"
-            aria-orientation="vertical"
-            aria-label={t('Drag to change the width')}
-            title={t('Drag to change the width')}
-            onPointerDown={(e) => dragWidth(e, block)}
-            className="absolute -right-2 top-1/2 z-20 h-10 w-3 -translate-y-1/2 cursor-ew-resize touch-none rounded-full bg-sky-500 shadow"
-          />
+          {(['left', 'right'] as const).map((side) => (
+            <div
+              key={side}
+              data-builder-control
+              role="separator"
+              aria-orientation="vertical"
+              aria-label={t('Drag to change the width')}
+              title={t('Drag to change the width')}
+              onPointerDown={(e) => dragWidth(e, block, side)}
+              className={`absolute ${side === 'left' ? '-left-2' : '-right-2'} top-1/2 z-20 h-10 w-3 -translate-y-1/2 cursor-ew-resize touch-none rounded-full bg-sky-500 shadow`}
+            />
+          ))}
           <div
             data-builder-control
             role="separator"
@@ -172,16 +195,16 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
     <div style={{ background: T.bg, color: T.text, minHeight: '100%' }} className="px-4 py-4 space-y-4 text-[15px]">
       {onReorder ? (
         <SortableList
-          className="grid grid-cols-6 gap-4"
+          className="grid grid-cols-12 gap-4"
           grid
           items={app.blocks}
           getId={(b) => b.id}
           onReorder={onReorder}
-          itemClassName={(b) => SPAN[b.width ?? 'full']}
+          itemStyle={(b) => ({ gridColumn: gridColumn(b) })}
           renderItem={(block, i, handle) => wrap(block, i, handle)}
         />
       ) : (
-        <div className="grid grid-cols-6 gap-4">
+        <div className="grid grid-cols-12 gap-4">
           {app.blocks.map((block, i) => wrap(block, i))}
         </div>
       )}

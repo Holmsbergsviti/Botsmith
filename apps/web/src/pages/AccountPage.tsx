@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Activity, AlertTriangle, Check, CreditCard, ExternalLink, KeyRound, LogOut, Send, Trash2 } from 'lucide-react';
 import { authApi, billingApi, type BillingInfo, type Plan } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
+import { useLogout } from '../lib/useLogout';
 import { useConfirm } from '../context/ConfirmContext';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
@@ -21,8 +21,7 @@ const errorMessage = (err: unknown, fallback: string) =>
 
 
 export default function AccountPage() {
-  const { logout } = useAuth();
-  const navigate = useNavigate();
+  const logOutAndLeave = useLogout();
   const { toast } = useToast();
   const { t, locale } = useT();
   const qc = useQueryClient();
@@ -120,10 +119,7 @@ export default function AccountPage() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => {
-              logout();
-              navigate('/');
-            }}
+            onClick={() => void logOutAndLeave()}
           >
             <LogOut className="w-4 h-4" /> {t('Log out')}
           </Button>
@@ -185,10 +181,7 @@ export default function AccountPage() {
         <SignOutEverywhere />
         <DeleteAccount
           hasPassword={!!user.hasPassword}
-          onDeleted={() => {
-            logout();
-            navigate('/');
-          }}
+          onDeleted={() => void logOutAndLeave()}
         />
       </main>
     </div>
