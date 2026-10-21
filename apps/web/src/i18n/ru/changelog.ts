@@ -1,5 +1,10 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'More templates and safer deleting': 'Больше шаблонов и более безопасное удаление',
+  '8 new bot templates: support tickets, ratings, launch waitlist, property enquiries, giveaway, welcome series, movie picker and a free trial class': '8 новых шаблонов ботов: обращения в поддержку, оценки, лист ожидания запуска, заявки на недвижимость, розыгрыш, серия приветствий, выбор фильма и бесплатное пробное занятие',
+  '8 new Mini App templates: barbershop, bakery pre-orders, podcast, conference, pet care, coaching sessions, giveaway and guesthouse': '8 новых шаблонов Mini App: барбершоп, предзаказ в пекарне, подкаст, конференция, уход за питомцами, коуч-сессии, розыгрыш и гостевой дом',
+  'Deleting a bot now asks you to type its name first': 'Перед удалением бота теперь нужно ввести его название',
+  'The empty Your bots screen has a single button to create your first bot': 'На пустом экране «Ваши боты» теперь одна кнопка для создания первого бота',
   'See what you will be charged, live': 'Смотрите, сколько с вас спишут, в реальном времени',
   'A live total on the Account page and above your bots shows what the last 30 days cost on your plan, updating as people use your bots': 'Итог на странице аккаунта и над списком ботов показывает, сколько стоили последние 30 дней на вашем тарифе, и обновляется, пока люди пользуются ботами',
   'The total is broken down into people, AI answers and the share of sales': 'Итог разбит на людей, ответы ИИ и долю от продаж',
