@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'Try it right away, and never lose changes by accident',
+    tag: 'Improved',
+    items: [
+      'A new bot made from a template or bundle is published straight away, so you can try the chat and open the Mini App at once. After that, only your later changes need Publish',
+      'A bar under the editor now says clearly when you have unsaved changes (lost if you leave) or saved changes that are not live yet, with Save draft and Publish buttons',
+      'Leaving the editor with unsaved changes asks first',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'A chat and a Mini App, made to match',
     tag: 'New',
     items: [

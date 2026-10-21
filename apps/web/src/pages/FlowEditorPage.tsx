@@ -41,6 +41,8 @@ import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
 import HomeLogo from '../components/layout/HomeLogo';
 import DraftStatus from '../components/layout/DraftStatus';
+import UnsavedBar from '../components/layout/UnsavedBar';
+import { useUnsavedGuard } from '../lib/useUnsavedGuard';
 import Spinner from '../components/ui/Spinner';
 import BlockNode, { type BlockNodeType } from '../components/flow/BlockNode';
 import Inspector from '../components/flow/Inspector';
@@ -99,6 +101,7 @@ function FlowEditor() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [selectedEdges, setSelectedEdges] = useState<Set<string>>(new Set());
   const [dirty, setDirty] = useState(false);
+  useUnsavedGuard(dirty);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [panel, setPanel] = useState<'edit' | 'test'>('edit');
@@ -649,6 +652,17 @@ function FlowEditor() {
           </Button>
         </div>
       </header>
+
+      <UnsavedBar
+        dirty={dirty}
+        unpublished={!!remote?.hasUnpublishedChanges}
+        published={!!remote?.publishedAt}
+        saving={saving}
+        publishing={publishing}
+        blocked={!!problem}
+        onSave={() => void save()}
+        onPublish={() => void publish()}
+      />
 
       <div className="flex-1 flex min-h-0 relative">
         {/* Palette */}
