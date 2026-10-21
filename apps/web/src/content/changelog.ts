@@ -16,7 +16,8 @@ export const CHANGELOG: ChangelogEntry[] = [
     tag: 'New',
     items: [
       'When you start a new bot you can now pick a bundle: a chat bot and a Mini App for the same business, loaded together',
-      '10 bundles to start from: barbershop, bakery, coaching, pet care, guesthouse, conference, giveaway, podcast, launch waitlist and help center',
+      '19 bundles to start from, from barbershop, bakery and clinic to webinar, newsletter and trivia night',
+      'The Templates page has a new Chat + app tab, to load a bundle into a bot you already have',
       'Chat buttons can open the bot\'s own Mini App, with no link to paste (the new App button in the flow builder)',
       'Answers collected in the chat and in the app land in the same Submissions list',
     ],

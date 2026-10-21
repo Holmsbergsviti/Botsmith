@@ -2,7 +2,8 @@
 const ru: Record<string, string> = {
   'A chat and a Mini App, made to match': 'Чат и Mini App, подобранные друг к другу',
   'When you start a new bot you can now pick a bundle: a chat bot and a Mini App for the same business, loaded together': 'Начиная нового бота, можно выбрать набор: чат-бот и Mini App для одного бизнеса, которые загружаются вместе',
-  '10 bundles to start from: barbershop, bakery, coaching, pet care, guesthouse, conference, giveaway, podcast, launch waitlist and help center': '10 наборов для старта: барбершоп, пекарня, коучинг, уход за питомцами, гостевой дом, конференция, розыгрыш, подкаст, лист ожидания запуска и центр помощи',
+  '19 bundles to start from, from barbershop, bakery and clinic to webinar, newsletter and trivia night': '19 наборов для старта: от барбершопа, пекарни и клиники до вебинара, рассылки и вечера викторин',
+  'The Templates page has a new Chat + app tab, to load a bundle into a bot you already have': 'На странице шаблонов появилась вкладка «Чат + приложение»: набор можно загрузить в уже существующего бота',
   "Chat buttons can open the bot's own Mini App, with no link to paste (the new App button in the flow builder)": 'Кнопки в чате могут открывать собственное Mini App бота, без вставки ссылки (новая кнопка «Приложение» в конструкторе сценария)',
   'Answers collected in the chat and in the app land in the same Submissions list': 'Ответы, собранные в чате и в приложении, попадают в один список заявок',
   'More templates and safer deleting': 'Больше шаблонов и более безопасное удаление',

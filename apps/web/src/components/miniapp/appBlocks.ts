@@ -758,6 +758,25 @@ export const APP_TEMPLATES: AppTemplate[] = [
       ],
     },
   },
+  {
+    id: 'trivia_night',
+    name: 'Trivia night',
+    emoji: '🧩',
+    category: 'Events',
+    description: 'A countdown to the next live trivia night, how it works and a team sign-up with a live counter.',
+    app: {
+      version: 1,
+      buttonText: 'Join in',
+      accent: '#7C3AED',
+      blocks: [
+        { id: 'h', type: 'header', title: 'Trivia Night', subtitle: 'Teams of 2–5 · Every first Friday · Prizes for the top 3' },
+        { id: 'cd', type: 'countdown', label: 'Next round starts in', until: '2027-03-05T19:00:00.000Z', doneText: "We're playing right now! Join from the chat." },
+        { id: 'l', type: 'list', title: 'How it works', items: [{ emoji: '🧠', title: 'Six rounds', text: 'Ten questions each, from movies to geography' }, { emoji: '🤝', title: 'Play in teams', text: 'Two to five people per team' }, { emoji: '🏆', title: 'Win prizes', text: 'The top three teams take home something nice' }] },
+        { id: 'f', type: 'form', formName: 'Trivia teams', submitLabel: 'Register my team', successText: 'Your team is in! See you on Friday. 🧩', fields: [{ name: 'team', label: 'Team name', type: 'text', required: true }, { name: 'members', label: 'Number of players', type: 'number', required: true }, { name: 'email', label: 'Email', type: 'email', required: true }] },
+        { id: 'p', type: 'progress', label: 'Teams registered', goal: 30, source: 'submissions', formName: 'Trivia teams' },
+      ],
+    },
+  },
 ];
 
 export const APP_CATEGORIES = [...new Set(APP_TEMPLATES.map((t) => t.category))];
