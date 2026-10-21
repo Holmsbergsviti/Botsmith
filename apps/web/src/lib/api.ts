@@ -345,6 +345,10 @@ export interface Bot {
   practice?: boolean;
   /** Telegram no longer accepts the bot's key: it was revoked or changed in @BotFather */
   keyProblem?: boolean;
+  /** Paused by Botsmith because nobody used it for 30 days (Free plan) */
+  autoPaused?: boolean;
+  /** When a running Free bot will be paused for inactivity, once that is close */
+  pausesAt?: string | null;
   /** A second copy of a Telegram bot that's in Botsmith elsewhere (added before bots were shared) */
   duplicate?: boolean;
   duplicateOf?: { id: string; name: string; yours: boolean } | null;

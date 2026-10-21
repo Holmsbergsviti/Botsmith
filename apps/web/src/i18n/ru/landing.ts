@@ -105,6 +105,8 @@ const ru: Record<string, string> = {
   'Try Botsmith with a small audience': 'Попробуйте Botsmith на небольшой аудитории',
   'Pay as you grow: about 1¢ per person, and less as you scale': 'Платите по мере роста: около 1¢ за человека, а чем больше аудитория, тем дешевле',
   'Every builder and block': 'Все конструкторы и блоки',
+  'Pauses after 30 days without use': 'Ставится на паузу после 30 дней без использования',
+  'Never pauses': 'Никогда не ставится на паузу',
   'No Botsmith branding': 'Без брендинга Botsmith',
   'Priority support': 'Приоритетная поддержка',
 };

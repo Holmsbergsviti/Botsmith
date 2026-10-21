@@ -1,0 +1,3 @@
+ALTER TABLE "Bot" ADD COLUMN "activatedAt" TIMESTAMP(3),
+ADD COLUMN "idleWarnedAt" TIMESTAMP(3),
+ADD COLUMN "autoPausedAt" TIMESTAMP(3);

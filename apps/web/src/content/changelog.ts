@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'Free bots pause when nobody uses them',
+    tag: 'New',
+    items: [
+      'A Free bot that nobody has messaged or edited for 30 days is paused. You get a message in Telegram and a notice on the bot a week before',
+      'Restart a paused bot with one click, which also starts a fresh month. Grow bots never pause',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Botsmith now notices a revoked bot key',
     tag: 'New',
     items: [

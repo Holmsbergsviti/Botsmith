@@ -201,6 +201,9 @@ export default function BotEditorPage() {
         </div>
 
         {botData.keyProblem && <KeyProblemBanner botId={botData.id} />}
+        {(botData.autoPaused || (botData.isActive && botData.pausesAt)) && (
+          <IdleBanner paused={!!botData.autoPaused && !botData.isActive} pausesAt={botData.pausesAt} onRestart={toggleActive} restarting={toggling} />
+        )}
         {botData.practice && <DraftBanner onPublish={() => setPublishing(true)} />}
         {publishing && <PublishDialog botId={id!} onClose={() => setPublishing(false)} />}
 
@@ -450,6 +453,37 @@ function NextStep({ practice, username, onPublish, flowPath }: { practice: boole
 }
 
 /** A draft bot: build and test freely; the bot key is only asked for when publishing. */
+/** Free bots pause after a month without use: says it is about to happen, or that it did, and how to undo it. */
+function IdleBanner({ paused, pausesAt, onRestart, restarting }: { paused: boolean; pausesAt?: string | null; onRestart: () => void; restarting: boolean }) {
+  const { t, locale } = useT();
+  return (
+    <div role="status" className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3">
+      <div className="flex-1">
+        <p className="font-semibold text-amber-900">
+          {paused
+            ? t('Paused: nobody used this bot for 30 days')
+            : t('This bot will pause on {date}', { date: new Date(pausesAt!).toLocaleDateString(locale, { dateStyle: 'long' }) })}
+        </p>
+        <p className="text-sm text-amber-900/80">
+          {paused
+            ? t('Free bots pause when they sit unused for a month. Restart it any time, or switch to Grow so bots never pause.')
+            : t('Nobody has used it for a while. Message it or edit it to keep it running, or switch to Grow so it never pauses.')}
+        </p>
+      </div>
+      <div className="flex gap-2">
+        {paused && (
+          <Button size="sm" onClick={onRestart} loading={restarting}>
+            <Zap className="w-4 h-4" /> {t('Restart bot')}
+          </Button>
+        )}
+        <Link to="/account#plan">
+          <Button size="sm" variant="ghost">{t('See Grow')}</Button>
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 /** Telegram rejects the bot's key (revoked or changed in @BotFather): the bot can't answer anyone until a new one is pasted. */
 function KeyProblemBanner({ botId }: { botId: string }) {
   const { t } = useT();

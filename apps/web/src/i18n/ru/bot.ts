@@ -84,6 +84,14 @@ const ru: Record<string, string> = {
   'Save new key': 'Сохранить новый ключ',
   'New key saved. Your bot is answering again.': 'Новый ключ сохранён. Бот снова отвечает.',
   'Could not save the key': 'Не удалось сохранить ключ',
+
+  // Free bots pause when unused
+  'Paused: nobody used this bot for 30 days': 'На паузе: бот не использовали 30 дней',
+  'This bot will pause on {date}': 'Бот встанет на паузу {date}',
+  'Free bots pause when they sit unused for a month. Restart it any time, or switch to Grow so bots never pause.': 'Бесплатные боты ставятся на паузу, если месяц не используются. Перезапустите его в любой момент или перейдите на Grow, где боты никогда не останавливаются.',
+  'Nobody has used it for a while. Message it or edit it to keep it running, or switch to Grow so it never pauses.': 'Им давно никто не пользовался. Напишите ему или измените его, чтобы он продолжал работать, или перейдите на Grow, где он никогда не встанет на паузу.',
+  'Restart bot': 'Перезапустить бота',
+  'See Grow': 'Узнать про Grow',
 };
 
 export default ru;

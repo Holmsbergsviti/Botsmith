@@ -188,7 +188,11 @@ export async function activateBot(fastify: FastifyInstance, bot: Bot): Promise<B
   } catch (err) {
     throw new BotError(err instanceof Error ? err.message : 'Failed to set webhook');
   }
-  return fastify.prisma.bot.update({ where: { id: bot.id }, data: { isActive: true, webhookSecret } });
+  // Turning a bot on starts a fresh idle clock and clears any "paused for being idle" mark
+  return fastify.prisma.bot.update({
+    where: { id: bot.id },
+    data: { isActive: true, webhookSecret, activatedAt: new Date(), idleWarnedAt: null, autoPausedAt: null },
+  });
 }
 
 export async function pauseBot(fastify: FastifyInstance, bot: Bot): Promise<Bot> {
