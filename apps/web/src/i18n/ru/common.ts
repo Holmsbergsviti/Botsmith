@@ -98,7 +98,7 @@ const ru: Record<string, string> = {
   'Saving…': 'Сохраняем…',
   'Saving your changes as a draft. Publish makes them live.': 'Сохраняем изменения в черновик. «Опубликовать» запустит их в работу.',
   'Draft, not live yet': 'Черновик, ещё не опубликован',
-  'Saved, but people in Telegram see nothing until you Publish.': 'Сохранено, но в Telegram люди ничего не увидят, пока вы не опубликуете.',
+  'Saved automatically, but people in Telegram see nothing until you Publish.': 'Сохранено автоматически, но в Telegram люди ничего не увидят, пока вы не опубликуете.',
   'Draft saved, not live yet': 'Черновик сохранён, ещё не опубликован',
   'People in Telegram still see the last published version. Publish to update it.': 'В Telegram люди видят последнюю опубликованную версию. Опубликуйте, чтобы обновить её.',
   'Live since {date}': 'Опубликовано {date}',
