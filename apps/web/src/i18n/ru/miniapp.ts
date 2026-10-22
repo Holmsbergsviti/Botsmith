@@ -1,4 +1,5 @@
 const ru: Record<string, string> = {
+  'A block is never shorter than its content.': 'Блок не бывает ниже своего содержимого.',
   // Your list block (the visitor's own saved list)
   'Each person saves their own items, like films to watch': 'Каждый сохраняет свои пункты, например фильмы к просмотру',
   'Nothing here yet. Add the first one below.': 'Пока пусто. Добавьте первый пункт ниже.',

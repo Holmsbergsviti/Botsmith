@@ -19,8 +19,10 @@ export const MIN_SPAN = 12;
 export const MIN_HEIGHT_PX = 24;
 export const MAX_HEIGHT_PX = 1200;
 export const widthSpans: Record<(typeof blockWidths)[number], number> = { full: 120, twothirds: 80, half: 60, third: 40 };
-/** The pixel height a preset stands for */
-export const heightPixels: Record<(typeof blockHeights)[number], number> = { small: 112, medium: 176, large: 288 };
+/** The pixel height each preset stands for: pictures and videos become this tall, other blocks are at least this tall */
+const mediaHeights: Record<(typeof blockHeights)[number], number> = { small: 112, medium: 176, large: 288 };
+const boxHeights: Record<(typeof blockHeights)[number], number> = { small: 96, medium: 160, large: 256 };
+const mediaTypes = new Set<string>(['image', 'gallery', 'video']);
 const LEGACY_COLUMN = GRID_COLUMNS / 12;
 // Animations: how a block appears when it scrolls into view (or, for pulse, keeps drawing the eye),
 // how fast, and after how long. Page transitions animate the switch between pages.
@@ -321,7 +323,7 @@ export type PageTransition = (typeof pageTransitions)[number];
 export type AppNavStyle = (typeof appNavStyles)[number];
 export type BlockWidth = (typeof blockWidths)[number];
 export type BlockHeight = (typeof blockHeights)[number];
-type Sized = { w?: number; x?: number; h?: number; width?: BlockWidth; height?: BlockHeight; col?: number };
+type Sized = { type?: string; w?: number; x?: number; h?: number; width?: BlockWidth; height?: BlockHeight; col?: number };
 
 /** How many of the 120 columns a block takes */
 export const blockSpan = (block: Sized): number => block.w ?? widthSpans[block.width ?? 'full'];
@@ -337,8 +339,31 @@ export function blockStart(block: Sized): number | undefined {
 /** The first column that centres a block of this many columns */
 export const centeredStart = (span: number): number => Math.round((GRID_COLUMNS - span) / 2) + 1;
 
+/** The pixel height of a small, medium or large block of this type */
+export const heightPresetPx = (block: Sized, preset: BlockHeight): number => (mediaTypes.has(block.type ?? '') ? mediaHeights : boxHeights)[preset];
+
 /** A block's height in pixels, or undefined when it sizes itself */
-export const blockHeightPx = (block: Sized): number | undefined => block.h ?? (block.height ? heightPixels[block.height] : undefined);
+export const blockHeightPx = (block: Sized): number | undefined => block.h ?? (block.height ? heightPresetPx(block, block.height) : undefined);
+
+/** A new size for a block. Leave a key out to keep it; `undefined` lets that part size itself (full width, follow the block before, auto height). */
+export interface SizePatch {
+  w?: number;
+  x?: number;
+  h?: number;
+}
+
+/**
+ * The block with a new size. This is the one place sizes are written: the older width, col and height
+ * presets are turned into exact values and cleared, and the result is kept inside the page.
+ */
+export function resizeBlock<B extends Sized>(block: B, patch: SizePatch): B {
+  const span = blockSpan(block);
+  const merged = { w: span < GRID_COLUMNS ? span : undefined, x: blockStart(block), h: blockHeightPx(block), ...patch };
+  const w = merged.w === undefined || merged.w >= GRID_COLUMNS ? undefined : Math.min(Math.max(merged.w, MIN_SPAN), GRID_COLUMNS);
+  const x = w === undefined || merged.x === undefined ? undefined : Math.min(Math.max(merged.x, 1), GRID_COLUMNS - w + 1);
+  const h = merged.h === undefined ? undefined : Math.min(Math.max(merged.h, MIN_HEIGHT_PX), MAX_HEIGHT_PX);
+  return { ...block, w, x, h, width: undefined, col: undefined, height: undefined };
+}
 
 /** What a visitor can do with their list in a Mini App */
 export type AppListOp = { op: 'list' } | { op: 'add'; text: string } | { op: 'toggle'; itemId: string } | { op: 'remove'; itemId: string };

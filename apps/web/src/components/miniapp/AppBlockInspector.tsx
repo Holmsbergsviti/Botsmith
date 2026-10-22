@@ -1,7 +1,7 @@
 import React from 'react';
 import ImageField from '../ImageField';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
-import { GRID_COLUMNS, HOME_PAGE, MIN_HEIGHT_PX, MIN_SPAN, animDelays, animSpeeds, appFieldTypes, blockAnimations, blockHeightPx, blockHeights, blockSpan, blockStart, blockWidths, centeredStart, heightPixels, widthSpans, type AppBlock, type BlockHeight, type BlockWidth } from '@hob/flow';
+import { GRID_COLUMNS, HOME_PAGE, MIN_HEIGHT_PX, MIN_SPAN, animDelays, animSpeeds, appFieldTypes, blockAnimations, blockHeightPx, blockHeights, blockSpan, blockStart, blockWidths, centeredStart, heightPresetPx, resizeBlock, widthSpans, type AppBlock, type BlockHeight, type BlockWidth, type SizePatch } from '@hob/flow';
 import Input from '../ui/Input';
 import Textarea from '../ui/Textarea';
 import Button from '../ui/Button';
@@ -509,12 +509,8 @@ function SizeControls({ block, onChange }: { block: AppBlock; onChange: (block: 
   const span = blockSpan(block);
   const px = blockHeightPx(block);
   const start = blockStart(block);
-  // The older preset fields are replaced by the exact ones as soon as a size is changed
-  const resize = (patch: { w?: number; x?: number; h?: number }) => onChange({ ...block, width: undefined, col: undefined, height: undefined, w: block.w ?? (span < GRID_COLUMNS ? span : undefined), x: start, h: px, ...patch });
-  const setWidth = (cols: number) => {
-    const w = Math.min(Math.max(cols, MIN_SPAN), GRID_COLUMNS);
-    resize({ w: w >= GRID_COLUMNS ? undefined : w, x: w >= GRID_COLUMNS || start === undefined ? undefined : Math.min(start, GRID_COLUMNS - w + 1) });
-  };
+  const resize = (patch: SizePatch) => onChange(resizeBlock(block, patch));
+  const setWidth = (cols: number) => resize({ w: cols, x: start });
   const place = (x: number | undefined) => resize({ x });
   const segment = (active: boolean) =>
     `flex-1 px-2 py-1.5 text-sm rounded-lg ${active ? 'bg-hob-indigo text-white' : 'text-gray-600 hover:text-hob-indigo'}`;
@@ -570,7 +566,7 @@ function SizeControls({ block, onChange }: { block: AppBlock; onChange: (block: 
         <p className="mb-1 text-xs text-gray-500">{t('Height. Pictures and videos are cropped to fit.')}</p>
         <div className="flex gap-1 rounded-xl border border-gray-200 bg-white p-0.5" role="group" aria-label={t('Height')}>
           {(['auto', ...blockHeights] as const).map((h) => {
-            const value = h === 'auto' ? undefined : heightPixels[h];
+            const value = h === 'auto' ? undefined : heightPresetPx(block, h);
             return (
               <button key={h} type="button" aria-pressed={px === value} className={segment(px === value)} onClick={() => resize({ h: value })}>
                 {h === 'auto' ? t('Auto') : HEIGHT_LABEL[h]}
@@ -590,6 +586,7 @@ function SizeControls({ block, onChange }: { block: AppBlock; onChange: (block: 
           />
           <span className="w-12 shrink-0 text-right text-sm tabular-nums text-gray-600">{px === undefined ? t('Auto') : `${px} px`}</span>
         </div>
+        <p className="mt-1 text-xs text-gray-400">{t('A block is never shorter than its content.')}</p>
       </div>
       <p className="text-xs text-gray-400">{t('You can also drag the blue handles on the selected block in the preview.')}</p>
     </div>

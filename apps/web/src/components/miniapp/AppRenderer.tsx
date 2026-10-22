@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Copy, Menu, Plus, Trash2, X } from 'lucide-react';
-import { GRID_COLUMNS, HOME_PAGE, MAX_HEIGHT_PX, MIN_HEIGHT_PX, MIN_SPAN, appPages, blockHeightPx, blockSpan, blockStart, videoEmbedUrl, type AnimDelay, type AnimSpeed, type AppBlock, type AppListOp, type ListItemView, type AppStats, type BlockAnimation, type MiniApp } from '@hob/flow';
+import { GRID_COLUMNS, HOME_PAGE, MAX_HEIGHT_PX, MIN_HEIGHT_PX, appPages, blockHeightPx, blockSpan, blockStart, heightPresetPx, videoEmbedUrl, type AnimDelay, type AnimSpeed, type AppBlock, type AppListOp, type ListItemView, type AppStats, type BlockAnimation, type MiniApp, type SizePatch } from '@hob/flow';
 import SortableList from '../ui/SortableList';
+import { SNAP_PIXELS, clamp, dragEdge, snap } from './resize';
 import { useT } from '../../i18n';
 
 // Renders a Mini App page. Used both inside Telegram (the real app) and as the
@@ -14,16 +15,6 @@ export interface AppHandlers {
   onList?: (blockId: string, op: AppListOp) => Promise<ListItemView[]>;
   onLink: (url: string) => void;
   onClose: () => void;
-}
-
-/** A new size for a block: any width (columns of 120), start and height (pixels). The older preset fields are cleared. */
-export interface SizePatch {
-  w?: number;
-  x?: number;
-  h?: number;
-  width?: undefined;
-  height?: undefined;
-  col?: undefined;
 }
 
 interface Props {
@@ -60,12 +51,14 @@ const gridColumn = (block: AppBlock): string => {
 };
 const CELL_PAD = 8;
 const cellStyle = (block: AppBlock): React.CSSProperties => ({ gridColumn: gridColumn(block), padding: CELL_PAD });
-const gridStyle: React.CSSProperties = { gridTemplateColumns: `repeat(${GRID_COLUMNS}, minmax(0, 1fr))` };
-/** Dragging a width or height edge sticks to these when it comes close, so the usual sizes are easy to hit */
-const SNAP_SPANS = [40, 60, 80, 120];
-const SNAP_HEIGHTS = [112, 176, 288];
-const snap = (value: number, targets: number[], tolerance: number) => targets.find((n) => Math.abs(n - value) <= tolerance) ?? value;
-const clamp = (n: number, min: number, max: number) => Math.min(Math.max(n, min), max);
+// The cells' padding makes the gap between blocks, so the grid reaches that far out to line up with the page.
+// Set inline, because the page's space-y would otherwise replace these margins.
+const gridStyle = (belowBar: boolean): React.CSSProperties => ({
+  gridTemplateColumns: `repeat(${GRID_COLUMNS}, minmax(0, 1fr))`,
+  margin: `${belowBar ? CELL_PAD : -CELL_PAD}px ${-CELL_PAD}px ${-CELL_PAD}px`,
+});
+/** Pictures and videos set their own height; every other block only has a minimum */
+const MEDIA_TYPES: AppBlock['type'][] = ['image', 'gallery', 'video'];
 /** Pictures and videos become as tall as the block; a header's round picture steps through three sizes */
 const mediaStyle = (block: AppBlock): React.CSSProperties | undefined => {
   const px = blockHeightPx(block);
@@ -73,7 +66,7 @@ const mediaStyle = (block: AppBlock): React.CSSProperties | undefined => {
 };
 const roundSize = (block: AppBlock) => {
   const px = blockHeightPx(block);
-  return px === undefined ? 'w-24 h-24' : px <= 130 ? 'w-16 h-16' : px >= 260 ? 'w-40 h-40' : 'w-24 h-24';
+  return px === undefined ? 'w-24 h-24' : px <= 130 ? 'w-16 h-16' : px >= 250 ? 'w-40 h-40' : 'w-24 h-24';
 };
 
 // Telegram passes its theme as CSS variables; fall back to a light theme elsewhere
@@ -122,34 +115,37 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
     const move = (ev: PointerEvent) => {
       // The pointer is on the block's own edge, CELL_PAD inside its cell
       const edge = (ev.clientX + (side === 'right' ? CELL_PAD : -CELL_PAD) - row.left) / step;
-      const span = snap(
-        side === 'right' ? clamp(Math.round(edge) - startCol + 1, MIN_SPAN, GRID_COLUMNS - startCol + 1) : clamp(endCol - Math.round(edge), MIN_SPAN, endCol),
-        SNAP_SPANS.filter((n) => n <= (side === 'right' ? GRID_COLUMNS - startCol + 1 : endCol)),
-        3,
-      );
-      const full = span >= GRID_COLUMNS;
-      const x = full ? undefined : side === 'left' ? endCol - span + 1 : placed ? startCol : undefined;
-      const key = `${span}/${x ?? ''}`;
+      const patch = dragEdge(side, edge, startCol, endCol, placed);
+      const key = `${patch.w ?? ''}/${patch.x ?? ''}`;
       if (key !== last) {
         last = key;
-        controls.resize(block.id, { w: full ? undefined : span, x, width: undefined, col: undefined });
+        controls.resize(block.id, patch);
       }
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', () => window.removeEventListener('pointermove', move), { once: true });
   };
-  // Drag the bottom edge to any height
+  // Drag the bottom edge to any height. A block is never shorter than its content, so the drag stops there.
   const dragHeight = (e: React.PointerEvent, block: AppBlock) => {
     e.preventDefault();
     e.stopPropagation();
-    const top = (e.currentTarget as HTMLElement).closest('[data-block]')?.getBoundingClientRect().top;
-    if (top === undefined || !controls) return;
+    const el = (e.currentTarget as HTMLElement).closest<HTMLElement>('[data-block]');
+    if (!el || !controls) return;
+    const top = el.getBoundingClientRect().top;
+    let content = 0;
+    if (!MEDIA_TYPES.includes(block.type)) {
+      const minHeight = el.style.minHeight;
+      el.style.minHeight = '0px';
+      content = Math.ceil(el.getBoundingClientRect().height);
+      el.style.minHeight = minHeight;
+    }
+    const presets = (['small', 'medium', 'large'] as const).map((p) => heightPresetPx(block, p));
     let last: number | undefined;
     const move = (ev: PointerEvent) => {
-      const h = snap(clamp(Math.round(ev.clientY - top), MIN_HEIGHT_PX, MAX_HEIGHT_PX), SNAP_HEIGHTS, 8);
+      const h = snap(clamp(Math.round(ev.clientY - top), Math.max(MIN_HEIGHT_PX, content), MAX_HEIGHT_PX), presets, SNAP_PIXELS);
       if (h !== last) {
         last = h;
-        controls.resize(block.id, { h, height: undefined });
+        controls.resize(block.id, { h });
       }
     };
     window.addEventListener('pointermove', move);
@@ -273,10 +269,10 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
           )}
         </div>
       )}
-      {onReorder ? (
+      {!blocks.length ? null : onReorder ? (
         <SortableList
-          className="grid -m-2"
-          style={gridStyle}
+          className="grid"
+          style={gridStyle(nav === 'menu')}
           grid
           items={blocks}
           getId={(b) => b.id}
@@ -285,7 +281,7 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
           renderItem={(block, i, handle) => wrap(block, i, handle)}
         />
       ) : (
-        <div key={page.id} className={`grid -m-2 ${nav && app.transition && app.transition !== 'none' ? `app-page-${app.transition}` : ''}`} style={gridStyle}>
+        <div key={page.id} className={`grid ${nav && app.transition && app.transition !== 'none' ? `app-page-${app.transition}` : ''}`} style={gridStyle(nav === 'menu')}>
           {blocks.map((block, i) => (
             <div key={block.id} style={cellStyle(block)}>
               {wrap(block, i)}
