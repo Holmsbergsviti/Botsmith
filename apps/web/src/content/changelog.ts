@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'The link after a booking is easier to find',
+    tag: 'Improved',
+    items: [
+      'Click the Book button in the preview and you can now set the button that shows after booking, and where it goes: a website or a page of your app',
+      'That button now shows under the form in the preview, so you can see it and change how it looks',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'Build your bot first, sign up when you publish',
     tag: 'New',
     items: [

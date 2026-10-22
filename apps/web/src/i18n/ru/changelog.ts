@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'The link after a booking is easier to find': 'Ссылку после записи теперь проще найти',
+  'Click the Book button in the preview and you can now set the button that shows after booking, and where it goes: a website or a page of your app': 'Нажмите кнопку записи в предпросмотре, и можно настроить кнопку, которая появляется после записи, и куда она ведёт: на сайт или на страницу приложения',
+  'That button now shows under the form in the preview, so you can see it and change how it looks': 'Эта кнопка теперь видна под формой в предпросмотре, так что её можно увидеть и оформить',
   'Build your bot first, sign up when you publish': 'Сначала создайте бота, регистрируйтесь при публикации',
   'New visitors go straight to picking a template and building: no account, no email, no Telegram bot key needed to start': 'Новые посетители сразу выбирают шаблон и создают бота: чтобы начать, не нужны ни аккаунт, ни email, ни ключ бота Telegram',
   'Try your bot in the test chat right away': 'Бота можно сразу попробовать в тестовом чате',
