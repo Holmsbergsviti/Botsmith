@@ -1,4 +1,12 @@
 const ru: Record<string, string> = {
+  // Extra fields of a list
+  'Extra fields': 'Дополнительные поля',
+  'Add a box to every point, for example a price, a duration or a specification.': 'Добавьте поле к каждому пункту, например цену, длительность или описание.',
+  'Field name': 'Название поля',
+  Price: 'Цена',
+  Duration: 'Длительность',
+  Specification: 'Описание',
+  Notes: 'Заметки',
   'Play again': 'Показать ещё раз',
   // Styling the rows of a block
   'Background card': 'Фон-карточка',

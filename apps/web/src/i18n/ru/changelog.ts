@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Extra fields in lists': 'Дополнительные поля в списках',
+  'The list block can now have extra fields on every point, such as a price, a duration or a specification: add them under Extra fields, then fill them in for each point': 'У блока «Список» теперь могут быть дополнительные поля у каждого пункта, например цена, длительность или описание: добавьте их в «Дополнительных полях», затем заполните для каждого пункта',
+  'Each extra field can be styled on its own, in one point or in all of them': 'Каждое дополнительное поле можно оформить отдельно: в одном пункте или во всех',
   'Style every row in your Mini App': 'Оформляйте каждую строку в Mini App',
   'Click a question, an answer, a review, a price, a list point, a form field or a gallery picture in the preview to style just that row': 'Нажмите на вопрос, ответ, отзыв, цену, пункт списка, поле формы или картинку галереи в предпросмотре, чтобы оформить только эту строку',
   'Or style the same thing in all rows at once, and then change a single row on top of it. Styles follow their rows when you reorder or remove them': 'Или оформите одно и то же сразу во всех строках, а затем поменяйте отдельную строку поверх. Оформление следует за строками, когда вы меняете их порядок или удаляете',

@@ -1,4 +1,4 @@
-import { parseRowPart, type AppBlockType } from '@hob/flow';
+import { parseRowPart, type AppBlock, type AppBlockType } from '@hob/flow';
 
 // The parts of a block that can be styled on their own: click one in the preview, or choose it in the inspector.
 // `kind` decides which controls it gets: text (type and colours, with an icon), button (the same, as a button),
@@ -123,15 +123,22 @@ export const BLOCK_ROWS: Partial<Record<AppBlockType, RowGroup>> = {
 };
 
 export const partsOf = (type: AppBlockType): PartInfo[] => BLOCK_PARTS[type] ?? [];
+/** The rows of a block with the parts its owner added: a list's extra fields are parts of every point */
+export function rowGroupOf(block: AppBlock): RowGroup | undefined {
+  const group = BLOCK_ROWS[block.type];
+  if (!group || block.type !== 'list' || !block.fields?.length) return group;
+  return { ...group, parts: [...group.parts, ...block.fields.map((f) => ({ key: f.key, label: f.label, kind: 'text' as const }))] };
+}
+
 /** What a style key is about: a part of a block, or a field of one row (or of every row) */
 export interface PartTarget extends PartInfo {
   row?: { array: string; index?: number; noun: string };
 }
 
-export function partInfo(type: AppBlockType, key: string): PartTarget | undefined {
-  const plain = partsOf(type).find((p) => p.key === key);
+export function partInfo(block: AppBlock, key: string): PartTarget | undefined {
+  const plain = partsOf(block.type).find((p) => p.key === key);
   if (plain) return plain;
-  const group = BLOCK_ROWS[type];
+  const group = rowGroupOf(block);
   const parsed = parseRowPart(key);
   const part = group && parsed && parsed.array === group.array ? group.parts.find((p) => p.key === parsed.field) : undefined;
   return group && parsed && part ? { ...part, key, row: { array: group.array, index: parsed.index, noun: group.noun } } : undefined;
