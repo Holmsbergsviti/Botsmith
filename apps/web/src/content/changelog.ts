@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'Style every row in your Mini App',
+    tag: 'New',
+    items: [
+      'Click a question, an answer, a review, a price, a list point, a form field or a gallery picture in the preview to style just that row',
+      'Or style the same thing in all rows at once, and then change a single row on top of it. Styles follow their rows when you reorder or remove them',
+      'Contact details (phone, email, address, hours) can be styled too',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'Style every line and picture in your Mini App',
     tag: 'New',
     items: [

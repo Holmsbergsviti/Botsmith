@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Style every row in your Mini App': 'Оформляйте каждую строку в Mini App',
+  'Click a question, an answer, a review, a price, a list point, a form field or a gallery picture in the preview to style just that row': 'Нажмите на вопрос, ответ, отзыв, цену, пункт списка, поле формы или картинку галереи в предпросмотре, чтобы оформить только эту строку',
+  'Or style the same thing in all rows at once, and then change a single row on top of it. Styles follow their rows when you reorder or remove them': 'Или оформите одно и то же сразу во всех строках, а затем поменяйте отдельную строку поверх. Оформление следует за строками, когда вы меняете их порядок или удаляете',
+  'Contact details (phone, email, address, hours) can be styled too': 'Контакты (телефон, почта, адрес, часы работы) тоже можно оформить',
   'Style every line and picture in your Mini App': 'Оформляйте каждую строку и картинку в Mini App',
   'Click a title, a line of text, a caption, a picture or a button in the preview to style just that one: colour, size, font, corners, border, shadow, and an emoji or picture next to it': 'Нажмите на заголовок, строку текста, подпись, картинку или кнопку в предпросмотре, чтобы оформить только её: цвет, размер, шрифт, углы, рамку, тень и эмодзи или картинку рядом',
   'The parts of the selected block are also listed in its Look section, so you can pick them without clicking': 'Элементы выбранного блока также перечислены в разделе «Оформление», так что их можно выбрать без клика',

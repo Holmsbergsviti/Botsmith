@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Copy, Menu, Plus, Trash2, X } from 'lucide-react';
-import { BLOCK_PART, GRID_COLUMNS, HOME_PAGE, MAX_HEIGHT_PX, MIN_HEIGHT_PX, appPages, blockHeightPx, blockSpan, blockStart, heightPresetPx, partStyle, videoEmbedUrl, type AnimDelay, type AnimSpeed, type AppBlock, type AppListOp, type ListItemView, type AppStats, type BlockAnimation, type MiniApp, type PartStyle, type SizePatch } from '@hob/flow';
+import { BLOCK_PART, GRID_COLUMNS, HOME_PAGE, MAX_HEIGHT_PX, MIN_HEIGHT_PX, appPages, blockHeightPx, blockSpan, blockStart, heightPresetPx, partStyle, rowGroup, rowPart, videoEmbedUrl, type AnimDelay, type AnimSpeed, type AppBlock, type AppListOp, type ListItemView, type AppStats, type BlockAnimation, type MiniApp, type PartStyle, type SizePatch } from '@hob/flow';
 import SortableList from '../ui/SortableList';
 import { SNAP_PIXELS, clamp, dragEdge, snap } from './resize';
 import { fontsUrl, partCss, usedFonts } from './partStyle';
@@ -396,6 +396,9 @@ function useAppFonts(app: MiniApp) {
   }, [url]);
 }
 
+/** The `part` and `inherit` props for one field of one row: its own style wins over the one for every row */
+const rowProps = (array: string, index: number, field: string) => ({ part: rowPart(array, index, field), inherit: rowGroup(array, field) });
+
 /** A small emoji or picture shown next to a text, as a part's style asks */
 function Icon({ style }: { style: PartStyle | undefined }) {
   if (!style?.emoji && !style?.imageUrl) return null;
@@ -421,11 +424,14 @@ function Part({
   className = '',
   style,
   icon = true,
+  inherit,
   children,
   ...rest
 }: {
   block: AppBlock;
   part: string;
+  /** The key of a style that every row shares; the part's own style is drawn on top of it */
+  inherit?: string;
   as?: React.ElementType;
   className?: string;
   style?: React.CSSProperties;
@@ -434,7 +440,9 @@ function Part({
   children?: React.ReactNode;
 } & Record<string, unknown>) {
   const { preview, selected } = useContext(PartContext);
-  const look = partStyle(block, part);
+  const own = partStyle(block, part);
+  const shared = inherit ? partStyle(block, inherit) : undefined;
+  const look = shared && own ? { ...shared, ...own } : own ?? shared;
   const mark = preview ? `cursor-pointer ${selected === part ? 'outline outline-2 outline-violet-500 outline-offset-2' : 'hover:outline hover:outline-1 hover:outline-violet-300 hover:outline-offset-2'}` : '';
   const props = { 'data-part': preview ? part : undefined, className: `${className} ${mark}`, style: { ...style, ...partCss(look) }, ...rest };
   // A picture has no content to put anything inside
@@ -548,10 +556,10 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
         <div className="space-y-2">
           {block.title && <Part as="h2" block={block} part="title" className="font-semibold text-lg">{block.title}</Part>}
           {block.items.map((item, i) => (
-            <details key={i} className="rounded-xl px-4 py-3" style={{ background: T.card }}>
-              <summary className="font-medium cursor-pointer">{item.q}</summary>
-              <p className="mt-2 text-sm whitespace-pre-wrap" style={{ color: T.hint }}>{item.a}</p>
-            </details>
+            <Part as="details" key={i} block={block} icon={false} {...rowProps('items', i, 'card')} className="rounded-xl px-4 py-3" style={{ background: T.card }}>
+              <Part as="summary" block={block} {...rowProps('items', i, 'q')} className="font-medium cursor-pointer">{item.q}</Part>
+              <Part as="p" block={block} {...rowProps('items', i, 'a')} className="mt-2 text-sm whitespace-pre-wrap" style={{ color: T.hint }}>{item.a}</Part>
+            </Part>
           ))}
         </div>
       );
@@ -560,8 +568,8 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
         <div className="grid grid-cols-2 gap-2">
           {block.images.map((image, i) => (
             <figure key={i}>
-              <img src={image.url} alt={image.caption ?? ''} className={`w-full rounded-xl object-cover ${blockHeightPx(block) ? '' : 'aspect-square'}`} style={mediaStyle(block)} />
-              {image.caption && <figcaption style={{ color: T.hint }} className="text-xs mt-1 text-center">{image.caption}</figcaption>}
+              <Part as="img" block={block} icon={false} {...rowProps('images', i, 'picture')} src={image.url} alt={image.caption ?? ''} className={`w-full rounded-xl object-cover ${blockHeightPx(block) ? '' : 'aspect-square'}`} style={mediaStyle(block)} />
+              {image.caption && <Part as="figcaption" block={block} {...rowProps('images', i, 'caption')} style={{ color: T.hint }} className="block text-xs mt-1 text-center">{image.caption}</Part>}
             </figure>
           ))}
         </div>
@@ -572,18 +580,20 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
       return (
         <div className="rounded-xl p-4 space-y-2 text-sm" style={{ background: T.card }}>
           {block.phone && (
-            <ContactRow icon="📞" label={block.phone} onClick={() => handlers.onLink(`tel:${block.phone!.replace(/[^+\d]/g, '')}`)} />
+            <ContactRow block={block} part="phone" icon="📞" label={block.phone} onClick={() => handlers.onLink(`tel:${block.phone!.replace(/[^+\d]/g, '')}`)} />
           )}
-          {block.email && <ContactRow icon="✉️" label={block.email} onClick={() => handlers.onLink(`mailto:${block.email}`)} />}
+          {block.email && <ContactRow block={block} part="email" icon="✉️" label={block.email} onClick={() => handlers.onLink(`mailto:${block.email}`)} />}
           {block.address && (
             <ContactRow
+              block={block}
+              part="address"
               icon="📍"
               label={block.address}
               onClick={() => handlers.onLink(block.mapUrl ?? `https://maps.google.com/?q=${encodeURIComponent(block.address!)}`)}
             />
           )}
-          {!block.address && block.mapUrl && <ContactRow icon="📍" label={t('Open the map')} onClick={() => handlers.onLink(block.mapUrl!)} />}
-          {block.hours && <p className="flex gap-3"><span>🕒</span><span className="whitespace-pre-wrap">{block.hours}</span></p>}
+          {!block.address && block.mapUrl && <ContactRow block={block} part="address" icon="📍" label={t('Open the map')} onClick={() => handlers.onLink(block.mapUrl!)} />}
+          {block.hours && <p className="flex gap-3"><span>🕒</span><Part block={block} part="hours" className="whitespace-pre-wrap">{block.hours}</Part></p>}
         </div>
       );
     case 'video': {
@@ -612,10 +622,10 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
           {block.title && <Part as="h2" block={block} part="title" className="block font-semibold text-lg">{block.title}</Part>}
           {block.items.map((item, i) => (
             <div key={i} className="flex gap-3">
-              <span className="text-xl leading-6 w-7 text-center shrink-0">{item.emoji || '•'}</span>
+              <Part block={block} {...rowProps('items', i, 'emoji')} className="text-xl leading-6 w-7 text-center shrink-0">{item.emoji || '•'}</Part>
               <div>
-                <p className="font-medium">{item.title}</p>
-                {item.text && <p className="text-sm" style={{ color: T.hint }}>{item.text}</p>}
+                <Part as="p" block={block} {...rowProps('items', i, 'title')} className="font-medium">{item.title}</Part>
+                {item.text && <Part as="p" block={block} {...rowProps('items', i, 'text')} className="text-sm" style={{ color: T.hint }}>{item.text}</Part>}
               </div>
             </div>
           ))}
@@ -626,14 +636,14 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
         <div className="space-y-2">
           {block.title && <Part as="h2" block={block} part="title" className="block font-semibold text-lg">{block.title}</Part>}
           {block.items.map((item, i) => (
-            <div key={i} className="rounded-xl p-4" style={{ background: T.card }}>
-              <p className="text-sm" aria-label={t('{rating} out of 5', { rating: item.rating })}>
+            <Part as="div" key={i} block={block} icon={false} {...rowProps('items', i, 'card')} className="rounded-xl p-4" style={{ background: T.card }}>
+              <Part as="p" block={block} icon={false} {...rowProps('items', i, 'stars')} className="text-sm" aria-label={t('{rating} out of 5', { rating: item.rating })}>
                 {'★'.repeat(item.rating)}
                 <span style={{ opacity: 0.3 }}>{'★'.repeat(5 - item.rating)}</span>
-              </p>
-              <p className="mt-1 whitespace-pre-wrap">{item.text}</p>
-              <p className="text-sm mt-1" style={{ color: T.hint }}>— {item.name}</p>
-            </div>
+              </Part>
+              <Part as="p" block={block} {...rowProps('items', i, 'text')} className="mt-1 whitespace-pre-wrap">{item.text}</Part>
+              <Part as="p" block={block} {...rowProps('items', i, 'name')} className="text-sm mt-1" style={{ color: T.hint }}>— {item.name}</Part>
+            </Part>
           ))}
         </div>
       );
@@ -646,8 +656,8 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
           <dl className="space-y-1.5 text-sm">
             {block.rows.map((row, i) => (
               <div key={i} className="flex justify-between gap-4">
-                <dt>{row.label}</dt>
-                <dd className="font-semibold text-right">{row.value}</dd>
+                <Part as="dt" block={block} {...rowProps('rows', i, 'label')}>{row.label}</Part>
+                <Part as="dd" block={block} {...rowProps('rows', i, 'value')} className="font-semibold text-right">{row.value}</Part>
               </div>
             ))}
           </dl>
@@ -745,11 +755,11 @@ function MyList({ block, accent, onList }: { block: Extract<AppBlock, { type: 'm
   );
 }
 
-function ContactRow({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) {
+function ContactRow({ block, part, icon, label, onClick }: { block: AppBlock; part: string; icon: string; label: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="flex gap-3 w-full text-left">
       <span>{icon}</span>
-      <span className="underline underline-offset-2 break-all">{label}</span>
+      <Part block={block} part={part} className="underline underline-offset-2 break-all">{label}</Part>
     </button>
   );
 }
@@ -871,27 +881,33 @@ function Form({
         }
       }}
     >
-      {block.fields.map((f) => (
+      {block.fields.map((f, i) => (
         <label key={f.name} className="block text-sm">
-          <span className="block mb-1">
+          <Part block={block} {...rowProps('fields', i, 'label')} className="block mb-1">
             {f.label}
             {f.required && ' *'}
-          </span>
+          </Part>
           {f.type === 'longtext' ? (
-            <textarea
+            <Part
+              as="textarea"
+              block={block}
+              {...rowProps('fields', i, 'input')}
               rows={3}
               required={f.required}
               value={values[f.name] ?? ''}
-              onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
               className="w-full rounded-lg px-3 py-2 outline-none"
               style={{ background: T.bg, color: T.text }}
             />
           ) : (
-            <input
+            <Part
+              as="input"
+              block={block}
+              {...rowProps('fields', i, 'input')}
               type={inputType(f.type)}
               required={f.required}
               value={values[f.name] ?? ''}
-              onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
               className="w-full rounded-lg px-3 py-2 outline-none"
               style={{ background: T.bg, color: T.text }}
             />

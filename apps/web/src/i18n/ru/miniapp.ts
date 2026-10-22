@@ -1,4 +1,16 @@
 const ru: Record<string, string> = {
+  // Styling the rows of a block
+  'Background card': 'Фон-карточка',
+  Stars: 'Звёзды',
+  'Left side': 'Левая часть',
+  'Right side': 'Правая часть',
+  'Input box': 'Поле ввода',
+  'Or style one thing in all rows at once': 'Или оформить одно и то же сразу во всех строках',
+  'All rows': 'Все строки',
+  'Apply to': 'Применить к',
+  'Just this one': 'Только к этой',
+  'All of them': 'Ко всем',
+  'The style for all of them applies underneath; what you set here wins.': 'Оформление «для всех» применяется под ним; то, что вы задали здесь, главнее.',
   // Styling one part of a block (components/miniapp/parts.ts)
   'Style one part: click it in the preview, or choose it here': 'Оформить отдельный элемент: нажмите на него в предпросмотре или выберите здесь',
   'Back to the block': 'Назад к блоку',

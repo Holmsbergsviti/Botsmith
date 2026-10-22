@@ -4,6 +4,7 @@ import Input from '../ui/Input';
 import Textarea from '../ui/Textarea';
 import Button from '../ui/Button';
 import SortableList from '../ui/SortableList';
+import type { RowRemap } from '@hob/flow';
 import { useT } from '../../i18n';
 
 /** One editable property of a list item. */
@@ -32,7 +33,8 @@ export default function ItemsEditor<T extends object>({
   label: string;
   items: T[];
   fields: ItemField<T>[];
-  onChange: (items: T[]) => void;
+  /** `remap` says where each row went, so anything tied to a row's place (its style) can follow it */
+  onChange: (items: T[], remap?: RowRemap) => void;
   newItem: () => T;
   addLabel: string;
   max: number;
@@ -54,7 +56,7 @@ export default function ItemsEditor<T extends object>({
         getId={(k) => k.id}
         onReorder={(next) => {
           setIds(next.map((k) => k.id));
-          onChange(next.map((k) => k.item));
+          onChange(next.map((k) => k.item), (from) => next.findIndex((k) => k.id === keyed[from]?.id));
         }}
         renderItem={({ item }, i, handle) => (
           <div className="rounded-xl border border-gray-200 bg-white p-2 space-y-1.5">
@@ -67,7 +69,7 @@ export default function ItemsEditor<T extends object>({
                 disabled={items.length <= 1}
                 onClick={() => {
                   setIds((prev) => prev.filter((_, j) => j !== i));
-                  onChange(items.filter((_, j) => j !== i));
+                  onChange(items.filter((_, j) => j !== i), (from) => (from === i ? null : from > i ? from - 1 : from));
                 }}
               >
                 <Trash2 className="w-4 h-4" />
