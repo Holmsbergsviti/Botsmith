@@ -34,13 +34,15 @@ export const newBotLink = (manager: string, username: string, name: string): str
 
 // Whether the Botsmith bot may create bots for people (switched on in @BotFather), asked of Telegram now and then
 let managerCache: { at: number; value: { username: string | null; managed: boolean } } | undefined;
+// A "yes" is remembered for a while; a "no" only briefly, so switching it on in @BotFather shows up within seconds
 const MANAGER_TTL_MS = 5 * 60_000;
+const MANAGER_NO_TTL_MS = 20_000;
 
 /** The Botsmith bot's @username and whether it can create managed bots; nothing is offered when it is not set up */
 export async function managerInfo(): Promise<{ username: string | null; managed: boolean }> {
   const token = process.env.BUILDER_BOT_TOKEN;
   if (!token) return { username: null, managed: false };
-  if (managerCache && Date.now() - managerCache.at < MANAGER_TTL_MS) return managerCache.value;
+  if (managerCache && Date.now() - managerCache.at < (managerCache.value.managed ? MANAGER_TTL_MS : MANAGER_NO_TTL_MS)) return managerCache.value;
   try {
     const me = await botApi<{ username?: string; can_manage_bots?: boolean }>(token, 'getMe');
     managerCache = { at: Date.now(), value: { username: me.username ?? null, managed: !!me.username && !!me.can_manage_bots } };
