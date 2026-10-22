@@ -2,7 +2,7 @@ import { FastifyPluginAsync } from 'fastify';
 import bcrypt from 'bcrypt';
 import { decryptToken } from '../lib/crypto.js';
 import { deleteWebhook, getMe } from '../lib/telegram.js';
-import { readLoginCode } from '../lib/loginCode.js';
+import { makeLinkCode, readLoginCode } from '../lib/loginCode.js';
 import { verifyInitData } from '../lib/webapp.js';
 import { upsertTelegramUser } from '../lib/telegramAccounts.js';
 import { z } from 'zod';
@@ -40,6 +40,19 @@ const loginCodeSchema = z.object({ code: z.string().min(1).max(500) });
 
 // The Botsmith bot's @username, for the website's "Continue with Telegram" button
 let builderUsername: string | null | undefined;
+/** The Botsmith bot's @username (null when it is not set up), asked of Telegram once */
+async function botUsername(): Promise<string | null> {
+  const token = process.env.BUILDER_BOT_TOKEN;
+  if (!token) return null;
+  if (builderUsername === undefined) {
+    try {
+      builderUsername = (await getMe(token)).username ?? null;
+    } catch {
+      return null;
+    }
+  }
+  return builderUsername;
+}
 
 const telegramSchema = z.object({ initData: z.string().min(1) });
 
@@ -163,17 +176,17 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
 
   // The website's "Continue with Telegram": the person taps the bot's link, the bot replies with a
   // link holding a short-lived code, and the website swaps that code for a sign-in
-  fastify.get('/telegram/bot', async (_request, reply) => {
-    const token = process.env.BUILDER_BOT_TOKEN;
-    if (!token) return reply.send({ username: null });
-    if (builderUsername === undefined) {
-      try {
-        builderUsername = (await getMe(token)).username ?? null;
-      } catch {
-        return reply.send({ username: null });
-      }
-    }
-    return reply.send({ username: builderUsername });
+  fastify.get('/telegram/bot', async (_request, reply) => reply.send({ username: await botUsername() }));
+
+  // "Connect Telegram" on the account page: a link into the Botsmith bot that carries a short-lived code for this
+  // account. The bot asks the person to confirm before it attaches their Telegram.
+  fastify.post('/telegram/link', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const user = await fastify.prisma.user.findUnique({ where: { id: request.user.userId }, select: { id: true, telegramId: true } });
+    if (!user) return reply.status(404).send({ error: 'User not found' });
+    if (user.telegramId) return reply.status(409).send({ error: 'A Telegram account is already connected' });
+    const username = await botUsername();
+    if (!username) return reply.status(503).send({ error: 'Connecting Telegram is not set up yet' });
+    return reply.send({ url: `https://t.me/${username}?start=link_${makeLinkCode(user.id)}` });
   });
 
   fastify.post('/telegram/code', async (request, reply) => {
