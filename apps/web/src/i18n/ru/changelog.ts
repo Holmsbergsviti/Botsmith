@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Any size for Mini App blocks': 'Любой размер блоков Mini App',
+  'Drag a block’s side or bottom handles to any width and height you like, not just a half or a third. It snaps to the usual sizes when you get close': 'Тяните боковые и нижнюю ручки блока до любой ширины и высоты, а не только до половины или трети. Рядом с привычными размерами блок «прилипает» к ним',
+  'In the block’s Size settings, sliders set the exact width, position and height': 'В настройках «Размер» блока ползунки задают точную ширину, положение и высоту',
   'A personal list in your Mini App': 'Личный список в вашем Mini App',
   'The new My list block lets every person keep their own list in your app, like films to watch. They add, tick off and remove items, and it is saved to their account': 'Новый блок «Мой список» позволяет каждому вести в вашем приложении свой список, например фильмы к просмотру. Можно добавлять, отмечать и удалять пункты, всё сохраняется в аккаунте человека',
   'It uses the same storage as the bot’s Save to list and Show list blocks, so a list with the same name shows up in both. Forms keep collecting answers for you in Submissions': 'Он использует то же хранилище, что блоки бота «Сохранить в список» и «Показать список», поэтому список с тем же названием виден в обоих местах. Формы по-прежнему собирают ответы для вас в «Заявках»',

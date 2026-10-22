@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'Any size for Mini App blocks',
+    tag: 'Improved',
+    items: [
+      'Drag a block’s side or bottom handles to any width and height you like, not just a half or a third. It snaps to the usual sizes when you get close',
+      'In the block’s Size settings, sliders set the exact width, position and height',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'A personal list in your Mini App',
     tag: 'New',
     items: [
