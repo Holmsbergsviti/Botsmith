@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'A simpler panel when you click a block': 'Панель проще, когда вы нажимаете на блок',
+  'Clicking a block now shows what it says and where it sits: its text, title and size': 'Теперь при нажатии на блок видно, что в нём написано и где он стоит: текст, заголовок и размер',
+  'Colours, fonts, corners and animation moved behind a Change the look button, with a Back button to return': 'Цвета, шрифты, углы и анимация убраны за кнопку «Изменить оформление», вернуться можно кнопкой «Назад»',
   'The link after a booking is easier to find': 'Ссылку после записи теперь проще найти',
   'Click the Book button in the preview and you can now set the button that shows after booking, and where it goes: a website or a page of your app': 'Нажмите кнопку записи в предпросмотре, и можно настроить кнопку, которая появляется после записи, и куда она ведёт: на сайт или на страницу приложения',
   'That button now shows under the form in the preview, so you can see it and change how it looks': 'Эта кнопка теперь видна под формой в предпросмотре, так что её можно увидеть и оформить',

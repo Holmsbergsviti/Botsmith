@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'A simpler panel when you click a block',
+    tag: 'Improved',
+    items: [
+      'Clicking a block now shows what it says and where it sits: its text, title and size',
+      'Colours, fonts, corners and animation moved behind a Change the look button, with a Back button to return',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'The link after a booking is easier to find',
     tag: 'Improved',
     items: [
