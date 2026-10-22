@@ -17,6 +17,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       'Put the ☰ menu button on the left, in the middle or on the right of the top bar, or let it float in any corner',
       'Change its colours, corners, border, shadow and size, or give it your own emoji or picture',
+      'Style the list of pages that opens from it too: background, text colour, font, corners, border and shadow',
     ],
   },
   {

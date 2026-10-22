@@ -315,6 +315,7 @@ const ru: Record<string, string> = {
   'Floating, bottom left': 'Плавающая, внизу слева',
   'Floating, bottom right': 'Плавающая, внизу справа',
   'Look of the ☰ button': 'Вид кнопки ☰',
+  'Look of the menu list': 'Вид списка меню',
   'Icon colour': 'Цвет значка',
   'Page name': 'Название страницы',
   'Delete page': 'Удалить страницу',

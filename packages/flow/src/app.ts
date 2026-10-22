@@ -330,6 +330,8 @@ export const appSchema = z
     menuPos: z.enum(menuPositions).optional(),
     // The menu button's own look: colours, corners, border, shadow, icon (emoji or picture) and its size
     menuStyle: partStyleSchema.optional(),
+    // The page list that opens from the menu button: its box (colour, corners, border, shadow) and its text
+    menuListStyle: partStyleSchema.optional(),
     transition: z.enum(pageTransitions).optional(),
   })
   .superRefine((app, ctx) => {

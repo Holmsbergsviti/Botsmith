@@ -112,6 +112,12 @@ export default function PagesPanel({ app, current, onSelect, onChange, onAdd, on
               <StyleFields kind="menu" style={app.menuStyle} onChange={(patch) => onChange((a) => ({ ...a, menuStyle: mergeStyle(a.menuStyle, patch) }))} />
             </div>
           </details>
+          <details className="rounded-xl border border-gray-200 bg-white p-2">
+            <summary className="cursor-pointer text-sm font-medium text-hob-charcoal">{t('Look of the menu list')}</summary>
+            <div className="mt-3">
+              <StyleFields kind="panel" style={app.menuListStyle} onChange={(patch) => onChange((a) => ({ ...a, menuListStyle: mergeStyle(a.menuListStyle, patch) }))} />
+            </div>
+          </details>
         </div>
       )}
 
