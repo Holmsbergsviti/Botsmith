@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'See and cancel bookings, and tell your customers': 'Смотрите и отменяйте записи и сообщайте клиентам',
+  'Bookings now have their own list under Submissions, with the day, time, service and who booked, soonest first': 'У записей теперь свой список в «Заявках»: день, время, услуга и кто записался, ближайшие сверху',
+  'Cancel one booking or several at once. The times become free again': 'Отменяйте одну запись или сразу несколько. Время снова освобождается',
+  'Customers are told in Telegram, and you can add a message saying why': 'Клиентам приходит сообщение в Telegram, и вы можете добавить причину',
   'Disconnect Telegram from your account': 'Отключайте Telegram от аккаунта',
   'On Your account, tap Disconnect Telegram to take it off again. Your bots stay with the account': 'В «Вашем аккаунте» нажмите «Отключить Telegram», чтобы убрать его. Боты остаются в аккаунте',
   'It is only offered when you have another way to sign in, so you can never lock yourself out': 'Это доступно только при наличии другого способа входа, поэтому вы не потеряете доступ',

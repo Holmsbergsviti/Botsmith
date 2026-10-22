@@ -120,6 +120,9 @@ export const flowsApi = {
     }),
   submissionsCsv: (botId: string, form?: string) =>
     api.get<Blob>(`/bots/${botId}/submissions`, { params: { format: 'csv', ...(form ? { form } : {}) }, responseType: 'blob' }),
+  /** Cancel bookings (or remove answers). Customers with a booking are told in Telegram, with the owner's message when there is one */
+  cancelBookings: (botId: string, ids: string[], options: { message?: string; notify: boolean }) =>
+    api.post<{ removed: number; notified: number; unreachable: number }>(`/bots/${botId}/submissions/delete`, { ids, ...options }),
   deleteSubmission: (botId: string, submissionId: string) => api.delete(`/bots/${botId}/submissions/${submissionId}`),
   payments: (botId: string) => api.get<{ payments: Payment[] }>(`/bots/${botId}/payments`),
 };
