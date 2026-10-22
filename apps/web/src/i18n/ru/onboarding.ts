@@ -1,5 +1,6 @@
 // Welcome page, draft bots and the Publish to Telegram dialog
 const ru: Record<string, string> = {
+  'Nothing happened in Telegram? You can use a bot key instead.': 'В Telegram ничего не произошло? Можно использовать ключ бота.',
   'Botsmith creates your bot in Telegram for you. You confirm one screen and the bot is yours, with everything you built on it.': 'Botsmith создаёт вашего бота в Telegram за вас. Вы подтверждаете один экран, и бот ваш, со всем, что вы создали.',
   'Create my bot in Telegram': 'Создать моего бота в Telegram',
   'I already have a bot key': 'У меня уже есть ключ бота',
