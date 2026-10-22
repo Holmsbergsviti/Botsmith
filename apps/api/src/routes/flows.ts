@@ -5,6 +5,7 @@ import { NO_CARD_WARNING, ownerCanSell } from '../lib/billing.js';
 import { decryptToken } from '../lib/crypto.js';
 import { setMyCommands } from '../lib/telegram.js';
 import { accessibleBot } from '../lib/access.js';
+import { removeSubmission } from '../lib/submissions.js';
 
 // Mounted under /api/bots/:id
 
@@ -122,6 +123,15 @@ const flowRoutes: FastifyPluginAsync = async (fastify) => {
       .header('Content-Type', 'text/csv; charset=utf-8')
       .header('Content-Disposition', `attachment; filename="submissions-${bot.id}.csv"`)
       .send(csv);
+  });
+
+  // Remove one answer or booking (a booking's time becomes free again). Anyone who works on the bot can, so staff can cancel.
+  fastify.delete('/submissions/:submissionId', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const bot = await ownedBot(request);
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    const { submissionId } = request.params as { submissionId: string };
+    if (!(await removeSubmission(fastify.prisma, bot.id, submissionId))) return reply.status(404).send({ error: 'Submission not found' });
+    return reply.send({ ok: true });
   });
 
   fastify.get('/payments', { preHandler: [fastify.authenticate] }, async (request, reply) => {
