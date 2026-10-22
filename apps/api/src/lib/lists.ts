@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { LIST_DEFAULTS, MAX_ITEMS, SHOWN, cleanText, renderList, type Flow } from '@hob/flow';
+import { LIST_DEFAULTS, MAX_ITEMS, SHOWN, cleanText, renderList, type AppListOp, type Flow } from '@hob/flow';
 import { editFlowMessage, sendFlowMessage } from './telegram.js';
 
 // Personal lists: what a person saves in a bot with a "Save to list" block (films to watch, wishes,
@@ -75,6 +75,26 @@ async function refresh(ctx: ListContext, list: string, messageId?: number): Prom
     if (result.ok || result.errorCode === 400) return; // 400 includes "message is not modified"
   }
   await sendFlowMessage(ctx.token, ctx.chatId, message);
+}
+
+/**
+ * The person's list as the Mini App uses it: the same rows as the bot's "Show list" block. Every
+ * operation is limited to the person's own items. Returns the whole list (up to MAX_ITEMS).
+ */
+export async function appListOp(fastify: FastifyInstance, who: Who, list: string, op: AppListOp) {
+  const where = { botUserId: who.botUserId, list };
+  if (op.op === 'add') await addItem(fastify, who, list, op.text);
+  else if (op.op === 'toggle' || op.op === 'remove') {
+    const item = await fastify.prisma.listItem.findFirst({ where: { ...where, id: op.itemId, botId: who.botId } });
+    if (item && op.op === 'toggle') await fastify.prisma.listItem.update({ where: { id: item.id }, data: { done: !item.done } });
+    if (item && op.op === 'remove') await fastify.prisma.listItem.delete({ where: { id: item.id } });
+  }
+  return fastify.prisma.listItem.findMany({
+    where,
+    orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
+    take: MAX_ITEMS,
+    select: { id: true, text: true, done: true },
+  });
 }
 
 const PROMPT_KEY = '__list';
