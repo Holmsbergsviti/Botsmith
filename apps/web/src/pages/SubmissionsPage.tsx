@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, Download, Eraser, Star } from 'lucide-react';
-import { botsApi, flowsApi } from '../lib/api';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronLeft, Download, Eraser, Star, Trash2 } from 'lucide-react';
+import { isBookingRecord } from '@hob/flow';
+import { botsApi, flowsApi, type Submission } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
 import Button from '../components/ui/Button';
@@ -17,6 +18,10 @@ export default function SubmissionsPage() {
   const [form, setForm] = useState<string | undefined>();
   const [downloading, setDownloading] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const qc = useQueryClient();
+  // The row whose delete button was pressed, waiting for "Yes"
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
 
   const { data: bot } = useQuery({
     queryKey: ['bot', botId],
@@ -41,6 +46,20 @@ export default function SubmissionsPage() {
 
   const submissions = data?.submissions ?? [];
   const columns = [...new Set(submissions.flatMap((s) => Object.keys(s.data)))];
+
+  const remove = async (s: Submission) => {
+    setRemoving(s.id);
+    try {
+      await flowsApi.deleteSubmission(botId!, s.id);
+      await qc.invalidateQueries({ queryKey: ['submissions', botId] });
+      toast(isBookingRecord(s.data) ? t('Booking deleted. That time is free again.') : t('Deleted'), 'success');
+    } catch {
+      toast(t('Could not delete it. Try again.'), 'error');
+    } finally {
+      setRemoving(null);
+      setConfirming(null);
+    }
+  };
 
   const downloadCsv = async () => {
     setDownloading(true);
@@ -106,6 +125,7 @@ export default function SubmissionsPage() {
                     {columns.map((c) => (
                       <th key={c} className="px-3 py-3 font-medium">{c}</th>
                     ))}
+                    <th className="px-3 sm:px-6 py-3"><span className="sr-only">{t('Delete')}</span></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
@@ -119,6 +139,23 @@ export default function SubmissionsPage() {
                       {columns.map((c) => (
                         <td key={c} className="px-3 py-3 text-hob-charcoal">{s.data[c] ?? ''}</td>
                       ))}
+                      <td className="px-3 sm:px-6 py-3 text-right whitespace-nowrap">
+                        {confirming === s.id ? (
+                          <span className="inline-flex items-center gap-2 text-xs">
+                            <span className="text-gray-500">{isBookingRecord(s.data) ? t('Delete this booking?') : t('Delete this row?')}</span>
+                            <button className="font-medium text-red-600 hover:underline disabled:opacity-50" disabled={removing === s.id} onClick={() => void remove(s)}>
+                              {removing === s.id ? '…' : t('Yes, delete')}
+                            </button>
+                            <button className="text-gray-500 hover:underline" disabled={removing === s.id} onClick={() => setConfirming(null)}>
+                              {t('Keep')}
+                            </button>
+                          </span>
+                        ) : (
+                          <button className="p-1.5 text-gray-400 hover:text-red-600" title={t('Delete')} aria-label={t('Delete')} onClick={() => setConfirming(s.id)}>
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

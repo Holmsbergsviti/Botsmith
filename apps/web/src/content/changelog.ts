@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'Delete a single submission or booking',
+    tag: 'New',
+    items: [
+      'Each row under Submissions now has a delete button, so you can remove one answer or cancel one booking',
+      'Deleting a booking gives that time back, so someone else can book it',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'Give your whole Mini App a theme',
     tag: 'New',
     items: [

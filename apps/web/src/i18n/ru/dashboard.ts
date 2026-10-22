@@ -1,5 +1,12 @@
 // Your bots, New bot wizard and the Templates page
 const ru: Record<string, string> = {
+  'Booking deleted. That time is free again.': 'Запись удалена. Это время снова свободно.',
+  'Deleted': 'Удалено',
+  'Could not delete it. Try again.': 'Не удалось удалить. Попробуйте ещё раз.',
+  'Delete this booking?': 'Удалить эту запись?',
+  'Delete this row?': 'Удалить эту строку?',
+  'Yes, delete': 'Да, удалить',
+  'Keep': 'Оставить',
   // Your bots
   Published: 'Опубликованные',
   Drafts: 'Черновики',

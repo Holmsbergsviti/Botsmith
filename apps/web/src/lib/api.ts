@@ -117,6 +117,7 @@ export const flowsApi = {
     }),
   submissionsCsv: (botId: string, form?: string) =>
     api.get<Blob>(`/bots/${botId}/submissions`, { params: { format: 'csv', ...(form ? { form } : {}) }, responseType: 'blob' }),
+  deleteSubmission: (botId: string, submissionId: string) => api.delete(`/bots/${botId}/submissions/${submissionId}`),
   payments: (botId: string) => api.get<{ payments: Payment[] }>(`/bots/${botId}/payments`),
 };
 
