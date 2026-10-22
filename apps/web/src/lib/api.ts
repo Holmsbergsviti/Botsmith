@@ -145,6 +145,10 @@ export const publicAppApi = {
     publicApi.post<{ items: ListItemView[] }>(`/${botId}/list`, { initData, blockId, ...op }),
   invoice: (botId: string, initData: string, productId: string) =>
     publicApi.post<{ link: string }>(`/${botId}/invoice`, { initData, productId }),
+  slots: (botId: string, blockId: string, service: number, date: string) =>
+    publicApi.get<{ times: string[] }>(`/${botId}/booking/${blockId}/slots`, { params: { service, date } }),
+  book: (botId: string, initData: string, blockId: string, booking: { service: number; date: string; time: string; name: string; phone: string }) =>
+    publicApi.post(`/${botId}/book`, { initData, blockId, ...booking }),
 };
 
 // Live chat inbox

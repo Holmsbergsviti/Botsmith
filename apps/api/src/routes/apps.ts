@@ -10,6 +10,7 @@ import { verifyInitData, type WebAppUser } from '../lib/webapp.js';
 import { notifyOwner } from '../lib/runtime.js';
 import { appListOp } from '../lib/lists.js';
 import { accessibleBot } from '../lib/access.js';
+import { bookSlot, freeTimes } from '../lib/booking.js';
 
 // Owner routes, mounted under /api/bots/:id
 
@@ -97,6 +98,17 @@ const listBody = z.object({
   itemId: z.string().max(60).optional(),
 });
 const invoiceBody = z.object({ initData: z.string().min(1), productId: z.string() });
+const dateText = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const slotsQuery = z.object({ date: dateText, service: z.coerce.number().int().min(0).max(11) });
+const bookBody = z.object({
+  initData: z.string().min(1),
+  blockId: z.string(),
+  service: z.number().int().min(0).max(11),
+  date: dateText,
+  time: z.string().regex(/^\d{2}:\d{2}$/),
+  name: z.string().max(80),
+  phone: z.string().max(40).optional(),
+});
 
 export const publicAppRoutes: FastifyPluginAsync = async (fastify) => {
   const load = async (request: FastifyRequest) => {
@@ -182,6 +194,52 @@ export const publicAppRoutes: FastifyPluginAsync = async (fastify) => {
     const { op, text = '', itemId = '' } = body.data;
     const items = await appListOp(fastify, who, block.list, op === 'add' ? { op, text } : op === 'list' ? { op } : { op, itemId });
     return reply.send({ items });
+  });
+
+  // Free times for a service on a day. Nothing private in it, so no sign-in is needed to look.
+  fastify.get('/booking/:blockId/slots', async (request, reply) => {
+    const found = await load(request);
+    if (!found) return reply.status(404).send({ error: 'This app is not published yet' });
+    const query = slotsQuery.safeParse(request.query);
+    if (!query.success) return reply.status(400).send({ error: 'Invalid request' });
+    const { blockId } = request.params as { blockId: string };
+    const block = allBlocks(found.app).find((b) => b.id === blockId);
+    if (block?.type !== 'booking') return reply.status(404).send({ error: 'Booking not found' });
+    return reply.send({ times: await freeTimes(fastify.prisma, found.bot.id, block, query.data.service, query.data.date) });
+  });
+
+  fastify.post('/book', async (request, reply) => {
+    const found = await load(request);
+    if (!found) return reply.status(404).send({ error: 'This app is not published yet' });
+    const body = bookBody.safeParse(request.body);
+    if (!body.success) return reply.status(400).send({ error: 'Invalid request' });
+
+    const user = verifyInitData(body.data.initData, decryptToken(found.bot.token));
+    if (!user) return reply.status(401).send({ error: 'Open this app from Telegram to book' });
+
+    const block = allBlocks(found.app).find((b) => b.id === body.data.blockId);
+    if (block?.type !== 'booking') return reply.status(400).send({ error: 'Booking not found' });
+    if (!block.services[body.data.service]) return reply.status(400).send({ error: 'Pick a service' });
+    const name = body.data.name.trim();
+    const phone = (body.data.phone ?? '').trim();
+    if (!name) return reply.status(400).send({ error: 'Please enter your name' });
+    if (block.askPhone && !phone) return reply.status(400).send({ error: 'Please enter your phone number' });
+
+    const botUser = await botUserFor(found.bot.id, user);
+    const result = await bookSlot(fastify.prisma, block, { botId: found.bot.id, botUserId: botUser.id, service: body.data.service, date: body.data.date, time: body.data.time, name, phone });
+    if (!result.ok) return reply.status(409).send({ error: 'Sorry, that time is no longer free. Please pick another.' });
+
+    const who = [user.first_name, user.username ? `(@${user.username})` : ''].filter(Boolean).join(' ');
+    await notifyOwner(
+      {
+        token: decryptToken(found.bot.token),
+        adminChatId: found.bot.adminChatId,
+        ownerTelegramId: found.bot.user.telegramId,
+        botName: found.bot.name,
+      },
+      `New booking from ${who}\n${result.data.service} on ${result.data.date} at ${result.data.time} (${result.data.minutes} min)\nName: ${name}${phone ? `\nPhone: ${phone}` : ''}`,
+    );
+    return reply.send({ ok: true });
   });
 
   fastify.post('/invoice', async (request, reply) => {
