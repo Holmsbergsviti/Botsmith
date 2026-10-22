@@ -1,4 +1,4 @@
-import { FastifyPluginAsync, FastifyRequest } from 'fastify';
+import { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Prisma } from '@hob/db';
 import { allBlocks, appInvoicePayload, appSchema, emptyApp, resolveBooking } from '@hob/flow';
@@ -10,7 +10,7 @@ import { verifyInitData, type WebAppUser } from '../lib/webapp.js';
 import { notifyOwner } from '../lib/runtime.js';
 import { appListOp } from '../lib/lists.js';
 import { accessibleBot } from '../lib/access.js';
-import { bookSlot, freeTimes } from '../lib/booking.js';
+import { bookSlot, cancelMyBooking, freeTimes, moveMyBooking, moveTimes, myBookings } from '../lib/booking.js';
 
 // Owner routes, mounted under /api/bots/:id
 
@@ -109,6 +109,10 @@ const bookBody = z.object({
   name: z.string().max(80),
   phone: z.string().max(40).optional(),
 });
+const mineBody = z.object({ initData: z.string().min(1), blockId: z.string() });
+const cancelBody = mineBody.extend({ id: z.string().max(60), reason: z.string().max(500).optional() });
+const moveSlotsBody = mineBody.extend({ id: z.string().max(60), date: dateText });
+const moveBody = moveSlotsBody.extend({ time: z.string().regex(/^\d{2}:\d{2}$/) });
 
 export const publicAppRoutes: FastifyPluginAsync = async (fastify) => {
   const load = async (request: FastifyRequest) => {
@@ -242,6 +246,66 @@ export const publicAppRoutes: FastifyPluginAsync = async (fastify) => {
       },
       `New booking from ${who}\n${result.data.service} on ${result.data.date} at ${result.data.time} (${result.data.minutes} min)\nName: ${name}${phone ? `\nPhone: ${phone}` : ''}`,
     );
+    return reply.send({ ok: true });
+  });
+
+  // The customer's own bookings. Who they are comes only from Telegram's signed data, so nobody can touch another's booking.
+  const mine = async (request: FastifyRequest, reply: FastifyReply, body: { initData: string; blockId: string }) => {
+    const found = await load(request);
+    if (!found) return void reply.status(404).send({ error: 'This app is not published yet' });
+    const user = verifyInitData(body.initData, decryptToken(found.bot.token));
+    if (!user) return void reply.status(401).send({ error: 'Open this app from Telegram to see your bookings' });
+    const source = allBlocks(found.app).find((b) => b.id === body.blockId);
+    if (source?.type !== 'booking') return void reply.status(400).send({ error: 'Booking not found' });
+    const botUser = await botUserFor(found.bot.id, user);
+    return { found, user, botUserId: botUser.id, block: resolveBooking(source, allBlocks(found.app)) };
+  };
+  const tellOwner = (found: NonNullable<Awaited<ReturnType<typeof load>>>, text: string) =>
+    notifyOwner(
+      { token: decryptToken(found.bot.token), adminChatId: found.bot.adminChatId, ownerTelegramId: found.bot.user.telegramId, botName: found.bot.name },
+      text,
+    );
+  const whoIs = (user: WebAppUser) => [user.first_name, user.username ? `(@${user.username})` : ''].filter(Boolean).join(' ');
+  const gone = 'That booking is no longer there. It may already be over or cancelled.';
+
+  fastify.post('/booking/mine', async (request, reply) => {
+    const body = mineBody.safeParse(request.body);
+    if (!body.success) return reply.status(400).send({ error: 'Invalid request' });
+    const ctx = await mine(request, reply, body.data);
+    if (!ctx) return;
+    return reply.send({ bookings: await myBookings(fastify.prisma, ctx.found.bot.id, ctx.botUserId, ctx.block) });
+  });
+
+  fastify.post('/booking/cancel', async (request, reply) => {
+    const body = cancelBody.safeParse(request.body);
+    if (!body.success) return reply.status(400).send({ error: 'Invalid request' });
+    const ctx = await mine(request, reply, body.data);
+    if (!ctx) return;
+    const cancelled = await cancelMyBooking(fastify.prisma, ctx.found.bot.id, ctx.botUserId, ctx.block, body.data.id);
+    if (!cancelled) return reply.status(404).send({ error: gone });
+    const reason = body.data.reason?.trim();
+    await tellOwner(ctx.found, `Booking cancelled by ${whoIs(ctx.user)}\n${cancelled.service} on ${cancelled.date} at ${cancelled.time}${reason ? `\nReason: ${reason}` : ''}`);
+    return reply.send({ ok: true });
+  });
+
+  fastify.post('/booking/move/slots', async (request, reply) => {
+    const body = moveSlotsBody.safeParse(request.body);
+    if (!body.success) return reply.status(400).send({ error: 'Invalid request' });
+    const ctx = await mine(request, reply, body.data);
+    if (!ctx) return;
+    const times = await moveTimes(fastify.prisma, ctx.found.bot.id, ctx.botUserId, ctx.block, body.data.id, body.data.date);
+    if (!times) return reply.status(404).send({ error: gone });
+    return reply.send({ times });
+  });
+
+  fastify.post('/booking/move', async (request, reply) => {
+    const body = moveBody.safeParse(request.body);
+    if (!body.success) return reply.status(400).send({ error: 'Invalid request' });
+    const ctx = await mine(request, reply, body.data);
+    if (!ctx) return;
+    const moved = await moveMyBooking(fastify.prisma, ctx.found.bot.id, ctx.botUserId, ctx.block, body.data.id, { date: body.data.date, time: body.data.time });
+    if (!moved.ok) return reply.status(moved.reason === 'gone' ? 404 : 409).send({ error: moved.reason === 'gone' ? gone : 'Sorry, that time is no longer free. Please pick another.' });
+    await tellOwner(ctx.found, `Booking moved by ${whoIs(ctx.user)}\n${moved.from.service}: ${moved.from.date} at ${moved.from.time} → ${moved.to.date} at ${moved.to.time}`);
     return reply.send({ ok: true });
   });
 

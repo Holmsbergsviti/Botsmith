@@ -10,6 +10,7 @@ import {
   fromMinutes,
   isBookingRecord,
   isServiceSource,
+  isUpcoming,
   minutesIn,
   resolveBooking,
   servicesFrom,
@@ -103,6 +104,24 @@ describe('isBookingRecord', () => {
     expect(isBookingRecord({ name: 'Ana', phone: '+381 1' })).toBe(false);
     expect(isBookingRecord({ date: '2026-10-20', time: 'soon', minutes: '30' })).toBe(false);
     expect(isBookingRecord({ date: '2026-10-20', time: '09:30' })).toBe(false);
+  });
+});
+
+describe('isUpcoming', () => {
+  const noon = Date.UTC(2026, 9, 20, 12, 0);
+  const utc = { ...block, utcOffset: 0 };
+  it('is true until the booking starts', () => {
+    expect(isUpcoming(utc, '2026-10-20', '12:30', noon)).toBe(true);
+    expect(isUpcoming(utc, '2026-10-21', '08:00', noon)).toBe(true);
+    expect(isUpcoming(utc, '2026-10-20', '12:00', noon)).toBe(false);
+    expect(isUpcoming(utc, '2026-10-20', '09:00', noon)).toBe(false);
+    expect(isUpcoming(utc, '2026-10-19', '18:00', noon)).toBe(false);
+  });
+
+  it('reads the clock where the business is, not in UTC', () => {
+    // 12:00 UTC is 14:00 at UTC+2
+    expect(isUpcoming(block, '2026-10-20', '13:30', noon)).toBe(false);
+    expect(isUpcoming(block, '2026-10-20', '14:30', noon)).toBe(true);
   });
 });
 

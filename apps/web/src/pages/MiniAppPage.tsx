@@ -79,6 +79,28 @@ export default function MiniAppPage() {
         throw new Error(errorText(err, t('Something went wrong. Please try again.')));
       }
     },
+    onMyBookings: async (blockId) => {
+      const { data: res } = await publicAppApi.myBookings(botId!, initData, blockId);
+      return res.bookings;
+    },
+    onCancelBooking: async (blockId, id, reason) => {
+      try {
+        await publicAppApi.cancelBooking(botId!, initData, blockId, id, reason);
+      } catch (err) {
+        throw new Error(errorText(err, t('Something went wrong. Please try again.')));
+      }
+    },
+    onMoveTimes: async (blockId, id, date) => {
+      const { data: res } = await publicAppApi.moveTimes(botId!, initData, blockId, id, date);
+      return res.times;
+    },
+    onMoveBooking: async (blockId, id, date, time) => {
+      try {
+        await publicAppApi.moveBooking(botId!, initData, blockId, id, date, time);
+      } catch (err) {
+        throw new Error(errorText(err, t('Something went wrong. Please try again.')));
+      }
+    },
     onBuy: async (productId) => {
       try {
         const { data: res } = await publicAppApi.invoice(botId!, initData, productId);
