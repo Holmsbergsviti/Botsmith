@@ -51,6 +51,7 @@ export const authApi = {
   google: (credential: string) =>
     api.post<{ token: string; user: User; isNew: boolean }>('/auth/google', { credential }),
   telegramBot: () => api.get<{ username: string | null }>('/auth/telegram/bot'),
+  telegramLink: () => api.post<{ url: string }>('/auth/telegram/link'),
   telegramCode: (code: string) => api.post<{ token: string; user: User }>('/auth/telegram/code', { code }),
   telegram: (initData: string) => api.post<{ token: string; user: User }>('/auth/telegram', { initData }),
   changePassword: (currentPassword: string, newPassword: string, email?: string) =>

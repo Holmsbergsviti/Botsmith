@@ -2,7 +2,7 @@ import { FastifyPluginAsync } from 'fastify';
 import bcrypt from 'bcrypt';
 import { decryptToken } from '../lib/crypto.js';
 import { deleteWebhook, getMe } from '../lib/telegram.js';
-import { readLoginCode } from '../lib/loginCode.js';
+import { makeLinkCode, readLoginCode } from '../lib/loginCode.js';
 import { verifyInitData } from '../lib/webapp.js';
 import { upsertTelegramUser } from '../lib/telegramAccounts.js';
 import { z } from 'zod';
@@ -174,6 +174,22 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
       }
     }
     return reply.send({ username: builderUsername });
+  });
+
+  // Account page: a link into the bot that connects the opener's Telegram account to this account
+  fastify.post('/telegram/link', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const { userId } = request.user as { userId: string };
+    const token = process.env.BUILDER_BOT_TOKEN;
+    const me = await fastify.prisma.user.findUnique({ where: { id: userId }, select: { telegramId: true } });
+    if (me?.telegramId) return reply.status(409).send({ error: 'Telegram is already connected to this account' });
+    if (!token) return reply.status(503).send({ error: 'Telegram sign-in is not set up yet' });
+    try {
+      builderUsername ??= (await getMe(token)).username ?? null;
+    } catch {
+      return reply.status(503).send({ error: 'Could not reach Telegram. Please try again.' });
+    }
+    if (!builderUsername) return reply.status(503).send({ error: 'Telegram sign-in is not set up yet' });
+    return reply.send({ url: `https://t.me/${builderUsername}?start=link_${makeLinkCode(userId)}` });
   });
 
   fastify.post('/telegram/code', async (request, reply) => {

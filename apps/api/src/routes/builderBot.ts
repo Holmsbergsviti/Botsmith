@@ -2,9 +2,9 @@ import crypto from 'crypto';
 import { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import type { Bot } from '@hob/db';
 import { BotError, activateBot, createBotForUser, pauseBot } from '../lib/botService.js';
-import { upsertTelegramUser, type TelegramIdentity } from '../lib/telegramAccounts.js';
+import { linkTelegram, upsertTelegramUser, type TelegramIdentity } from '../lib/telegramAccounts.js';
 import { botApi } from '../lib/telegram.js';
-import { makeLoginCode } from '../lib/loginCode.js';
+import { makeLoginCode, readLinkCode } from '../lib/loginCode.js';
 import { accessibleBot, accessibleBots } from '../lib/access.js';
 
 // The Botsmith bot itself: people create and manage their bots by chatting with it,
@@ -126,6 +126,22 @@ async function handleUpdate(fastify: FastifyInstance, token: string, update: Upd
   if (msg.chat.type !== 'private') return;
   const chatId = msg.chat.id;
   const text = msg.text.trim();
+
+  // From the website's Account page: tie this Telegram account to the account the person is signed in with there
+  const linkCode = /^\/start(?:@\w+)?\s+link_(\S+)$/i.exec(text)?.[1];
+  if (linkCode) {
+    const target = readLinkCode(linkCode);
+    const result = target ? await linkTelegram(fastify, target, msg.from) : ({ ok: false, reason: 'expired' } as const);
+    const reply = result.ok
+      ? '✅ Connected! This Telegram account and your Botsmith account on the website are now the same account, with the same bots.'
+      : result.reason === 'has_data'
+        ? "❌ This Telegram account already has its own Botsmith account with bots or billing, so the two can't be joined automatically. Keep using them separately."
+        : result.reason === 'other_telegram'
+          ? '❌ That Botsmith account is already connected to a different Telegram account.'
+          : '❌ This link has expired. Go back to Account on the website and tap Connect Telegram again.';
+    return void (await send(chatId, reply, result.ok ? [[openApp('🚀 Open Botsmith')]] : undefined));
+  }
+
   const user = await upsertTelegramUser(fastify, msg.from);
 
   if (TOKEN_PATTERN.test(text)) {
