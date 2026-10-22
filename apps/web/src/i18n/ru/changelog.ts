@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Style your Mini App blocks': 'Оформление блоков Mini App',
+  'Every block now has a Look section: text and background colours, size, weight, alignment, a font, rounded corners, a border and a shadow': 'У каждого блока теперь есть раздел «Оформление»: цвета текста и фона, размер, толщина, выравнивание, шрифт, скруглённые углы, рамка и тень',
+  'Buttons also get their own look, with an emoji or a picture next to the label': 'У кнопок есть своё оформление, а рядом с текстом можно добавить эмодзи или картинку',
   'Animations in your Mini App': 'Анимации в вашем Mini App',
   'Give any block an animation: fade in, slide in from a side, zoom in, or a pulse that keeps a button catching the eye. Choose the speed and a short or long wait before it starts': 'Добавьте любому блоку анимацию: плавное появление, выезд сбоку, увеличение или пульсацию, которая привлекает внимание к кнопке. Выберите скорость и короткую или длинную паузу перед началом',
   'Blocks play their animation when someone scrolls to them. Switch the preview to Try it to watch them': 'Блоки проигрывают анимацию, когда до них долистывают. Переключите предпросмотр на «Попробовать», чтобы посмотреть',
