@@ -380,6 +380,16 @@ const ru: Record<string, string> = {
   'Add a page': 'Добавить страницу',
   'Go to a page of the app': 'Перейти на страницу приложения',
   'Drag to change the height': 'Перетащите, чтобы изменить высоту',
+  'Your bookings': 'Ваши записи',
+  'Move': 'Перенести',
+  'Reason (optional)': 'Причина (необязательно)',
+  'Yes, cancel it': 'Да, отменить',
+  'Keep it': 'Оставить',
+  'Pick another day and time': 'Выберите другой день и время',
+  'Move here': 'Перенести сюда',
+  'Back': 'Назад',
+  'Your booking was cancelled.': 'Ваша запись отменена.',
+  'Your booking was moved.': 'Ваша запись перенесена.',
 };
 
 export default ru;

@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'Customers can cancel or move their own booking',
+    tag: 'New',
+    items: [
+      'Under the booking block, a customer sees "Your bookings" with every booking still ahead',
+      'They can cancel one, with a reason if they like, and you get a message in Telegram',
+      'They can also move it to another free day and time. The old time becomes free, and you are told what changed',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'See and cancel bookings, and tell your customers',
     tag: 'New',
     items: [

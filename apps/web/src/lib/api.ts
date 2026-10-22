@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { activeLanguage, translateServerError } from '../i18n';
 import { queryClient } from './queryClient';
-import type { AppListOp, AppStats, Bill, Flow, GroupSettings, InlineItem, ListItemView, MiniApp, PlanId } from '@hob/flow';
+import type { AppListOp, AppStats, Bill, Flow, GroupSettings, InlineItem, ListItemView, MiniApp, MyBooking, PlanId } from '@hob/flow';
 
 const api = axios.create({
   // VITE_API_URL points at the API when the frontend is hosted separately (e.g. Vercel)
@@ -156,6 +156,14 @@ export const publicAppApi = {
     publicApi.get<{ times: string[] }>(`/${botId}/booking/${blockId}/slots`, { params: { service, date } }),
   book: (botId: string, initData: string, blockId: string, booking: { service: number; date: string; time: string; name: string; phone: string }) =>
     publicApi.post(`/${botId}/book`, { initData, blockId, ...booking }),
+  myBookings: (botId: string, initData: string, blockId: string) =>
+    publicApi.post<{ bookings: MyBooking[] }>(`/${botId}/booking/mine`, { initData, blockId }),
+  cancelBooking: (botId: string, initData: string, blockId: string, id: string, reason: string) =>
+    publicApi.post(`/${botId}/booking/cancel`, { initData, blockId, id, reason }),
+  moveTimes: (botId: string, initData: string, blockId: string, id: string, date: string) =>
+    publicApi.post<{ times: string[] }>(`/${botId}/booking/move/slots`, { initData, blockId, id, date }),
+  moveBooking: (botId: string, initData: string, blockId: string, id: string, date: string, time: string) =>
+    publicApi.post(`/${botId}/booking/move`, { initData, blockId, id, date, time }),
 };
 
 // Live chat inbox

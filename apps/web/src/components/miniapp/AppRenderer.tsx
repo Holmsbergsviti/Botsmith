@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Copy, Menu, Plus, Trash2, X } from 'lucide-react';
-import { BLOCK_PART, GRID_COLUMNS, allBlocks, resolveBooking, HOME_PAGE, MAX_HEIGHT_PX, MIN_HEIGHT_PX, appPages, blockHeightPx, blockSpan, blockStart, bookingDates, bookingSlots, heightPresetPx, partStyle, rowGroup, rowPart, videoEmbedUrl, type AnimDelay, type AnimSpeed, type AppBlock, type AppListOp, type ListItemView, type AppStats, type BlockAnimation, type MiniApp, type PartStyle, type SizePatch } from '@hob/flow';
+import { BLOCK_PART, GRID_COLUMNS, allBlocks, resolveBooking, HOME_PAGE, MAX_HEIGHT_PX, MIN_HEIGHT_PX, appPages, blockHeightPx, blockSpan, blockStart, bookingDates, bookingSlots, heightPresetPx, partStyle, rowGroup, rowPart, videoEmbedUrl, type AnimDelay, type AnimSpeed, type AppBlock, type AppListOp, type ListItemView, type AppStats, type BlockAnimation, type MiniApp, type MyBooking, type PartStyle, type SizePatch } from '@hob/flow';
 import SortableList from '../ui/SortableList';
 import { SNAP_PIXELS, clamp, dragEdge, snap } from './resize';
 import { fontsUrl, partCss, usedFonts } from './partStyle';
@@ -20,6 +20,11 @@ export interface AppHandlers {
   onSlots?: (blockId: string, service: number, date: string) => Promise<string[]>;
   /** Save a booking; rejects with a readable message when the time was just taken. Without it the preview only pretends. */
   onBook?: (blockId: string, booking: { service: number; date: string; time: string; name: string; phone: string }) => Promise<void>;
+  /** The visitor's own bookings still ahead, and what they can do with them. Without these (the builder's preview) the card is not shown. */
+  onMyBookings?: (blockId: string) => Promise<MyBooking[]>;
+  onCancelBooking?: (blockId: string, id: string, reason: string) => Promise<void>;
+  onMoveTimes?: (blockId: string, id: string, date: string) => Promise<string[]>;
+  onMoveBooking?: (blockId: string, id: string, date: string, time: string) => Promise<void>;
   onLink: (url: string) => void;
   onClose: () => void;
 }
@@ -986,6 +991,153 @@ function Product({
   );
 }
 
+const bookingChip = (accent: string, selected: boolean): React.CSSProperties =>
+  selected ? { background: accent, color: '#ffffff' } : { background: T.bg, color: T.text, boxShadow: 'inset 0 0 0 1px rgba(127,127,127,0.3)' };
+
+/**
+ * The visitor's own bookings that are still ahead, each with Move and Cancel. Cancelling asks for an optional reason
+ * (the owner is told); moving offers the free days and times for the same service.
+ */
+function MyBookings({ block, accent, handlers, refreshKey, className }: { block: Extract<AppBlock, { type: 'booking' }>; accent: string; handlers: AppHandlers; refreshKey: number; className: string }) {
+  const { t, locale } = useT();
+  const { onMyBookings, onCancelBooking, onMoveTimes, onMoveBooking } = handlers;
+  const [list, setList] = useState<MyBooking[]>([]);
+  const [reload, setReload] = useState(0);
+  const [open, setOpen] = useState<{ id: string; mode: 'cancel' | 'move' } | null>(null);
+  const [reason, setReason] = useState('');
+  const [day, setDay] = useState<string | null>(null);
+  const [times, setTimes] = useState<string[] | null>(null);
+  const [time, setTime] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
+
+  useEffect(() => {
+    if (!onMyBookings) return;
+    let current = true;
+    onMyBookings(block.id).then((rows) => current && setList(rows)).catch(() => current && setList([]));
+    return () => {
+      current = false;
+    };
+  }, [onMyBookings, block.id, refreshKey, reload]);
+
+  const dates = bookingDates(block, Date.now());
+  useEffect(() => {
+    setTime(null);
+    if (!open || open.mode !== 'move' || !day || !onMoveTimes) return setTimes(null);
+    let current = true;
+    setTimes(null);
+    onMoveTimes(block.id, open.id, day).then((rows) => current && setTimes(rows)).catch(() => current && setTimes([]));
+    return () => {
+      current = false;
+    };
+  }, [open, day, again, onMoveTimes, block.id]);
+
+  if (!onMyBookings || (!list.length && !notice)) return null;
+
+  const close = () => {
+    setOpen(null);
+    setReason('');
+    setDay(null);
+    setTime(null);
+    setError(null);
+  };
+  const run = async (job: () => Promise<void>, done: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await job();
+      close();
+      setNotice(done);
+      setReload((n) => n + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('Something went wrong. Please try again.'));
+      // The time may have just been taken, or the booking cancelled by the owner: show what is true now
+      setReload((n) => n + 1);
+      setAgain((n) => n + 1);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const dayName = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const small = 'rounded-lg px-3 py-1.5 text-sm font-semibold';
+
+  return (
+    <div className={`rounded-xl p-4 space-y-3 ${className}`} style={{ background: T.card }}>
+      <p className="font-semibold">{t('Your bookings')}</p>
+      {notice && <p className="text-sm" style={{ color: T.hint }}>✅ {notice}</p>}
+      {list.map((b) => {
+        const mine = open?.id === b.id ? open.mode : null;
+        return (
+          <div key={b.id} className="space-y-2 rounded-lg p-3" style={{ background: T.bg }}>
+            <div>
+              <p className="font-semibold text-sm">{b.service}</p>
+              <p className="text-sm" style={{ color: T.hint }}>{[dayName(b.date), b.time, b.price].filter(Boolean).join(' · ')}</p>
+            </div>
+            {!mine && (
+              <div className="flex gap-2">
+                {onMoveBooking && (
+                  <button type="button" className={small} style={bookingChip(accent, false)} onClick={() => { close(); setNotice(null); setOpen({ id: b.id, mode: 'move' }); }}>
+                    {t('Move')}
+                  </button>
+                )}
+                {onCancelBooking && (
+                  <button type="button" className={small} style={{ background: T.card, color: '#ef4444', boxShadow: 'inset 0 0 0 1px rgba(239,68,68,0.4)' }} onClick={() => { close(); setNotice(null); setOpen({ id: b.id, mode: 'cancel' }); }}>
+                    {t('Cancel booking')}
+                  </button>
+                )}
+              </div>
+            )}
+            {mine === 'cancel' && (
+              <div className="space-y-2">
+                <textarea aria-label={t('Reason (optional)')} placeholder={t('Reason (optional)')} rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} className="w-full rounded-lg px-3 py-2 text-sm outline-none" style={{ background: T.card, color: T.text }} />
+                {error && <p className="text-sm text-red-500">{error}</p>}
+                <div className="flex gap-2">
+                  <button type="button" disabled={busy} className={`${small} text-white disabled:opacity-60`} style={{ background: '#ef4444' }} onClick={() => void run(() => onCancelBooking!(block.id, b.id, reason.trim()), t('Your booking was cancelled.'))}>
+                    {busy ? '…' : t('Yes, cancel it')}
+                  </button>
+                  <button type="button" disabled={busy} className={small} style={bookingChip(accent, false)} onClick={close}>{t('Keep it')}</button>
+                </div>
+              </div>
+            )}
+            {mine === 'move' && (
+              <div className="space-y-2">
+                <p className="text-xs font-medium" style={{ color: T.hint }}>{t('Pick another day and time')}</p>
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {dates.map((date) => (
+                    <button type="button" key={date} aria-pressed={date === day} onClick={() => setDay(date)} className="shrink-0 rounded-lg px-3 py-2 text-center text-sm" style={bookingChip(accent, date === day)}>
+                      {dayName(date)}
+                    </button>
+                  ))}
+                </div>
+                {day && (times === null ? (
+                  <p className="text-sm" style={{ color: T.hint }}>{t('Loading…')}</p>
+                ) : times.length ? (
+                  <div className="grid grid-cols-4 gap-2">
+                    {times.map((slot) => (
+                      <button type="button" key={slot} aria-pressed={slot === time} onClick={() => setTime(slot)} className="rounded-lg py-2 text-sm font-semibold" style={bookingChip(accent, slot === time)}>{slot}</button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm" style={{ color: T.hint }}>{t('Nothing free on {day}. Pick another day.', { day: dayName(day) })}</p>
+                ))}
+                {error && <p className="text-sm text-red-500">{error}</p>}
+                <div className="flex gap-2">
+                  <button type="button" disabled={busy || !day || !time} className={`${small} text-white disabled:opacity-50`} style={{ background: accent }} onClick={() => void run(() => onMoveBooking!(block.id, b.id, day!, time!), t('Your booking was moved.'))}>
+                    {busy ? '…' : t('Move here')}
+                  </button>
+                  <button type="button" disabled={busy} className={small} style={bookingChip(accent, false)} onClick={close}>{t('Back')}</button>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Pick a service, a day and a free time, leave a name, and the booking goes to the owner's Submissions */
 function Booking({ block, accent, handlers, onPage }: { block: Extract<AppBlock, { type: 'booking' }>; accent: string; handlers: AppHandlers; onPage: (id: string) => void }) {
   const { t, locale } = useT();
@@ -998,6 +1150,7 @@ function Booking({ block, accent, handlers, onPage }: { block: Extract<AppBlock,
   const [reload, setReload] = useState(0);
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [booked, setBooked] = useState(0);
 
   const dates = bookingDates(block, Date.now());
   // The block can change under the visitor in the builder: forget a day or service that no longer exists
@@ -1020,8 +1173,10 @@ function Booking({ block, accent, handlers, onPage }: { block: Extract<AppBlock,
   }, [day, chosen, reload, onSlots, block.id, rules]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const service_ = block.services[chosen]!;
+  const mine = (className: string) => <MyBookings block={block} accent={accent} handlers={handlers} refreshKey={booked} className={className} />;
   if (state === 'done') {
     return (
+      <>
       <div className="rounded-xl p-4 text-center space-y-1" style={{ background: T.card }}>
         <p>✅ {block.successText || t('Booked! See you then.')}</p>
         <p className="text-sm" style={{ color: T.hint }}>{service_.name} · {day} · {time}</p>
@@ -1039,15 +1194,19 @@ function Booking({ block, accent, handlers, onPage }: { block: Extract<AppBlock,
           </Part>
         )}
       </div>
+      {mine('mt-3')}
+      </>
     );
   }
 
   const weekday = (date: string, style: 'short' | 'long') => new Date(`${date}T00:00:00Z`).toLocaleDateString(locale, { weekday: style, timeZone: 'UTC' });
-  const chip = (selected: boolean): React.CSSProperties => (selected ? { background: accent, color: '#ffffff' } : { background: T.bg, color: T.text, boxShadow: 'inset 0 0 0 1px rgba(127,127,127,0.3)' });
+  const chip = (selected: boolean) => bookingChip(accent, selected);
   const label = 'text-xs font-medium';
   const ready = !!day && !!time && !!name.trim() && (!block.askPhone || !!phone.trim());
 
   return (
+    <>
+    {mine('mb-3')}
     <form
       className="rounded-xl p-4 space-y-4"
       style={{ background: T.card }}
@@ -1058,6 +1217,7 @@ function Booking({ block, accent, handlers, onPage }: { block: Extract<AppBlock,
         setError(null);
         try {
           await handlers.onBook?.(block.id, { service: chosen, date: day, time, name: name.trim(), phone: phone.trim() });
+          setBooked((n) => n + 1);
           setState('done');
         } catch (err) {
           setError(err instanceof Error ? err.message : t('Could not book. Try again.'));
@@ -1121,6 +1281,7 @@ function Booking({ block, accent, handlers, onPage }: { block: Extract<AppBlock,
         {state === 'sending' ? t('Booking…') : block.submitLabel || t('Book')}
       </Part>
     </form>
+    </>
   );
 }
 

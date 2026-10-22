@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Customers can cancel or move their own booking': 'Клиенты могут сами отменить или перенести запись',
+  'Under the booking block, a customer sees "Your bookings" with every booking still ahead': 'Под блоком записи клиент видит «Ваши записи» — все предстоящие записи',
+  'They can cancel one, with a reason if they like, and you get a message in Telegram': 'Запись можно отменить, при желании указав причину, и вам придёт сообщение в Telegram',
+  'They can also move it to another free day and time. The old time becomes free, and you are told what changed': 'Её также можно перенести на другой свободный день и время. Старое время освобождается, а вы получаете сообщение об изменении',
   'See and cancel bookings, and tell your customers': 'Смотрите и отменяйте записи и сообщайте клиентам',
   'Bookings now have their own list under Submissions, with the day, time, service and who booked, soonest first': 'У записей теперь свой список в «Заявках»: день, время, услуга и кто записался, ближайшие сверху',
   'Cancel one booking or several at once. The times become free again': 'Отменяйте одну запись или сразу несколько. Время снова освобождается',
