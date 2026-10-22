@@ -44,6 +44,7 @@ import DraftStatus from '../components/layout/DraftStatus';
 import GuestChip from '../components/layout/GuestChip';
 import { useAutosave } from '../lib/useAutosave';
 import UnsavedBar from '../components/layout/UnsavedBar';
+import PublishDialog from '../components/PublishDialog';
 import EditorHelp from '../components/EditorHelp';
 import { useUnsavedGuard } from '../lib/useUnsavedGuard';
 import Spinner from '../components/ui/Spinner';
@@ -111,6 +112,8 @@ function FlowEditor() {
   useUnsavedGuard(dirty);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  // A bot without a Telegram bot key behind it opens the key step when you publish, wherever you press Publish
+  const [connecting, setConnecting] = useState(false);
   const [panel, setPanel] = useState<'edit' | 'test'>('edit');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
@@ -403,6 +406,7 @@ function FlowEditor() {
       if (dirty && !(await save())) return;
       const { data } = await flowsApi.publish(botId!);
       qc.invalidateQueries({ queryKey: ['flow', botId] });
+      if (bot?.practice) return setConnecting(true);
       if (data.warning) toast(tMessage(data.warning), 'info');
       else toast(bot?.isActive ? t('Published! Your bot is running the new flow.') : t('Published. Activate the bot to go live.'), 'success');
     } catch (err) {
@@ -476,7 +480,7 @@ function FlowEditor() {
   const moveCommands = () => {
     movedCommandIds.current = [...movedCommandIds.current, ...unmoved.map((c) => c.id)];
     update((prev) => [...prev, ...commandsToBlocks(unmoved, prev)]);
-    toast(t('Moved. Press Save draft to keep them.'), 'info');
+    toast(t('Moved. They save by themselves.'), 'info');
   };
 
   const selected = selectedIds.size === 1 ? (blocks?.find((b) => selectedIds.has(b.id)) ?? null) : null;
@@ -638,7 +642,6 @@ function FlowEditor() {
           <MoreMenu
             className="lg:hidden"
             items={[
-              { label: dirty ? t('Save draft (not live yet)') : t('Draft saved'), icon: <Save className="w-4 h-4" />, onClick: () => void save(), disabled: !dirty || !!problem || saving },
               { label: t('Templates'), icon: <LayoutTemplate className="w-4 h-4" />, onClick: () => setShowTemplates(true) },
               { label: t('Tidy up the blocks'), icon: <Wand2 className="w-4 h-4" />, onClick: tidyUp },
               { label: t('How it works'), icon: <Pencil className="w-4 h-4" />, onClick: () => { selectOnly([]); setMobileSheet('edit'); } },
@@ -653,17 +656,6 @@ function FlowEditor() {
               <ClipboardList className="w-4 h-4" /> <span className="hidden xl:inline">{t('Submissions')}</span>
             </Button>
           </Link>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="hidden lg:inline-flex"
-            onClick={() => void save()}
-            loading={saving}
-            disabled={!dirty || !!problem}
-            title={t('Keeps your changes as a draft. People in Telegram still see the published version until you Publish.')}
-          >
-            <Save className="w-4 h-4" /> {t('Save draft')}
-          </Button>
           <Button
             size="sm"
             onClick={publish}
@@ -682,6 +674,7 @@ function FlowEditor() {
         published={!!remote?.publishedAt}
         problem={problem ? tMessage(problem.message) : null}
       />
+      {connecting && <PublishDialog botId={botId!} onClose={() => setConnecting(false)} />}
 
       <div className="flex-1 flex min-h-0 relative">
         {/* Palette */}

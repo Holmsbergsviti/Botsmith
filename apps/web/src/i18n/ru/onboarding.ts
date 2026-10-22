@@ -87,7 +87,7 @@ const ru: Record<string, string> = {
   'These steps are not part of any command, so the bot never reaches them.': 'Эти шаги не входят ни в одну команду, поэтому бот до них не дойдёт.',
   'Delete this step': 'Удалить этот шаг',
   'What should the bot do?': 'Что должен сделать бот?',
-  'Moved. Press Save draft to keep them.': 'Перенесено. Нажмите «Сохранить черновик», чтобы сохранить.',
+  'Moved. They save by themselves.': 'Перенесено. Изменения сохранятся сами.',
   Steps: 'Шаги',
   Map: 'Схема',
   'What do you want to build?': 'Что вы хотите создать?',

@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'Publish always asks for the bot key when it is missing',
+    tag: 'Improved',
+    items: [
+      'Pressing Publish in the app builder or the chat builder now opens the Publish to Telegram steps whenever the bot has no bot key yet, not only on the bot page',
+      'The Save draft button is gone: drafts save by themselves',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'Offer your products as bookable services',
     tag: 'New',
     items: [

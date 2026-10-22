@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CalendarClock, Clipboard, ChevronLeft, ChevronUp, ChevronDown, Undo2, Redo2, Plus, Pencil, Copy, LayoutTemplate, Rocket, Save, Settings, Smartphone, Trash2 } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Clipboard, ChevronLeft, ChevronUp, ChevronDown, Undo2, Redo2, Plus, Pencil, Copy, LayoutTemplate, Rocket, Settings, Smartphone, Trash2 } from 'lucide-react';
 import { HOME_PAGE, allBlocks, appPages, appSchema, bookingFrom, copyBlocks, isServiceSource, mapBlocks, moveBlocksToPage, resizeBlock, withPageBlocks, type AppBlock, type AppStats, type MiniApp } from '@hob/flow';
 import { appsApi, botsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
@@ -17,6 +17,7 @@ import DraftStatus from '../components/layout/DraftStatus';
 import GuestChip from '../components/layout/GuestChip';
 import { useAutosave } from '../lib/useAutosave';
 import UnsavedBar from '../components/layout/UnsavedBar';
+import PublishDialog from '../components/PublishDialog';
 import EditorHelp from '../components/EditorHelp';
 import { useUnsavedGuard } from '../lib/useUnsavedGuard';
 import Input from '../components/ui/Input';
@@ -96,6 +97,8 @@ export default function AppBuilderPage() {
   useUnsavedGuard(dirty);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  // A bot without a Telegram bot key behind it opens the key step when you publish, wherever you press Publish
+  const [connecting, setConnecting] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
   const [templateCategory, setTemplateCategory] = useState('All');
   // On phones the preview fills the screen; adding and editing open as sheets
@@ -324,6 +327,7 @@ export default function AppBuilderPage() {
       if (dirty && !(await save())) return;
       const { data } = await appsApi.publish(botId!);
       qc.invalidateQueries({ queryKey: ['app', botId] });
+      if (bot?.practice) return setConnecting(true);
       toast(
         data.warning ? tMessage(data.warning) : t('Published! The button can take a few moments to appear in Telegram. The quickest way is to close and reopen Telegram, then open your bot.'),
         data.warning ? 'info' : 'success',
@@ -519,24 +523,12 @@ export default function AppBuilderPage() {
           <MoreMenu
             className="lg:hidden"
             items={[
-              { label: dirty ? t('Save draft (not live yet)') : t('Draft saved'), icon: <Save className="w-4 h-4" />, onClick: () => void save(), disabled: !dirty || !!problem || saving },
               { label: t('App settings'), icon: <Settings className="w-4 h-4" />, onClick: () => { setSelectedId(null); setMobileSheet('edit'); } },
               { label: t('Templates'), icon: <LayoutTemplate className="w-4 h-4" />, onClick: () => setShowTemplates(true) },
             ]}
           />
           <Button variant="ghost" size="sm" className="hidden lg:inline-flex" onClick={() => setShowTemplates(true)}>
             <LayoutTemplate className="w-4 h-4" /> <span className="hidden xl:inline">{t('Templates')}</span>
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="hidden lg:inline-flex"
-            onClick={() => void save()}
-            loading={saving}
-            disabled={!dirty || !!problem}
-            title={t('Keeps your changes as a draft. People in Telegram still see the published version until you Publish.')}
-          >
-            <Save className="w-4 h-4" /> {t('Save draft')}
           </Button>
           <Button
             size="sm"
@@ -556,6 +548,7 @@ export default function AppBuilderPage() {
         published={!!remote?.publishedAt}
         problem={problem ? tMessage(problem.message) : null}
       />
+      {connecting && <PublishDialog botId={botId!} onClose={() => setConnecting(false)} />}
 
       <div className="flex-1 flex min-h-0 relative">
         <aside className="hidden lg:block w-52 shrink-0 bg-white border-r border-gray-200 p-3 space-y-1.5 overflow-y-auto">
