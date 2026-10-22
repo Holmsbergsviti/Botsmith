@@ -1,7 +1,8 @@
 import { FastifyPluginAsync } from 'fastify';
 import bcrypt from 'bcrypt';
 import { decryptToken } from '../lib/crypto.js';
-import { deleteWebhook } from '../lib/telegram.js';
+import { deleteWebhook, getMe } from '../lib/telegram.js';
+import { readLoginCode } from '../lib/loginCode.js';
 import { verifyInitData } from '../lib/webapp.js';
 import { upsertTelegramUser } from '../lib/telegramAccounts.js';
 import { z } from 'zod';
@@ -35,6 +36,10 @@ const passwordSchema = z.object({
 const deleteSchema = z.object({ password: z.string().optional(), confirm: z.string().optional() });
 
 const googleSchema = z.object({ credential: z.string().min(1) });
+const loginCodeSchema = z.object({ code: z.string().min(1).max(500) });
+
+// The Botsmith bot's @username, for the website's "Continue with Telegram" button
+let builderUsername: string | null | undefined;
 
 const telegramSchema = z.object({ initData: z.string().min(1) });
 
@@ -154,6 +159,30 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
     const user = await upsertTelegramUser(fastify, tgUser);
     const token = fastify.jwt.sign({ userId: user.id, email: user.email });
     return reply.send({ token, user: { id: user.id, email: user.email, createdAt: user.createdAt } });
+  });
+
+  // The website's "Continue with Telegram": the person taps the bot's link, the bot replies with a
+  // link holding a short-lived code, and the website swaps that code for a sign-in
+  fastify.get('/telegram/bot', async (_request, reply) => {
+    const token = process.env.BUILDER_BOT_TOKEN;
+    if (!token) return reply.send({ username: null });
+    if (builderUsername === undefined) {
+      try {
+        builderUsername = (await getMe(token)).username ?? null;
+      } catch {
+        return reply.send({ username: null });
+      }
+    }
+    return reply.send({ username: builderUsername });
+  });
+
+  fastify.post('/telegram/code', async (request, reply) => {
+    const body = loginCodeSchema.safeParse(request.body);
+    const userId = body.success ? readLoginCode(body.data.code) : null;
+    const user = userId ? await fastify.prisma.user.findUnique({ where: { id: userId } }) : null;
+    if (!user) return reply.status(401).send({ error: 'This sign-in link has expired. Tap Continue with Telegram again.' });
+    const token = fastify.jwt.sign({ userId: user.id, email: user.email });
+    return reply.send({ token, user: { id: user.id, email: user.email, createdAt: user.createdAt }, isNew: false });
   });
 
   // "Continue with Google": the browser sends Google's signed ID token and we ask Google to confirm it

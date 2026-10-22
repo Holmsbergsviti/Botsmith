@@ -33,3 +33,15 @@ export function loadTelegramSdk(): Promise<TelegramWebApp | null> {
     document.head.appendChild(script);
   });
 }
+
+/**
+ * Whether this page is open inside Telegram (as a Mini App). Google refuses to sign people in
+ * from such embedded windows, so the Google button is left out there.
+ */
+export function insideTelegram(): boolean {
+  try {
+    return !!window.Telegram?.WebApp?.initData || !!window.sessionStorage.getItem('__telegram__initParams');
+  } catch {
+    return !!window.Telegram?.WebApp?.initData;
+  }
+}

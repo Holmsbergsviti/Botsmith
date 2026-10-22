@@ -21,12 +21,28 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-10-21',
+    title: 'No more blank page from Google in Telegram',
+    tag: 'Fixed',
+    items: [
+      'Google refuses to sign people in from inside Telegram and showed a blank page, so the Google button is now left out there. Use Continue with Telegram or email, or open Botsmith in your browser to use Google',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Pages in your Mini App',
     tag: 'New',
     items: [
       'Split your app into pages (Prices, Book, About…): add them with the + Page button above the preview, then name them and give each an emoji',
       'People move between pages with a ☰ menu at the top or with tabs along the bottom, your choice',
       'A Button block can now take people to another page of the app',
+    ],
+  },
+  {
+    date: '2026-10-21',
+    title: 'Sign in with Telegram on the website',
+    tag: 'New',
+    items: [
+      'The log in and sign up pages now have Continue with Telegram: the Botsmith bot sends you a link that signs you in. Your account is the same one you use in the Telegram app',
     ],
   },
   {

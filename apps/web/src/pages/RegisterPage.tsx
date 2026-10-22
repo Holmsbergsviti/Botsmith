@@ -7,6 +7,7 @@ import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import GoogleButton from '../components/GoogleButton';
+import TelegramButton from '../components/TelegramButton';
 import { LanguageSwitch, useT, withNodes } from '../i18n';
 
 export default function RegisterPage() {
@@ -63,6 +64,7 @@ export default function RegisterPage() {
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+          <TelegramButton divider={!import.meta.env.VITE_GOOGLE_CLIENT_ID} />
           <GoogleButton onDone={() => navigate('/welcome', { replace: true })} />
           <form onSubmit={handleSubmit} className="space-y-5">
             {errors.form && (

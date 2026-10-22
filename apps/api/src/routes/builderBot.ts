@@ -4,6 +4,7 @@ import type { Bot } from '@hob/db';
 import { BotError, activateBot, createBotForUser, pauseBot } from '../lib/botService.js';
 import { upsertTelegramUser, type TelegramIdentity } from '../lib/telegramAccounts.js';
 import { botApi } from '../lib/telegram.js';
+import { makeLoginCode } from '../lib/loginCode.js';
 import { accessibleBot, accessibleBots } from '../lib/access.js';
 
 // The Botsmith bot itself: people create and manage their bots by chatting with it,
@@ -166,6 +167,12 @@ async function handleUpdate(fastify: FastifyInstance, token: string, update: Upd
   switch (command) {
     case '/start':
     case '/help':
+      // Sent by the website's "Continue with Telegram" button: a link that signs this person in there
+      if (command === '/start' && text.split(/\s+/)[1] === 'login' && webUrl()) {
+        return void (await send(chatId, '🔐 Tap the button to finish signing in to Botsmith on the website. The link works for 5 minutes.' + legalNote(), [
+          [{ text: '🔓 Sign in to Botsmith', url: `${webUrl()}/tg-login?code=${makeLoginCode(user.id)}` }],
+        ]));
+      }
       return void (await send(chatId, `Hi ${escapeHtml(msg.from.first_name ?? 'there')}! ${HELP}${legalNote()}`, [
         [openApp('🚀 Build a bot', '/welcome')],
         [openApp('📂 Your bots')],
