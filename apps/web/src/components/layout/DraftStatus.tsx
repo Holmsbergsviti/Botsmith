@@ -25,7 +25,7 @@ export default function DraftStatus({
       ? ['bg-amber-400', t('Saving…'), t('Saving your changes as a draft. Publish makes them live.')]
       : ['bg-amber-400', t('Unsaved changes'), t('Your changes save by themselves in a few seconds. Publish makes them live.')]
     : !publishedAt
-      ? ['bg-gray-300', t('Draft, not live yet'), t('Saved, but people in Telegram see nothing until you Publish.')]
+      ? ['bg-gray-300', t('Draft saved'), t('Saved automatically, but people in Telegram see nothing until you Publish.')]
       : unpublished
         ? ['bg-amber-400', t('Draft saved, not live yet'), t('People in Telegram still see the last published version. Publish to update it.')]
         : [
