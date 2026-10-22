@@ -1,6 +1,6 @@
 import React from 'react';
 import ImageField from '../ImageField';
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Play, Plus, Trash2 } from 'lucide-react';
 import { GRID_COLUMNS, HOME_PAGE, MIN_HEIGHT_PX, MIN_SPAN, animDelays, animSpeeds, appFieldTypes, blockAnimations, blockHeightPx, blockHeights, blockSpan, blockStart, blockWidths, centeredStart, heightPresetPx, reindexRows, resizeBlock, widthSpans, type AppBlock, type BlockHeight, type BlockWidth, type SizePatch } from '@hob/flow';
 import Input from '../ui/Input';
 import StyleControls, { PartPanel } from './StyleControls';
@@ -22,6 +22,8 @@ interface Props {
   /** The part of the block being styled (clicked in the preview), and a way to open or leave one */
   part?: string | null;
   onPart?: (part: string | null) => void;
+  /** Plays the block's animation in the preview */
+  onPlay?: () => void;
 }
 
 const selectClass =
@@ -50,7 +52,7 @@ const slug = (label: string) =>
     .replace(/^(\d)/, '_$1')
     .slice(0, 32) || 'field';
 
-export default function AppBlockInspector({ block, onChange, onDelete, onMove, pages, part, onPart }: Props) {
+export default function AppBlockInspector({ block, onChange, onDelete, onMove, pages, part, onPart, onPlay }: Props) {
   const { t } = useT();
   const meta = APP_BLOCKS[block.type];
   const optionalUrl = (v: string) => v.trim() || undefined;
@@ -436,7 +438,7 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
       )}
       <StyleControls block={block} onChange={onChange} onPart={onPart} />
       <SizeControls block={block} onChange={onChange} />
-      <AnimationControls block={block} onChange={onChange} />
+      <AnimationControls block={block} onChange={onChange} onPlay={onPlay} />
     </div>
   );
 }
@@ -460,8 +462,13 @@ const SPEED_LABEL = { fast: 'Fast', normal: 'Normal', slow: 'Slow' } as const;
 const DELAY_LABEL = { none: 'None', short: 'Short', long: 'Long' } as const;
 
 /** How the block shows up when someone scrolls to it. Edit view keeps blocks still; Try it plays them. */
-function AnimationControls({ block, onChange }: { block: AppBlock; onChange: (block: AppBlock) => void }) {
+function AnimationControls({ block, onChange, onPlay }: { block: AppBlock; onChange: (block: AppBlock) => void; onPlay?: () => void }) {
   const { t } = useT();
+  // Whatever is changed, show the result: the block plays its animation in the preview
+  const change = (next: AppBlock) => {
+    onChange(next);
+    if (next.anim) onPlay?.();
+  };
   const segment = (active: boolean) =>
     `flex-1 px-2 py-1.5 text-sm rounded-lg ${active ? 'bg-hob-indigo text-white' : 'text-gray-600 hover:text-hob-indigo'}`;
   const speed = block.animSpeed ?? 'normal';
@@ -473,7 +480,7 @@ function AnimationControls({ block, onChange }: { block: AppBlock; onChange: (bl
         aria-label={t('Animation')}
         className={selectClass}
         value={block.anim ?? ''}
-        onChange={(e) => onChange({ ...block, anim: (e.target.value || undefined) as AppBlock['anim'] })}
+        onChange={(e) => change({ ...block, anim: (e.target.value || undefined) as AppBlock['anim'] })}
       >
         <option value="">{t('None')}</option>
         {blockAnimations.map((a) => (
@@ -486,7 +493,7 @@ function AnimationControls({ block, onChange }: { block: AppBlock; onChange: (bl
             <p className="mb-1 text-xs text-gray-500">{t('Speed')}</p>
             <div className="flex gap-1 rounded-xl border border-gray-200 bg-white p-0.5" role="group" aria-label={t('Speed')}>
               {animSpeeds.map((s) => (
-                <button key={s} type="button" aria-pressed={speed === s} className={segment(speed === s)} onClick={() => onChange({ ...block, animSpeed: s === 'normal' ? undefined : s })}>
+                <button key={s} type="button" aria-pressed={speed === s} className={segment(speed === s)} onClick={() => change({ ...block, animSpeed: s === 'normal' ? undefined : s })}>
                   {t(SPEED_LABEL[s])}
                 </button>
               ))}
@@ -496,7 +503,7 @@ function AnimationControls({ block, onChange }: { block: AppBlock; onChange: (bl
             <p className="mb-1 text-xs text-gray-500">{t('Wait before it starts')}</p>
             <div className="flex gap-1 rounded-xl border border-gray-200 bg-white p-0.5" role="group" aria-label={t('Wait before it starts')}>
               {(['none', ...animDelays] as const).map((d) => (
-                <button key={d} type="button" aria-pressed={delay === d} className={segment(delay === d)} onClick={() => onChange({ ...block, animDelay: d === 'none' ? undefined : d })}>
+                <button key={d} type="button" aria-pressed={delay === d} className={segment(delay === d)} onClick={() => change({ ...block, animDelay: d === 'none' ? undefined : d })}>
                   {t(DELAY_LABEL[d])}
                 </button>
               ))}
@@ -504,7 +511,11 @@ function AnimationControls({ block, onChange }: { block: AppBlock; onChange: (bl
           </div>
         </>
       )}
-      {block.anim && <p className="text-xs text-gray-400">{t('Switch the preview to Try it to see the animation.')}</p>}
+      {block.anim && (
+        <Button size="sm" variant="ghost" onClick={() => onPlay?.()}>
+          <Play className="w-3.5 h-3.5" /> {t('Play again')}
+        </Button>
+      )}
     </div>
   );
 }

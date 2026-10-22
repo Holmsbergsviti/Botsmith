@@ -19,7 +19,7 @@ import EditorHelp from '../components/EditorHelp';
 import { useUnsavedGuard } from '../lib/useUnsavedGuard';
 import Input from '../components/ui/Input';
 import Spinner from '../components/ui/Spinner';
-import AppRenderer from '../components/miniapp/AppRenderer';
+import AppRenderer, { REPLAY_PAGE } from '../components/miniapp/AppRenderer';
 import AppBlockInspector from '../components/miniapp/AppBlockInspector';
 import PagesPanel, { MAX_PAGES } from '../components/miniapp/PagesPanel';
 import { APP_BLOCKS, APP_CATEGORIES, APP_PALETTE_GROUPS, APP_TEMPLATES, createAppBlock, type AppTemplate } from '../components/miniapp/appBlocks';
@@ -68,6 +68,9 @@ export default function AppBuilderPage() {
   const history = useHistory<MiniApp>();
   const app = history.present;
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Picking an animation plays it in the preview: a block's id (or REPLAY_PAGE for the page transition) and a counter
+  const [replay, setReplay] = useState<{ id: string; n: number } | null>(null);
+  const play = (id: string) => setReplay((r) => ({ id, n: (r?.id === id ? r.n : 0) + 1 }));
   // The part of the selected block being styled; it only counts while its block is still the selected one
   const [partOf, setPartOf] = useState<{ id: string; part: string } | null>(null);
   const selectedPart = partOf && partOf.id === selectedId ? partOf.part : null;
@@ -309,11 +312,12 @@ export default function AppBuilderPage() {
               pages={pages.map((p) => ({ id: p.id, title: p.title }))}
               part={selectedPart}
               onPart={(part) => setPartOf(part ? { id: selected.id, part } : null)}
+              onPlay={() => play(selected.id)}
             />
           ) : (
             <AppSettings
               app={app}
-              pagesPanel={<PagesPanel app={app} current={currentId} onSelect={goToPage} onChange={(fn) => update(fn)} onAdd={addPage} onRemove={removePage} />}
+              pagesPanel={<PagesPanel app={app} current={currentId} onSelect={goToPage} onChange={(fn) => update(fn)} onAdd={addPage} onRemove={removePage} onPlay={() => play(REPLAY_PAGE)} />}
               url={remote?.url ?? null} onChange={(patch) => update((a) => ({ ...a, ...patch }), { coalesce: 'settings' })} onTemplates={() => setShowTemplates(true)} />
           )}
     </>
@@ -475,6 +479,7 @@ export default function AppBuilderPage() {
                   handlers={{ onSubmit: noop, onBuy: noop, onLink: () => {}, onClose: () => {} }}
                   selectedId={tryIt ? null : selectedId}
                   selectedPart={selectedPart}
+                  replay={replay}
                   onSelect={tryIt ? undefined : (id, part) => { setSelectedId(id); setPartOf(part ? { id, part } : null); }}
                   onReorder={tryIt ? undefined : (blocks) => setBlocks(() => blocks)}
                   controls={tryIt ? undefined : {

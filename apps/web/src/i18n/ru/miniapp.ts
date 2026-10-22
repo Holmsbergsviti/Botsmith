@@ -1,4 +1,5 @@
 const ru: Record<string, string> = {
+  'Play again': 'Показать ещё раз',
   // Styling the rows of a block
   'Background card': 'Фон-карточка',
   Stars: 'Звёзды',
