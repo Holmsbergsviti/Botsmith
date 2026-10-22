@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Copy, Menu, Plus, Trash2, X } from 'lucide-react';
-import { BLOCK_PART, GRID_COLUMNS, HOME_PAGE, MAX_HEIGHT_PX, MIN_HEIGHT_PX, appPages, blockHeightPx, blockSpan, blockStart, bookingDates, bookingSlots, heightPresetPx, partStyle, rowGroup, rowPart, videoEmbedUrl, type AnimDelay, type AnimSpeed, type AppBlock, type AppListOp, type ListItemView, type AppStats, type BlockAnimation, type MiniApp, type PartStyle, type SizePatch } from '@hob/flow';
+import { BLOCK_PART, GRID_COLUMNS, allBlocks, resolveBooking, HOME_PAGE, MAX_HEIGHT_PX, MIN_HEIGHT_PX, appPages, blockHeightPx, blockSpan, blockStart, bookingDates, bookingSlots, heightPresetPx, partStyle, rowGroup, rowPart, videoEmbedUrl, type AnimDelay, type AnimSpeed, type AppBlock, type AppListOp, type ListItemView, type AppStats, type BlockAnimation, type MiniApp, type PartStyle, type SizePatch } from '@hob/flow';
 import SortableList from '../ui/SortableList';
 import { SNAP_PIXELS, clamp, dragEdge, snap } from './resize';
 import { fontsUrl, partCss, usedFonts } from './partStyle';
@@ -54,6 +54,8 @@ interface Props {
     resize: (id: string, patch: SizePatch) => void;
     /** Drag a block's grip onto a page tab (the ones above the preview, or the app's own menu and tabs) to move it there */
     moveToPage?: (id: string, pageId: string) => void;
+    /** Right-click (or press and hold on a phone) a block: open the builder's menu for it at that point of the screen */
+    openMenu?: (id: string, at: { x: number; y: number }) => void;
   };
 }
 
@@ -104,6 +106,44 @@ export default function AppRenderer({ app, stats, handlers, selectedId, selected
   const blocks = page.blocks;
   const [menuOpen, setMenuOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  // A finger held on a block for half a second opens its menu, like a right-click does on a computer
+  const hold = useRef<{ timer?: number; x: number; y: number }>({ x: 0, y: 0 });
+  const stopHold = () => {
+    window.clearTimeout(hold.current.timer);
+    hold.current.timer = undefined;
+  };
+  const menuHandlers = (block: AppBlock): React.HTMLAttributes<HTMLDivElement> => {
+    const open = controls?.openMenu;
+    if (!preview || !open) return {};
+    // The grip and the block's own tools keep their usual behaviour
+    const own = (e: React.SyntheticEvent) => !!(e.target as HTMLElement).closest('[data-builder-control],[data-no-menu]');
+    return {
+      onContextMenu: (e) => {
+        if (own(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        onSelect!(block.id);
+        open(block.id, { x: e.clientX, y: e.clientY });
+      },
+      onPointerDown: (e) => {
+        if (e.pointerType !== 'touch' || own(e)) return;
+        stopHold();
+        const at = { x: e.clientX, y: e.clientY };
+        hold.current = {
+          ...at,
+          timer: window.setTimeout(() => {
+            onSelect!(block.id);
+            open(block.id, at);
+          }, 500),
+        };
+      },
+      onPointerMove: (e) => {
+        if (hold.current.timer !== undefined && Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > 10) stopHold();
+      },
+      onPointerUp: stopHold,
+      onPointerCancel: stopHold,
+    };
+  };
   const go = (id: string) => {
     const target = pages.find((p) => p.id === id) ?? pages[0]!;
     setOwnPage(target.id);
@@ -172,6 +212,7 @@ export default function AppRenderer({ app, stats, handlers, selectedId, selected
   const wrap = (block: AppBlock, index: number, handle?: React.ReactNode) => (
     <div
       data-block
+      {...menuHandlers(block)}
       style={blockHeightPx(block) ? { minHeight: blockHeightPx(block) } : undefined}
       onClickCapture={
         preview
@@ -187,12 +228,13 @@ export default function AppRenderer({ app, stats, handlers, selectedId, selected
       }
       className={
         preview
-          ? `group relative rounded-xl cursor-pointer outline-offset-4 h-full ${selectedId === block.id || alsoSelected?.includes(block.id) ? 'outline outline-2 outline-sky-500' : 'hover:outline hover:outline-1 hover:outline-sky-300'}`
+          ? `group relative rounded-xl cursor-pointer outline-offset-4 h-full [-webkit-touch-callout:none] ${selectedId === block.id || alsoSelected?.includes(block.id) ? 'outline outline-2 outline-sky-500' : 'hover:outline hover:outline-1 hover:outline-sky-300'}`
           : 'h-full'
       }
     >
       {handle && (
         <div
+          data-no-menu
           className={`absolute -top-3 -left-3 z-10 rounded-md bg-white shadow border border-gray-200 ${
             selectedId === block.id || alsoSelected?.includes(block.id) ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
           }`}
@@ -666,7 +708,7 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
     case 'countdown':
       return <Countdown block={block} accent={accent} />;
     case 'booking':
-      return <Booking block={block} accent={accent} handlers={handlers} />;
+      return <Booking block={resolveBooking(block, allBlocks(app))} accent={accent} handlers={handlers} onPage={onPage} />;
     case 'contact':
       return (
         <div className="rounded-xl p-4 space-y-2 text-sm" style={{ background: T.card }}>
@@ -945,7 +987,7 @@ function Product({
 }
 
 /** Pick a service, a day and a free time, leave a name, and the booking goes to the owner's Submissions */
-function Booking({ block, accent, handlers }: { block: Extract<AppBlock, { type: 'booking' }>; accent: string; handlers: AppHandlers }) {
+function Booking({ block, accent, handlers, onPage }: { block: Extract<AppBlock, { type: 'booking' }>; accent: string; handlers: AppHandlers; onPage: (id: string) => void }) {
   const { t, locale } = useT();
   const [service, setService] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -983,6 +1025,19 @@ function Booking({ block, accent, handlers }: { block: Extract<AppBlock, { type:
       <div className="rounded-xl p-4 text-center space-y-1" style={{ background: T.card }}>
         <p>✅ {block.successText || t('Booked! See you then.')}</p>
         <p className="text-sm" style={{ color: T.hint }}>{service_.name} · {day} · {time}</p>
+        {block.afterLink && (
+          <Part
+            as="button"
+            type="button"
+            block={block}
+            part="after"
+            onClick={() => (block.afterLink!.action === 'page' ? onPage(block.afterLink!.page || HOME_PAGE) : block.afterLink!.url && handlers.onLink(block.afterLink!.url))}
+            className={`mt-3 w-full ${partStyle(block, 'after')?.pad === undefined ? 'py-2.5' : ''} rounded-xl font-semibold text-white inline-flex items-center justify-center gap-2`}
+            style={{ background: accent }}
+          >
+            {block.afterLink.label}
+          </Part>
+        )}
       </div>
     );
   }

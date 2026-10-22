@@ -363,6 +363,17 @@ describe('the booking block', () => {
     expect(html).toContain('background:#112233');
   });
 
+  it('shows the services of the Price list it is linked to, and follows it when it changes', () => {
+    const prices = (value: string): MiniApp['blocks'][number] => ({ id: 'p', type: 'rows', rows: [{ label: 'Fade', value }] });
+    const html = render([prices('25 € · 60 min'), { ...booking, servicesFrom: 'p' }]);
+    expect(html).toContain('Fade');
+    expect(html).toContain('25 € · 60 min');
+    expect(html).not.toContain('Beard'); // the block's own list is not used while it is linked
+    expect(render([prices('30 € · 75 min'), { ...booking, servicesFrom: 'p' }])).toContain('30 € · 75 min');
+    // A link to a block that is not there falls back to the block's own services
+    expect(render([{ ...booking, servicesFrom: 'gone' }])).toContain('Beard');
+  });
+
   it('lets every part be clicked and styled in the builder', () => {
     const html = renderToStaticMarkup(
       <AppRenderer app={{ version: 1, buttonText: 'Open', accent: '#112233', blocks: [{ ...booking, styles: { chip: { radius: 0 }, submit: { bg: '#ff0000' }, title: { color: '#00ff00' } } }] }} stats={stats} handlers={handlers} onSelect={() => {}} />,
