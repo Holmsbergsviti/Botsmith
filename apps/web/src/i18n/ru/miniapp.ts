@@ -383,6 +383,8 @@ const ru: Record<string, string> = {
   'Drag to change the height': 'Перетащите, чтобы изменить высоту',
   'Shown after booking': 'Показывается после записи',
   'The button appears after someone has booked. In the preview it shows under the form so you can style it.': 'Кнопка появляется после записи. В предпросмотре она показана под формой, чтобы её можно было оформить.',
+  'Change the look': 'Изменить оформление',
+  'Colours, fonts, corners and animation': 'Цвета, шрифты, углы и анимация',
   'Your bookings': 'Ваши записи',
   'Move': 'Перенести',
   'Reason (optional)': 'Причина (необязательно)',

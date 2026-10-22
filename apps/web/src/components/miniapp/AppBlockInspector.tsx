@@ -191,6 +191,8 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
   const linked = block.type === 'booking' && resolveBooking(block, blocks) !== block;
   // Form fields have no ids of their own (their name follows the label), so keep
   // stable ones here for drag-and-drop; the inspector remounts per block.
+  // The look (colours, fonts, animation) has its own screen, opened from a button
+  const [looking, setLooking] = React.useState(false);
   const fieldCount = block.type === 'form' ? block.fields.length : 0;
   const [fieldIds, setFieldIds] = React.useState<string[]>(() => Array.from({ length: fieldCount }, () => Math.random().toString(36).slice(2)));
   if (fieldIds.length < fieldCount) {
@@ -203,6 +205,19 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
     for (let n = 2; taken.has(candidate); n++) candidate = `${name}_${n}`;
     return candidate;
   };
+
+  if (looking && !(part && partInfo(block, part))) {
+    return (
+      <div className="space-y-4">
+        <button type="button" onClick={() => setLooking(false)} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-hob-indigo">
+          <ChevronLeft className="w-4 h-4" /> {t('Back to the block')}
+        </button>
+        <h2 className="font-serif text-lg font-bold text-hob-indigo">{t(meta.label)}</h2>
+        <StyleControls block={block} onChange={onChange} onPart={onPart} onApply={onApply} selectedCount={selectedCount} />
+        <AnimationControls block={block} onChange={onChange} onPlay={onPlay} onApply={onApply} selectedCount={selectedCount} />
+      </div>
+    );
+  }
 
   if (part && partInfo(block, part)) {
     // The Book button and the button after it are where people look for "where does this go?"
@@ -718,9 +733,19 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
           max={30}
         />
       )}
-      <StyleControls block={block} onChange={onChange} onPart={onPart} onApply={onApply} selectedCount={selectedCount} />
       <SizeControls block={block} onChange={onChange} />
-      <AnimationControls block={block} onChange={onChange} onPlay={onPlay} onApply={onApply} selectedCount={selectedCount} />
+      {/* Colours, fonts and the like are a step away, so the panel is about what the block says and where it sits */}
+      <button
+        type="button"
+        onClick={() => setLooking(true)}
+        className="flex w-full items-center justify-between gap-2 rounded-xl border border-gray-200 px-3 py-2.5 text-left text-sm hover:border-hob-indigo"
+      >
+        <span>
+          <span className="block font-medium text-hob-charcoal">{t('Change the look')}</span>
+          <span className="block text-xs text-gray-500">{t('Colours, fonts, corners and animation')}</span>
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-gray-400" />
+      </button>
     </div>
   );
 }
