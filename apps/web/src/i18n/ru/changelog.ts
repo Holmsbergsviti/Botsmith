@@ -1,5 +1,11 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Publish always asks for the bot key when it is missing': 'Публикация всегда спрашивает ключ бота, если его нет',
+  'Pressing Publish in the app builder or the chat builder now opens the Publish to Telegram steps whenever the bot has no bot key yet, not only on the bot page': 'Нажатие «Опубликовать» в конструкторе приложения или чата теперь открывает шаги публикации в Telegram, если у бота ещё нет ключа, а не только на странице бота',
+  'The Save draft button is gone: drafts save by themselves': 'Кнопки «Сохранить черновик» больше нет: черновики сохраняются сами',
+  'Offer your products as bookable services': 'Предлагайте свои товары как услуги для записи',
+  'In a booking block, "Services come from" can now be one of your products, or all of them': 'В блоке записи «Услуги берутся из» теперь можно выбрать один из ваших товаров или все сразу',
+  'The service takes the product\'s title and price in Stars; write its length in the description, like "45 min"': 'Услуга берёт название товара и его цену в звёздах; длительность напишите в описании, например «45 мин»',
   'The builders now show the whole error': 'Конструкторы теперь показывают ошибку целиком',
   'When something in a draft needs fixing, the full message shows in a red bar under the header instead of being cut off': 'Когда что-то в черновике нужно исправить, полное сообщение показывается в красной полосе под шапкой, а не обрезается',
   'A simpler panel when you click a block': 'Панель проще, когда вы нажимаете на блок',

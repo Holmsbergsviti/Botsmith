@@ -259,7 +259,7 @@ const booking = z.object({
   /** How many days from today people can book */
   daysAhead: z.number().int().min(1).max(90),
   utcOffset: z.number().int().min(-720).max(840),
-  /** The id of a Price list or Feature list whose entries are the services, instead of `services` (see resolveBooking) */
+  /** The id of a Price list, Feature list or product block, or "products" for every product, whose entries are the services instead of `services` (see resolveBooking) */
   servicesFrom: z.string().max(40).optional(),
   /** A button shown once a booking is made: open a website or a page of the app (to leave a comment, say) */
   afterLink: z

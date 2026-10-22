@@ -1,7 +1,7 @@
 import React from 'react';
 import ImageField from '../ImageField';
 import { ArrowDown, ArrowUp, CalendarClock, ChevronLeft, ChevronRight, Copy, Play, Plus, Trash2 } from 'lucide-react';
-import { GRID_COLUMNS, HOME_PAGE, isServiceSource, resolveBooking, servicesFrom, MAX_SERVICES, MIN_HEIGHT_PX, MIN_SPAN, animDelays, animSpeeds, appFieldTypes, blockAnimations, blockHeightPx, blockHeights, blockSpan, blockStart, blockWidths, centeredStart, dropRowField, heightPresetPx, MAX_LIST_FIELDS, reindexRows, resizeBlock, widthSpans, type AppBlock, type BlockHeight, type BlockWidth, type SizePatch } from '@hob/flow';
+import { ALL_PRODUCTS, GRID_COLUMNS, HOME_PAGE, isServiceSource, resolveBooking, sourceServices, MIN_HEIGHT_PX, MIN_SPAN, animDelays, animSpeeds, appFieldTypes, blockAnimations, blockHeightPx, blockHeights, blockSpan, blockStart, blockWidths, centeredStart, dropRowField, heightPresetPx, MAX_LIST_FIELDS, reindexRows, resizeBlock, widthSpans, type AppBlock, type BlockHeight, type BlockWidth, type SizePatch } from '@hob/flow';
 import Input from '../ui/Input';
 import StyleControls, { PartPanel } from './StyleControls';
 import ApplyTo from './ApplyTo';
@@ -65,19 +65,21 @@ const slug = (label: string) =>
     .replace(/^(\d)/, '_$1')
     .slice(0, 32) || 'field';
 
-/** Where a booking gets its services: its own list, or the entries of a Price list or Feature list of the app */
+/** Where a booking gets its services: its own list, the entries of a Price list or Feature list, or the products the app sells */
 function ServicesSource({ block, blocks, onChange }: { block: Extract<AppBlock, { type: 'booking' }>; blocks: AppBlock[]; onChange: (block: AppBlock) => void }) {
   const { t } = useT();
   const sources = blocks.filter(isServiceSource);
+  const products = blocks.filter((b): b is Extract<AppBlock, { type: 'product' }> => b.type === 'product');
   const resolved = resolveBooking(block, blocks);
   const linked = resolved !== block;
   const name = (source: (typeof sources)[number], i: number) => {
     const base = source.title || t(APP_BLOCKS[source.type].label);
     return sources.filter((s) => (s.title || t(APP_BLOCKS[s.type].label)) === base).length > 1 ? `${base} (${i + 1})` : base;
   };
-  if (!sources.length) {
-    return <p className="rounded-xl bg-gray-50 p-2 text-xs text-gray-600">{t('Tip: add a Price list or Feature list with your services, then choose it here, so you write them only once.')}</p>;
+  if (!sources.length && !products.length) {
+    return <p className="rounded-xl bg-gray-50 p-2 text-xs text-gray-600">{t('Tip: add a Price list, a Feature list or a Product with your services, then choose it here, so you write them only once.')}</p>;
   }
+  const fromProducts = block.servicesFrom === ALL_PRODUCTS || products.some((p) => p.id === block.servicesFrom);
   return (
     <div className="space-y-2">
       <label className="block text-sm font-medium text-hob-charcoal">
@@ -86,16 +88,24 @@ function ServicesSource({ block, blocks, onChange }: { block: Extract<AppBlock, 
           className={`${selectClass} mt-1`}
           value={block.servicesFrom ?? ''}
           onChange={(e) => {
-            const source = sources.find((s) => s.id === e.target.value);
+            const pick = e.target.value || undefined;
             // The block's own list follows along, so it still shows something if the source is deleted later
-            const own = source ? servicesFrom(source, block.defaultMinutes).slice(0, MAX_SERVICES) : [];
-            onChange({ ...block, servicesFrom: source?.id, services: own.length ? own : block.services });
+            const own = sourceServices(pick, blocks, block.defaultMinutes);
+            onChange({ ...block, servicesFrom: pick, services: own.length ? own : block.services });
           }}
         >
           <option value="">{t('My own list')}</option>
           {sources.map((source, i) => (
             <option key={source.id} value={source.id}>{name(source, i)}</option>
           ))}
+          {products.length > 0 && (
+            <optgroup label={t('Products you sell')}>
+              <option value={ALL_PRODUCTS}>{t('All my products ({count})', { count: products.length })}</option>
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>{p.title}</option>
+              ))}
+            </optgroup>
+          )}
         </select>
       </label>
       {block.servicesFrom && !linked && <p className="text-xs text-amber-700">{t('That block is gone or has no entries, so the list below is used.')}</p>}
@@ -109,7 +119,11 @@ function ServicesSource({ block, blocks, onChange }: { block: Extract<AppBlock, 
               </li>
             ))}
           </ul>
-          <p className="text-xs text-gray-500">{t('Change names, prices and lengths in that block. Write the length in the entry, like "45 min" or "1 h 30".')}</p>
+          <p className="text-xs text-gray-500">
+            {fromProducts
+              ? t('Change names and prices in the product. Write the length in its description, like "45 min" or "1 h 30 min". Booking does not take payment: the price is shown, and people can buy the product as usual.')
+              : t('Change names, prices and lengths in that block. Write the length in the entry, like "45 min" or "1 h 30".')}
+          </p>
           <Input
             label={t('Length when an entry has none')}
             type="number"
