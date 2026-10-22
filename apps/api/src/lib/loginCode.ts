@@ -28,3 +28,26 @@ export function readLoginCode(code: string, now = Date.now()): string | null {
     return null;
   }
 }
+
+// "Connect Telegram" on the website: a signed-in account asks to attach a Telegram account. The code goes
+// through Telegram's start parameter, which allows 64 letters, digits, "_" and "-", so it is compact:
+//   <account id>_<expiry in minutes, base 36>_<16 characters of signature>
+// It only names the account to attach to. The Telegram account is whoever opens the link, and has to confirm in the chat.
+
+const signLink = (body: string) => crypto.createHmac('sha256', secret()).update(`telegram-link:${body}`).digest('base64url').slice(0, 16);
+
+export function makeLinkCode(userId: string, now = Date.now()): string {
+  const body = `${userId}_${Math.floor((now + LIFETIME_MS) / 60_000).toString(36)}`;
+  return `${body}_${signLink(body)}`;
+}
+
+/** The account the code was made for, or null when it is forged, expired or malformed. */
+export function readLinkCode(code: string, now = Date.now()): string | null {
+  const match = /^([a-z0-9]{1,40})_([a-z0-9]{1,8})_([A-Za-z0-9_-]{16})$/.exec(code);
+  if (!match) return null;
+  const [, userId, expiry, signature] = match as unknown as [string, string, string, string];
+  const expected = Buffer.from(signLink(`${userId}_${expiry}`));
+  const given = Buffer.from(signature);
+  if (expected.length !== given.length || !crypto.timingSafeEqual(expected, given)) return null;
+  return parseInt(expiry, 36) * 60_000 > now ? userId : null;
+}

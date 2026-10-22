@@ -1,5 +1,14 @@
 // Account page
 const ru: Record<string, string> = {
+  'Telegram connected': 'Telegram подключён',
+  'Could not start connecting Telegram. Try again.': 'Не удалось начать подключение Telegram. Попробуйте ещё раз.',
+  'Connected: {name}': 'Подключён: {name}',
+  'Connected': 'Подключено',
+  'You can sign in with Telegram or with your other sign-in. It is the same account, with the same bots.': 'Входить можно через Telegram или другим способом. Это один и тот же аккаунт с теми же ботами.',
+  'Connect your Telegram so one account works on the website and in Telegram: the same bots, and you can sign in with either.': 'Подключите Telegram, чтобы один аккаунт работал и на сайте, и в Telegram: те же боты и вход любым способом.',
+  'Connect Telegram': 'Подключить Telegram',
+  'Open Telegram, tap Start and confirm. This page updates by itself.': 'Откройте Telegram, нажмите «Start» и подтвердите. Эта страница обновится сама.',
+  'Open Telegram again': 'Открыть Telegram ещё раз',
   'Your account': 'Ваш аккаунт',
   Details: 'Данные',
   'Not set yet': 'Пока не указан',

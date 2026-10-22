@@ -4,7 +4,8 @@ import type { Bot } from '@hob/db';
 import { BotError, activateBot, createBotForUser, pauseBot } from '../lib/botService.js';
 import { upsertTelegramUser, type TelegramIdentity } from '../lib/telegramAccounts.js';
 import { botApi } from '../lib/telegram.js';
-import { makeLoginCode } from '../lib/loginCode.js';
+import { makeLoginCode, readLinkCode } from '../lib/loginCode.js';
+import { linkTelegramToAccount, maskEmail, type LinkResult } from '../lib/accountLink.js';
 import { accessibleBot, accessibleBots } from '../lib/access.js';
 
 // The Botsmith bot itself: people create and manage their bots by chatting with it,
@@ -84,6 +85,49 @@ const builderBotRoutes: FastifyPluginAsync = async (fastify) => {
   });
 };
 
+type Send = (chatId: number, text: string, keyboard?: Button[][]) => Promise<unknown>;
+
+const LINK_EXPIRED = '⌛ This link has expired. Open Botsmith on the website, go to Your account and tap Connect Telegram again.';
+
+/** Someone opened the website's Connect Telegram link: say which account it is for and ask before attaching anything */
+async function offerLink(fastify: FastifyInstance, send: Send, chatId: number, code: string) {
+  const accountId = readLinkCode(code);
+  const account = accountId ? await fastify.prisma.user.findUnique({ where: { id: accountId }, select: { email: true, telegramId: true } }) : null;
+  if (!account) return void (await send(chatId, LINK_EXPIRED));
+  if (account.telegramId) return void (await send(chatId, 'That Botsmith account already has a Telegram connected.'));
+  const which = maskEmail(account.email);
+  await send(
+    chatId,
+    `🔗 Connect this Telegram to the Botsmith account ${which ? `<b>${escapeHtml(which)}</b>` : 'you asked for'}?\n\n` +
+      'After that you can sign in on the website with Google or with Telegram, and it is the same account. Any bots you made here move to it.',
+    [[{ text: '✅ Yes, connect', callback_data: `lk:y:${code}` }, { text: '✖ Cancel', callback_data: 'lk:n' }]],
+  );
+}
+
+const LINK_PROBLEM: Record<Exclude<LinkResult, { ok: true }>['reason'], string> = {
+  'not-found': LINK_EXPIRED,
+  'already-linked': 'This Telegram is already connected to that account. Nothing to do.',
+  'other-telegram': 'That Botsmith account already has a different Telegram connected, so I left everything as it was.',
+  'other-account': 'This Telegram is already part of another Botsmith account that has its own sign-in, so I cannot join the two. Nothing was changed.',
+  'both-billing': 'Both accounts have their own subscription, so I cannot join them yet. Nothing was changed. Cancel one of the subscriptions and try again.',
+};
+
+/** The buttons under the offer: Yes attaches this Telegram to the account, Cancel leaves everything as it was */
+async function answerLink(fastify: FastifyInstance, send: Send, chatId: number, from: TelegramIdentity, data: string) {
+  const [, answer, code = ''] = data.split(':');
+  if (answer !== 'y') return void (await send(chatId, 'Okay, nothing was changed.'));
+  const accountId = readLinkCode(code);
+  if (!accountId) return void (await send(chatId, LINK_EXPIRED));
+  const result = await linkTelegramToAccount(fastify, accountId, from);
+  if (!result.ok) return void (await send(chatId, LINK_PROBLEM[result.reason]));
+  await send(
+    chatId,
+    '✅ Connected! You can now sign in to Botsmith on the website with Google or with Telegram. It is the same account.' +
+      (result.movedBots ? `\n\n${result.movedBots === 1 ? 'The bot' : `The ${result.movedBots} bots`} you made here now belong to that account.` : ''),
+    webUrl() ? [[{ text: '🌐 Open your account', url: `${webUrl()}/account` }]] : undefined,
+  );
+}
+
 async function handleUpdate(fastify: FastifyInstance, token: string, update: Update) {
   const send = (chatId: number, text: string, keyboard?: Button[][]) =>
     botApi(token, 'sendMessage', {
@@ -100,6 +144,8 @@ async function handleUpdate(fastify: FastifyInstance, token: string, update: Upd
     const chatId = cb.message?.chat.id;
     if (!chatId) return;
     const user = await upsertTelegramUser(fastify, cb.from);
+    // The buttons of "Connect Telegram" (lk:y:<code> to confirm, lk:n to cancel)
+    if (cb.data?.startsWith('lk:')) return void (await answerLink(fastify, send, chatId, cb.from, cb.data));
     const [action, botId] = (cb.data ?? '').split(':');
     const bot = botId ? await fastify.prisma.bot.findFirst({ where: accessibleBot(botId, user.id) }) : null;
     if (!bot) return void (await send(chatId, 'I could not find that bot. Send /mybots to see your bots.'));
@@ -167,6 +213,10 @@ async function handleUpdate(fastify: FastifyInstance, token: string, update: Upd
   switch (command) {
     case '/start':
     case '/help':
+      // Sent by the website's "Connect Telegram" button: asks to attach this Telegram to the account that made the link
+      if (command === '/start' && text.split(/\s+/)[1]?.startsWith('link_')) {
+        return void (await offerLink(fastify, send, chatId, text.split(/\s+/)[1]!.slice('link_'.length)));
+      }
       // Sent by the website's "Continue with Telegram" button: a link that signs this person in there
       if (command === '/start' && text.split(/\s+/)[1] === 'login' && webUrl()) {
         return void (await send(chatId, '🔐 Tap the button to finish signing in to Botsmith on the website. The link works for 5 minutes.' + legalNote(), [

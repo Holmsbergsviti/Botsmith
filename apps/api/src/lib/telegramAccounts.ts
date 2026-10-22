@@ -8,7 +8,7 @@ export interface TelegramIdentity {
   username?: string;
 }
 
-const displayName = (t: TelegramIdentity) =>
+export const displayName = (t: TelegramIdentity) =>
   [t.first_name, t.last_name].filter(Boolean).join(' ') || (t.username ? `@${t.username}` : `Telegram user ${t.id}`);
 
 /** Finds or creates the Botsmith account that belongs to a Telegram user. */
