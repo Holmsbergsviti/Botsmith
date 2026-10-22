@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'Style every line and picture in your Mini App',
+    tag: 'New',
+    items: [
+      'Click a title, a line of text, a caption, a picture or a button in the preview to style just that one: colour, size, font, corners, border, shadow, and an emoji or picture next to it',
+      'The parts of the selected block are also listed in its Look section, so you can pick them without clicking',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'Style your Mini App blocks',
     tag: 'New',
     items: [
