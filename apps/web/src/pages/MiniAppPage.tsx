@@ -51,6 +51,14 @@ export default function MiniAppPage() {
         throw new Error(errorText(err, t('Something went wrong. Please try again.')));
       }
     },
+    onList: async (blockId, op) => {
+      try {
+        const { data: res } = await publicAppApi.list(botId!, initData, blockId, op);
+        return res.items;
+      } catch (err) {
+        throw new Error(errorText(err, t('Something went wrong. Please try again.')));
+      }
+    },
     onBuy: async (productId) => {
       try {
         const { data: res } = await publicAppApi.invoice(botId!, initData, productId);

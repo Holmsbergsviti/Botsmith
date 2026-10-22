@@ -150,6 +150,18 @@ const contact = z.object({
   hours: z.string().max(200).optional(),
 });
 
+// The visitor's own list (films to watch, wishes, notes), saved to their account in this bot.
+// Same storage as the bot's "Save to list" and "Show list" blocks: a list with the same name is the same list.
+const mylist = z.object({
+  id,
+  ...layout,
+  type: z.literal('mylist'),
+  title: z.string().max(80).optional(),
+  list: z.string().trim().min(1).max(40),
+  placeholder: z.string().max(80).optional(),
+  emptyText: z.string().max(200).optional(),
+});
+
 // A YouTube or Vimeo video, or a direct .mp4 link
 const video = z.object({
   id,
@@ -204,6 +216,7 @@ export const appBlockSchema = z.discriminatedUnion('type', [
   list,
   reviews,
   rows,
+  mylist,
 ]);
 
 // An app can have several pages. The first one ("home") is `blocks`; the others are `pages`.
@@ -293,6 +306,9 @@ export function blockStart(block: { width?: BlockWidth; col?: number }): number 
 
 /** The first column that centres a block of this width */
 export const centeredStart = (width: BlockWidth | undefined): number => (GRID_COLUMNS - widthSpans[width ?? 'full']) / 2 + 1;
+
+/** What a visitor can do with their list in a Mini App */
+export type AppListOp = { op: 'list' } | { op: 'add'; text: string } | { op: 'toggle'; itemId: string } | { op: 'remove'; itemId: string };
 
 export type AppFieldType = (typeof appFieldTypes)[number];
 

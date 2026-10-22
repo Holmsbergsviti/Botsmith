@@ -8,6 +8,7 @@ import { createInvoiceLink, setMenuButtonWebApp } from '../lib/telegram.js';
 import { NO_CARD_WARNING, PAYMENTS_OFF_TEXT, noteBlockedSale, ownerCanSell } from '../lib/billing.js';
 import { verifyInitData, type WebAppUser } from '../lib/webapp.js';
 import { notifyOwner } from '../lib/runtime.js';
+import { appListOp } from '../lib/lists.js';
 import { accessibleBot } from '../lib/access.js';
 
 // Owner routes, mounted under /api/bots/:id
@@ -88,6 +89,13 @@ const submitBody = z.object({
   blockId: z.string(),
   values: z.record(z.string().max(2000)),
 });
+const listBody = z.object({
+  initData: z.string().min(1),
+  blockId: z.string(),
+  op: z.enum(['list', 'add', 'toggle', 'remove']),
+  text: z.string().max(2000).optional(),
+  itemId: z.string().max(60).optional(),
+});
 const invoiceBody = z.object({ initData: z.string().min(1), productId: z.string() });
 
 export const publicAppRoutes: FastifyPluginAsync = async (fastify) => {
@@ -154,6 +162,26 @@ export const publicAppRoutes: FastifyPluginAsync = async (fastify) => {
       },
       `New "${block.formName}" from ${who}\n${summary}`);
     return reply.send({ ok: true });
+  });
+
+  // The visitor's own list: which list is decided by the block in the published app, never by the visitor
+  fastify.post('/list', async (request, reply) => {
+    const found = await load(request);
+    if (!found) return reply.status(404).send({ error: 'This app is not published yet' });
+    const body = listBody.safeParse(request.body);
+    if (!body.success) return reply.status(400).send({ error: 'Invalid request' });
+
+    const user = verifyInitData(body.data.initData, decryptToken(found.bot.token));
+    if (!user) return reply.status(401).send({ error: 'Open this app from Telegram to use your list' });
+
+    const block = allBlocks(found.app).find((b) => b.id === body.data.blockId);
+    if (block?.type !== 'mylist') return reply.status(400).send({ error: 'List not found' });
+
+    const botUser = await botUserFor(found.bot.id, user);
+    const who = { botId: found.bot.id, botUserId: botUser.id };
+    const { op, text = '', itemId = '' } = body.data;
+    const items = await appListOp(fastify, who, block.list, op === 'add' ? { op, text } : op === 'list' ? { op } : { op, itemId });
+    return reply.send({ items });
   });
 
   fastify.post('/invoice', async (request, reply) => {

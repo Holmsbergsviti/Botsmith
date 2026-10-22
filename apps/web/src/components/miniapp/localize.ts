@@ -23,6 +23,7 @@ const TEXT_KEYS = new Set([
   'formName',
   'value',
   'placeholder',
+  'emptyText',
 ]);
 
 function walk(value: unknown, t: TFn): unknown {

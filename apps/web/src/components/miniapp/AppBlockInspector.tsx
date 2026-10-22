@@ -331,6 +331,21 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
         </>
       )}
 
+      {block.type === 'mylist' && (
+        <>
+          <Input label={t('Title')} value={block.title ?? ''} onChange={(e) => onChange({ ...block, title: e.target.value || undefined })} />
+          <Input
+            label={t('List name')}
+            value={block.list}
+            maxLength={40}
+            hint={t('Saved to each person’s own account. A list with the same name in your bot’s flow is the same list.')}
+            onChange={(e) => onChange({ ...block, list: e.target.value })}
+          />
+          <Input label={t('Hint in the box (optional)')} value={block.placeholder ?? ''} onChange={(e) => onChange({ ...block, placeholder: e.target.value || undefined })} />
+          <Input label={t('Shown when the list is empty (optional)')} value={block.emptyText ?? ''} onChange={(e) => onChange({ ...block, emptyText: e.target.value || undefined })} />
+        </>
+      )}
+
       {block.type === 'contact' && (
         <>
           <Input label={t('Phone')} type="tel" value={block.phone ?? ''} onChange={(e) => onChange({ ...block, phone: e.target.value || undefined })} />

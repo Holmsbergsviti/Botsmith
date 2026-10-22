@@ -19,10 +19,12 @@ describe('new app blocks', () => {
     expect(app({ id: 'f', type: 'faq', items: [{ q: 'Open on Sunday?', a: 'Yes, 10 to 16.' }] }).success).toBe(true);
     expect(app({ id: 'c', type: 'countdown', label: 'Launch in', until: '2026-12-01T10:00:00.000Z' }).success).toBe(true);
     expect(app({ id: 'r', type: 'reviews', items: [{ name: 'Ana', text: 'Great!', rating: 5 }] }).success).toBe(true);
+    expect(app({ id: 'l', type: 'mylist', list: 'Films' }).success).toBe(true);
   });
   it('rejects an empty contact card and bad ratings', () => {
     expect(app({ id: 'k', type: 'contact' }).success).toBe(false);
     expect(app({ id: 'r', type: 'reviews', items: [{ name: 'Ana', text: 'Hm', rating: 7 }] }).success).toBe(false);
+    expect(app({ id: 'l', type: 'mylist', list: '  ' }).success).toBe(false);
   });
 
   it('lets every kind of block be resized, and rejects sizes that do not exist', () => {
