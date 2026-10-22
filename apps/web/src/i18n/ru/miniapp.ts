@@ -1,4 +1,15 @@
 const ru: Record<string, string> = {
+  // Styling one part of a block (components/miniapp/parts.ts)
+  'Style one part: click it in the preview, or choose it here': 'Оформить отдельный элемент: нажмите на него в предпросмотре или выберите здесь',
+  'Back to the block': 'Назад к блоку',
+  'Round picture': 'Круглая картинка',
+  Caption: 'Подпись',
+  'Buy button': 'Кнопка «Купить»',
+  'Send button': 'Кнопка «Отправить»',
+  Numbers: 'Числа',
+  'Clock tiles': 'Плитки таймера',
+  'Message when time is up': 'Сообщение, когда время вышло',
+  'Add button': 'Кнопка «Добавить»',
   // Look of a block (components/miniapp/StyleControls.tsx)
   Look: 'Оформление',
   'Reset look': 'Сбросить оформление',

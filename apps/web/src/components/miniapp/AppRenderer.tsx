@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Copy, Menu, Plus, Trash2, X } from 'lucide-react';
 import { BLOCK_PART, GRID_COLUMNS, HOME_PAGE, MAX_HEIGHT_PX, MIN_HEIGHT_PX, appPages, blockHeightPx, blockSpan, blockStart, heightPresetPx, partStyle, videoEmbedUrl, type AnimDelay, type AnimSpeed, type AppBlock, type AppListOp, type ListItemView, type AppStats, type BlockAnimation, type MiniApp, type PartStyle, type SizePatch } from '@hob/flow';
 import SortableList from '../ui/SortableList';
@@ -28,7 +28,9 @@ interface Props {
   className?: string;
   /** Builder preview: clicking a block selects it instead of using it */
   selectedId?: string | null;
-  onSelect?: (id: string) => void;
+  /** The part of the selected block being styled (a title, a button...), when it is not the block as a whole */
+  selectedPart?: string | null;
+  onSelect?: (id: string, part?: string) => void;
   /** Builder preview: drag blocks by their grip to reorder */
   onReorder?: (blocks: AppBlock[]) => void;
   /** Builder preview: add a block at a place, and move, copy or delete the selected one */
@@ -78,7 +80,7 @@ const T = {
   card: 'var(--tg-theme-secondary-bg-color, #f3f4f6)',
 };
 
-export default function AppRenderer({ app, stats, handlers, selectedId, onSelect, onReorder, controls, pageId, onPage, className }: Props) {
+export default function AppRenderer({ app, stats, handlers, selectedId, selectedPart, onSelect, onReorder, controls, pageId, onPage, className }: Props) {
   const preview = !!onSelect;
   const { t } = useT();
 
@@ -165,7 +167,7 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
               if ((e.target as HTMLElement).closest('[data-builder-control]')) return;
               e.preventDefault();
               e.stopPropagation();
-              onSelect!(block.id);
+              onSelect!(block.id, (e.target as HTMLElement).closest('[data-part]')?.getAttribute('data-part') ?? undefined);
             }
           : undefined
       }
@@ -205,13 +207,15 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
         </div>
       )}
       <Reveal key={preview ? 'edit' : 'view'} block={block} active={!preview}>
-        {partStyle(block, BLOCK_PART) ? (
-          <div className="h-full" style={partCss(partStyle(block, BLOCK_PART))}>
+        <PartContext.Provider value={{ preview, selected: selectedId === block.id ? selectedPart ?? null : null }}>
+          {partStyle(block, BLOCK_PART) ? (
+            <div className="h-full" style={partCss(partStyle(block, BLOCK_PART))}>
+              <Block block={block} app={app} stats={stats} handlers={handlers} onPage={go} />
+            </div>
+          ) : (
             <Block block={block} app={app} stats={stats} handlers={handlers} onPage={go} />
-          </div>
-        ) : (
-          <Block block={block} app={app} stats={stats} handlers={handlers} onPage={go} />
-        )}
+          )}
+        </PartContext.Provider>
       </Reveal>
       {preview && controls && selectedId === block.id && (
         <>
@@ -397,9 +401,52 @@ function Icon({ style }: { style: PartStyle | undefined }) {
   if (!style?.emoji && !style?.imageUrl) return null;
   const size = style.iconSize ?? 20;
   return style.imageUrl ? (
-    <img src={style.imageUrl} alt="" className="shrink-0 rounded object-cover" style={{ width: size, height: size }} />
+    <img src={style.imageUrl} alt="" className="shrink-0 rounded object-cover" style={{ width: size, height: size, display: 'inline-block', verticalAlign: 'middle' }} />
   ) : (
-    <span aria-hidden className="shrink-0 leading-none" style={{ fontSize: size }}>{style.emoji}</span>
+    <span aria-hidden className="shrink-0 leading-none" style={{ fontSize: size, verticalAlign: 'middle' }}>{style.emoji}</span>
+  );
+}
+
+// In the builder's preview every part can be clicked and shows an outline; the part being styled keeps it
+const PartContext = createContext<{ preview: boolean; selected: string | null }>({ preview: false, selected: null });
+
+/**
+ * One styleable piece of a block: its text, button or picture. Draws the part's own style on top of the
+ * default look in `style`/`className`, with its icon, and marks it for clicking in the preview.
+ */
+function Part({
+  block,
+  part,
+  as: Tag = 'span',
+  className = '',
+  style,
+  icon = true,
+  children,
+  ...rest
+}: {
+  block: AppBlock;
+  part: string;
+  as?: React.ElementType;
+  className?: string;
+  style?: React.CSSProperties;
+  /** Show the part's emoji or picture next to its content */
+  icon?: boolean;
+  children?: React.ReactNode;
+} & Record<string, unknown>) {
+  const { preview, selected } = useContext(PartContext);
+  const look = partStyle(block, part);
+  const mark = preview ? `cursor-pointer ${selected === part ? 'outline outline-2 outline-violet-500 outline-offset-2' : 'hover:outline hover:outline-1 hover:outline-violet-300 hover:outline-offset-2'}` : '';
+  const props = { 'data-part': preview ? part : undefined, className: `${className} ${mark}`, style: { ...style, ...partCss(look) }, ...rest };
+  // A picture has no content to put anything inside
+  if (children === undefined) return <Tag {...props} />;
+  return (
+    <Tag {...props}>
+      {icon && look?.iconSide !== 'right' && <Icon style={look} />}
+      {icon && (look?.emoji || look?.imageUrl) && look.iconSide !== 'right' ? ' ' : null}
+      {children}
+      {icon && (look?.emoji || look?.imageUrl) && look.iconSide === 'right' ? ' ' : null}
+      {icon && look?.iconSide === 'right' && <Icon style={look} />}
+    </Tag>
   );
 }
 
@@ -419,37 +466,33 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
       return (
         <div className="text-center space-y-2">
           {block.imageUrl && (
-            <img
-              src={block.imageUrl}
-              alt=""
-              className={`mx-auto rounded-full object-cover ${roundSize(block)}`}
-            />
+            <Part as="img" block={block} part="photo" icon={false} src={block.imageUrl} alt="" className={`mx-auto rounded-full object-cover ${roundSize(block)}`} />
           )}
-          <h1 className="text-2xl font-bold" style={{ fontFamily: 'inherit' }}>{block.title}</h1>
-          {block.subtitle && <p style={{ color: T.hint }}>{block.subtitle}</p>}
+          <Part as="h1" block={block} part="title" className="text-2xl font-bold" style={{ fontFamily: 'inherit' }}>{block.title}</Part>
+          {block.subtitle && <Part as="p" block={block} part="subtitle" style={{ color: T.hint }}>{block.subtitle}</Part>}
         </div>
       );
     case 'text':
-      return <p className="whitespace-pre-wrap leading-relaxed">{block.text}</p>;
+      return <Part as="p" block={block} part="text" className="whitespace-pre-wrap leading-relaxed">{block.text}</Part>;
     case 'image':
       return (
         <figure>
-          <img src={block.url} alt={block.caption ?? ''} className="w-full rounded-xl object-cover" style={mediaStyle(block)} />
-          {block.caption && <figcaption style={{ color: T.hint }} className="text-xs mt-1 text-center">{block.caption}</figcaption>}
+          <Part as="img" block={block} part="picture" icon={false} src={block.url} alt={block.caption ?? ''} className="w-full rounded-xl object-cover" style={mediaStyle(block)} />
+          {block.caption && <Part as="figcaption" block={block} part="caption" style={{ color: T.hint }} className="block text-xs mt-1 text-center">{block.caption}</Part>}
         </figure>
       );
     case 'button': {
-      const look = partStyle(block, 'button');
       return (
-        <button
+        <Part
+          as="button"
+          block={block}
+          part="button"
           onClick={() => (block.action === 'close' ? handlers.onClose() : block.action === 'page' ? onPage(block.page || HOME_PAGE) : block.url && handlers.onLink(block.url))}
-          className={`w-full ${look?.pad === undefined ? 'py-3' : ''} rounded-xl font-semibold text-white inline-flex items-center justify-center gap-2`}
-          style={{ background: accent, ...partCss(look) }}
+          className={`w-full ${partStyle(block, 'button')?.pad === undefined ? 'py-3' : ''} rounded-xl font-semibold text-white inline-flex items-center justify-center gap-2`}
+          style={{ background: accent }}
         >
-          {look?.iconSide !== 'right' && <Icon style={look} />}
           {block.label}
-          {look?.iconSide === 'right' && <Icon style={look} />}
-        </button>
+        </Part>
       );
     }
     case 'product':
@@ -463,17 +506,17 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
       return (
         <div className="rounded-xl p-4 space-y-2" style={{ background: T.card }}>
           <div className="flex justify-between text-sm">
-            <span className="font-semibold">{block.label}</span>
+            <Part block={block} part="label" className="font-semibold">{block.label}</Part>
             <span style={{ color: T.hint }}>{pct}%</span>
           </div>
           <div className="h-3 rounded-full overflow-hidden" style={{ background: 'rgba(127,127,127,0.2)' }}>
             <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: accent }} />
           </div>
-          <p className="text-sm" style={{ color: T.hint }}>
+          <Part as="p" block={block} part="numbers" className="text-sm" style={{ color: T.hint }}>
             {value.toLocaleString()}
             {unit} of {block.goal.toLocaleString()}
             {unit}
-          </p>
+          </Part>
         </div>
       );
     }
@@ -481,7 +524,7 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
       const rows = stats.leaderboard.slice(0, block.limit);
       return (
         <div className="rounded-xl p-4" style={{ background: T.card }}>
-          <h2 className="font-semibold mb-2">{block.title}</h2>
+          <Part as="h2" block={block} part="title" className="block font-semibold mb-2">{block.title}</Part>
           {!rows.length ? (
             <p className="text-sm" style={{ color: T.hint }}>{t('No one yet. Be the first!')}</p>
           ) : (
@@ -503,7 +546,7 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
     case 'faq':
       return (
         <div className="space-y-2">
-          {block.title && <h2 className="font-semibold text-lg">{block.title}</h2>}
+          {block.title && <Part as="h2" block={block} part="title" className="font-semibold text-lg">{block.title}</Part>}
           {block.items.map((item, i) => (
             <details key={i} className="rounded-xl px-4 py-3" style={{ background: T.card }}>
               <summary className="font-medium cursor-pointer">{item.q}</summary>
@@ -559,14 +602,14 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
           ) : (
             <video src={block.url} controls playsInline className="w-full rounded-xl object-cover" style={mediaStyle(block)} />
           )}
-          {block.caption && <figcaption style={{ color: T.hint }} className="text-xs mt-1 text-center">{block.caption}</figcaption>}
+          {block.caption && <Part as="figcaption" block={block} part="caption" style={{ color: T.hint }} className="block text-xs mt-1 text-center">{block.caption}</Part>}
         </figure>
       );
     }
     case 'list':
       return (
         <div className="space-y-3">
-          {block.title && <h2 className="font-semibold text-lg">{block.title}</h2>}
+          {block.title && <Part as="h2" block={block} part="title" className="block font-semibold text-lg">{block.title}</Part>}
           {block.items.map((item, i) => (
             <div key={i} className="flex gap-3">
               <span className="text-xl leading-6 w-7 text-center shrink-0">{item.emoji || '•'}</span>
@@ -581,7 +624,7 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
     case 'reviews':
       return (
         <div className="space-y-2">
-          {block.title && <h2 className="font-semibold text-lg">{block.title}</h2>}
+          {block.title && <Part as="h2" block={block} part="title" className="block font-semibold text-lg">{block.title}</Part>}
           {block.items.map((item, i) => (
             <div key={i} className="rounded-xl p-4" style={{ background: T.card }}>
               <p className="text-sm" aria-label={t('{rating} out of 5', { rating: item.rating })}>
@@ -599,7 +642,7 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
     case 'rows':
       return (
         <div className="rounded-xl p-4" style={{ background: T.card }}>
-          {block.title && <h2 className="font-semibold mb-2">{block.title}</h2>}
+          {block.title && <Part as="h2" block={block} part="title" className="block font-semibold mb-2">{block.title}</Part>}
           <dl className="space-y-1.5 text-sm">
             {block.rows.map((row, i) => (
               <div key={i} className="flex justify-between gap-4">
@@ -650,7 +693,7 @@ function MyList({ block, accent, onList }: { block: Extract<AppBlock, { type: 'm
 
   return (
     <div className="rounded-xl p-4" style={{ background: T.card }}>
-      {block.title && <h2 className="font-semibold mb-2">{block.title}</h2>}
+      {block.title && <Part as="h2" block={block} part="title" className="block font-semibold mb-2">{block.title}</Part>}
       {items === null ? (
         <p className="text-sm opacity-60">{t('Loading…')}</p>
       ) : items.length === 0 ? (
@@ -694,9 +737,9 @@ function MyList({ block, accent, onList }: { block: Extract<AppBlock, { type: 'm
           className="flex-1 min-w-0 rounded-lg px-3 py-2 text-sm outline-none"
           style={{ background: T.bg, color: T.text }}
         />
-        <button disabled={busy || !text.trim()} className="px-4 rounded-lg font-semibold text-white disabled:opacity-50" style={{ background: accent }}>
+        <Part as="button" block={block} part="add" disabled={busy || !text.trim()} className="px-4 rounded-lg font-semibold text-white disabled:opacity-50 inline-flex items-center gap-1" style={{ background: accent }}>
           {t('Add')}
-        </button>
+        </Part>
       </form>
     </div>
   );
@@ -723,7 +766,7 @@ function Countdown({ block, accent }: { block: Extract<AppBlock, { type: 'countd
   if (!left) {
     return (
       <div className="rounded-xl p-4 text-center font-semibold" style={{ background: T.card }}>
-        {block.doneText || t("It's started! 🎉")}
+        <Part block={block} part="done">{block.doneText || t("It's started! 🎉")}</Part>
       </div>
     );
   }
@@ -735,13 +778,13 @@ function Countdown({ block, accent }: { block: Extract<AppBlock, { type: 'countd
   ] as const;
   return (
     <div className="rounded-xl p-4 text-center space-y-2" style={{ background: T.card }}>
-      <p className="font-semibold">{block.label}</p>
+      <Part as="p" block={block} part="label" className="font-semibold">{block.label}</Part>
       <div className="flex justify-center gap-2" aria-live="off">
         {parts.map(([n, unit]) => (
-          <div key={unit} className="rounded-lg px-3 py-2 min-w-[3.5rem] text-white" style={{ background: accent }}>
+          <Part as="div" block={block} part="clock" icon={false} key={unit} className="rounded-lg px-3 py-2 min-w-[3.5rem] text-white" style={{ background: accent }}>
             <p className="text-xl font-bold tabular-nums">{String(n).padStart(2, '0')}</p>
             <p className="text-[10px] uppercase tracking-wide opacity-80">{unit}</p>
-          </div>
+          </Part>
         ))}
       </div>
     </div>
@@ -761,11 +804,14 @@ function Product({
   const { t } = useT();
   return (
     <div className="rounded-xl overflow-hidden" style={{ background: T.card }}>
-      {block.imageUrl && <img src={block.imageUrl} alt="" className="w-full h-44 object-cover" />}
+      {block.imageUrl && <Part as="img" block={block} part="image" icon={false} src={block.imageUrl} alt="" className="w-full h-44 object-cover" />}
       <div className="p-4 space-y-2">
-        <h3 className="font-semibold text-lg">{block.title}</h3>
-        {block.description && <p className="text-sm" style={{ color: T.hint }}>{block.description}</p>}
-        <button
+        <Part as="h3" block={block} part="title" className="block font-semibold text-lg">{block.title}</Part>
+        {block.description && <Part as="p" block={block} part="description" className="text-sm" style={{ color: T.hint }}>{block.description}</Part>}
+        <Part
+          as="button"
+          block={block}
+          part="buy"
           disabled={busy}
           onClick={async () => {
             setBusy(true);
@@ -775,11 +821,11 @@ function Product({
               setBusy(false);
             }
           }}
-          className="w-full py-2.5 rounded-xl font-semibold text-white disabled:opacity-60"
+          className={`w-full ${partStyle(block, 'buy')?.pad === undefined ? 'py-2.5' : ''} rounded-xl font-semibold text-white disabled:opacity-60 inline-flex items-center justify-center gap-2`}
           style={{ background: accent }}
         >
           {busy ? '…' : t('Buy for {stars} ⭐', { stars: block.price })}
-        </button>
+        </Part>
       </div>
     </div>
   );
@@ -853,9 +899,9 @@ function Form({
         </label>
       ))}
       {error && <p className="text-sm text-red-500">{error}</p>}
-      <button disabled={state === 'sending'} className="w-full py-2.5 rounded-xl font-semibold text-white disabled:opacity-60" style={{ background: accent }}>
+      <Part as="button" block={block} part="submit" disabled={state === 'sending'} className={`w-full ${partStyle(block, 'submit')?.pad === undefined ? 'py-2.5' : ''} rounded-xl font-semibold text-white disabled:opacity-60 inline-flex items-center justify-center gap-2`} style={{ background: accent }}>
         {state === 'sending' ? t('Sending…') : block.submitLabel}
-      </button>
+      </Part>
     </form>
   );
 }

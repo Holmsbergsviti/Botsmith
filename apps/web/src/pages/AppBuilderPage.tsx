@@ -68,6 +68,9 @@ export default function AppBuilderPage() {
   const history = useHistory<MiniApp>();
   const app = history.present;
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The part of the selected block being styled; it only counts while its block is still the selected one
+  const [partOf, setPartOf] = useState<{ id: string; part: string } | null>(null);
+  const selectedPart = partOf && partOf.id === selectedId ? partOf.part : null;
   // The page being edited (and shown in the preview)
   const [pageId, setPageId] = useState(HOME_PAGE);
   // Try it: the preview behaves like the real app (FAQs open, buttons press) instead of selecting blocks
@@ -304,6 +307,8 @@ export default function AppBuilderPage() {
               onDelete={removeSelected}
               onMove={(dir) => move(selected.id, dir)}
               pages={pages.map((p) => ({ id: p.id, title: p.title }))}
+              part={selectedPart}
+              onPart={(part) => setPartOf(part ? { id: selected.id, part } : null)}
             />
           ) : (
             <AppSettings
@@ -469,7 +474,8 @@ export default function AppBuilderPage() {
                   stats={stats}
                   handlers={{ onSubmit: noop, onBuy: noop, onLink: () => {}, onClose: () => {} }}
                   selectedId={tryIt ? null : selectedId}
-                  onSelect={tryIt ? undefined : setSelectedId}
+                  selectedPart={selectedPart}
+                  onSelect={tryIt ? undefined : (id, part) => { setSelectedId(id); setPartOf(part ? { id, part } : null); }}
                   onReorder={tryIt ? undefined : (blocks) => setBlocks(() => blocks)}
                   controls={tryIt ? undefined : {
                     insert: setInsertAt,
