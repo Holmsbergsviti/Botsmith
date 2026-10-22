@@ -231,13 +231,30 @@ const video = z.object({
   caption: z.string().max(200).optional(),
 });
 
-// Features, benefits or steps, each with an emoji
+// Extra fields the owner adds to every point of a list (a price, a duration, a specification...). Each has a
+// key (f1, f2...) that points keep their values under, so renaming or reordering a field loses nothing.
+export const MAX_LIST_FIELDS = 8;
+const listFieldKey = z.string().regex(/^f[0-9]{1,2}$/);
+const listField = z.object({ key: listFieldKey, label: z.string().min(1).max(30) });
+
+// Features, benefits, steps or a menu of services, each with an emoji and any extra fields
 const list = z.object({
   id,
   ...layout,
   type: z.literal('list'),
   title: z.string().max(80).optional(),
-  items: z.array(z.object({ emoji: z.string().max(8).optional(), title: z.string().min(1).max(80), text: z.string().max(300).optional() })).min(1).max(20),
+  fields: z.array(listField).max(MAX_LIST_FIELDS).optional(),
+  items: z
+    .array(
+      z.object({
+        emoji: z.string().max(8).optional(),
+        title: z.string().min(1).max(80),
+        text: z.string().max(300).optional(),
+        values: z.record(listFieldKey, z.string().max(120)).optional(),
+      }),
+    )
+    .min(1)
+    .max(20),
 });
 
 // What customers say
@@ -318,6 +335,9 @@ export const appSchema = z
       ids.add(b.id);
       if (b.type === 'button' && b.action === 'link' && !b.url) {
         ctx.addIssue({ code: 'custom', message: `Button "${b.label}" needs a link` });
+      }
+      if (b.type === 'list' && new Set(b.fields?.map((f) => f.key)).size !== (b.fields?.length ?? 0)) {
+        ctx.addIssue({ code: 'custom', message: 'Two fields of a list have the same key' });
       }
       if (b.type === 'contact' && !(b.phone || b.email || b.address || b.mapUrl || b.hours)) {
         ctx.addIssue({ code: 'custom', message: 'The contact card needs at least one detail' });
@@ -428,9 +448,9 @@ export const rowPart = (array: string, index: number, field: string) => `${array
 export const rowGroup = (array: string, field: string) => `${array}.${field}`;
 /** Which row and field a style key is about; `index` is left out for the key that covers every row */
 export function parseRowPart(key: string): { array: string; index?: number; field: string } | null {
-  const row = /^([a-zA-Z]+)\.(\d+)\.([a-zA-Z]+)$/.exec(key);
+  const row = /^([a-zA-Z]+)\.(\d+)\.([a-zA-Z][a-zA-Z0-9]*)$/.exec(key);
   if (row) return { array: row[1]!, index: Number(row[2]), field: row[3]! };
-  const group = /^([a-zA-Z]+)\.([a-zA-Z]+)$/.exec(key);
+  const group = /^([a-zA-Z]+)\.([a-zA-Z][a-zA-Z0-9]*)$/.exec(key);
   return group ? { array: group[1]!, field: group[2]! } : null;
 }
 
@@ -454,6 +474,18 @@ export function reindexRows<B extends { styles?: Record<string, PartStyle> }>(bl
   }
   if (!touched) return block;
   return { ...block, styles: Object.keys(moved).length ? moved : undefined };
+}
+
+/** The block without the styles of one field (of every row and of each one), e.g. after the field was removed */
+export function dropRowField<B extends { styles?: Record<string, PartStyle> }>(block: B, array: string, field: string): B {
+  if (!block.styles) return block;
+  const kept = Object.fromEntries(
+    Object.entries(block.styles).filter(([key]) => {
+      const parsed = parseRowPart(key);
+      return !(parsed && parsed.array === array && parsed.field === field);
+    }),
+  );
+  return Object.keys(kept).length === Object.keys(block.styles).length ? block : { ...block, styles: Object.keys(kept).length ? kept : undefined };
 }
 
 /** What a visitor can do with their list in a Mini App */
