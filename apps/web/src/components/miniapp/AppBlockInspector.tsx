@@ -1,7 +1,7 @@
 import React from 'react';
 import ImageField from '../ImageField';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
-import { GRID_COLUMNS, HOME_PAGE, appFieldTypes, blockHeights, blockStart, blockWidths, centeredStart, widthSpans, type AppBlock, type BlockHeight, type BlockWidth } from '@hob/flow';
+import { GRID_COLUMNS, HOME_PAGE, animDelays, animSpeeds, appFieldTypes, blockAnimations, blockHeights, blockStart, blockWidths, centeredStart, widthSpans, type AppBlock, type BlockHeight, type BlockWidth } from '@hob/flow';
 import Input from '../ui/Input';
 import Textarea from '../ui/Textarea';
 import Button from '../ui/Button';
@@ -410,6 +410,7 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
         />
       )}
       <SizeControls block={block} onChange={onChange} />
+      <AnimationControls block={block} onChange={onChange} />
     </div>
   );
 }
@@ -419,6 +420,68 @@ function toLocalInput(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+
+const ANIMATION_LABEL: Record<(typeof blockAnimations)[number], string> = {
+  fade: 'Fade in',
+  up: 'Slide up',
+  down: 'Slide down',
+  left: 'Slide in from the left',
+  right: 'Slide in from the right',
+  zoom: 'Zoom in',
+  pulse: 'Pulse (keeps drawing the eye)',
+};
+const SPEED_LABEL = { fast: 'Fast', normal: 'Normal', slow: 'Slow' } as const;
+const DELAY_LABEL = { none: 'None', short: 'Short', long: 'Long' } as const;
+
+/** How the block shows up when someone scrolls to it. Edit view keeps blocks still; Try it plays them. */
+function AnimationControls({ block, onChange }: { block: AppBlock; onChange: (block: AppBlock) => void }) {
+  const { t } = useT();
+  const segment = (active: boolean) =>
+    `flex-1 px-2 py-1.5 text-sm rounded-lg ${active ? 'bg-hob-indigo text-white' : 'text-gray-600 hover:text-hob-indigo'}`;
+  const speed = block.animSpeed ?? 'normal';
+  const delay = block.animDelay ?? 'none';
+  return (
+    <div className="space-y-3 border-t border-gray-100 pt-4">
+      <p className="text-sm font-semibold text-hob-charcoal">{t('Animation')}</p>
+      <select
+        aria-label={t('Animation')}
+        className={selectClass}
+        value={block.anim ?? ''}
+        onChange={(e) => onChange({ ...block, anim: (e.target.value || undefined) as AppBlock['anim'] })}
+      >
+        <option value="">{t('None')}</option>
+        {blockAnimations.map((a) => (
+          <option key={a} value={a}>{t(ANIMATION_LABEL[a])}</option>
+        ))}
+      </select>
+      {block.anim && block.anim !== 'pulse' && (
+        <>
+          <div>
+            <p className="mb-1 text-xs text-gray-500">{t('Speed')}</p>
+            <div className="flex gap-1 rounded-xl border border-gray-200 bg-white p-0.5" role="group" aria-label={t('Speed')}>
+              {animSpeeds.map((s) => (
+                <button key={s} type="button" aria-pressed={speed === s} className={segment(speed === s)} onClick={() => onChange({ ...block, animSpeed: s === 'normal' ? undefined : s })}>
+                  {t(SPEED_LABEL[s])}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="mb-1 text-xs text-gray-500">{t('Wait before it starts')}</p>
+            <div className="flex gap-1 rounded-xl border border-gray-200 bg-white p-0.5" role="group" aria-label={t('Wait before it starts')}>
+              {(['none', ...animDelays] as const).map((d) => (
+                <button key={d} type="button" aria-pressed={delay === d} className={segment(delay === d)} onClick={() => onChange({ ...block, animDelay: d === 'none' ? undefined : d })}>
+                  {t(DELAY_LABEL[d])}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+      {block.anim && <p className="text-xs text-gray-400">{t('Switch the preview to Try it to see the animation.')}</p>}
+    </div>
+  );
+}
 
 const WIDTH_LABEL: Record<BlockWidth, string> = { full: 'Full', twothirds: '⅔', half: '½', third: '⅓' };
 const HEIGHT_LABEL: Record<BlockHeight | 'auto', string> = { auto: 'Auto', small: 'S', medium: 'M', large: 'L' };

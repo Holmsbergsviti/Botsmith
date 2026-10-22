@@ -15,7 +15,16 @@ export const blockHeights = ['small', 'medium', 'large'] as const;
 // Without it the block simply follows the one before.
 export const GRID_COLUMNS = 12;
 export const widthSpans: Record<(typeof blockWidths)[number], number> = { full: 12, twothirds: 8, half: 6, third: 4 };
+// Animations: how a block appears when it scrolls into view (or, for pulse, keeps drawing the eye),
+// how fast, and after how long. Page transitions animate the switch between pages.
+export const blockAnimations = ['fade', 'up', 'down', 'left', 'right', 'zoom', 'pulse'] as const;
+export const animSpeeds = ['fast', 'normal', 'slow'] as const;
+export const animDelays = ['short', 'long'] as const;
+export const pageTransitions = ['none', 'fade', 'slide'] as const;
 const layout = {
+  anim: z.enum(blockAnimations).optional(),
+  animSpeed: z.enum(animSpeeds).optional(),
+  animDelay: z.enum(animDelays).optional(),
   width: z.enum(blockWidths).optional(),
   height: z.enum(blockHeights).optional(),
   col: z.number().int().min(1).max(GRID_COLUMNS).optional(),
@@ -231,6 +240,7 @@ export const appSchema = z
     // More pages, reached from a menu (☰) or tabs along the bottom
     pages: z.array(appPageSchema).max(9).optional(),
     nav: z.enum(appNavStyles).optional(),
+    transition: z.enum(pageTransitions).optional(),
   })
   .superRefine((app, ctx) => {
     const ids = new Set<string>();
@@ -281,6 +291,10 @@ export function withPageBlocks<A extends Pick<MiniApp, 'blocks' | 'pages'>>(app:
 export type AppBlock = z.infer<typeof appBlockSchema>;
 export type AppBlockType = AppBlock['type'];
 export type MiniApp = z.infer<typeof appSchema>;
+export type BlockAnimation = (typeof blockAnimations)[number];
+export type AnimSpeed = (typeof animSpeeds)[number];
+export type AnimDelay = (typeof animDelays)[number];
+export type PageTransition = (typeof pageTransitions)[number];
 export type AppNavStyle = (typeof appNavStyles)[number];
 export type BlockWidth = (typeof blockWidths)[number];
 export type BlockHeight = (typeof blockHeights)[number];
