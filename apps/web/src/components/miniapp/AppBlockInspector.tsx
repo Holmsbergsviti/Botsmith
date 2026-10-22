@@ -1,7 +1,7 @@
 import React from 'react';
 import ImageField from '../ImageField';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
-import { GRID_COLUMNS, HOME_PAGE, MIN_HEIGHT_PX, MIN_SPAN, animDelays, animSpeeds, appFieldTypes, blockAnimations, blockHeightPx, blockHeights, blockSpan, blockStart, blockWidths, centeredStart, heightPresetPx, resizeBlock, widthSpans, type AppBlock, type BlockHeight, type BlockWidth, type SizePatch } from '@hob/flow';
+import { GRID_COLUMNS, HOME_PAGE, MIN_HEIGHT_PX, MIN_SPAN, animDelays, animSpeeds, appFieldTypes, blockAnimations, blockHeightPx, blockHeights, blockSpan, blockStart, blockWidths, centeredStart, heightPresetPx, reindexRows, resizeBlock, widthSpans, type AppBlock, type BlockHeight, type BlockWidth, type SizePatch } from '@hob/flow';
 import Input from '../ui/Input';
 import StyleControls, { PartPanel } from './StyleControls';
 import { partInfo } from './parts';
@@ -70,7 +70,7 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
   };
 
   if (part && partInfo(block.type, part)) {
-    return <PartPanel block={block} part={part} onChange={onChange} onBack={() => onPart?.(null)} />;
+    return <PartPanel block={block} part={part} onChange={onChange} onBack={() => onPart?.(null)} onPart={(next) => onPart?.(next)} />;
   }
 
   return (
@@ -183,8 +183,9 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
               items={block.fields.map((field, i) => ({ field, id: fieldIds[i]! }))}
               getId={(item) => item.id}
               onReorder={(items) => {
+                const before = fieldIds;
                 setFieldIds(items.map((item) => item.id));
-                onChange({ ...block, fields: items.map((item) => item.field) });
+                onChange(reindexRows({ ...block, fields: items.map((item) => item.field) }, 'fields', (from) => items.findIndex((item) => item.id === before[from])));
               }}
               renderItem={({ field }, i, handle) => {
                 const set = (patch: Partial<typeof field>) =>
@@ -200,7 +201,7 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
                         disabled={block.fields.length === 1}
                         onClick={() => {
                           setFieldIds((ids) => ids.filter((_, j) => j !== i));
-                          onChange({ ...block, fields: block.fields.filter((_, j) => j !== i) });
+                          onChange(reindexRows({ ...block, fields: block.fields.filter((_, j) => j !== i) }, 'fields', (from) => (from === i ? null : from > i ? from - 1 : from)));
                       }}
                     >
                       <Trash2 className="w-4 h-4" />
@@ -301,7 +302,7 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
             { key: 'q', label: t('Question') },
             { key: 'a', label: t('Answer'), kind: 'longtext' },
           ]}
-          onChange={(items) => onChange({ ...block, items })}
+          onChange={(items, remap) => onChange(reindexRows({ ...block, items }, 'items', remap))}
           newItem={() => ({ q: t('New question?'), a: t('The answer.') })}
           addLabel={t('Question')}
           max={20}
@@ -316,7 +317,7 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
             { key: 'url', label: t('Picture link'), kind: 'url', placeholder: 'https://… .jpg or .png' },
             { key: 'caption', label: t('Caption (optional)'), optional: true },
           ]}
-          onChange={(images) => onChange({ ...block, images })}
+          onChange={(images, remap) => onChange(reindexRows({ ...block, images }, 'images', remap))}
           newItem={(): (typeof block.images)[number] => ({ url: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800' })}
           addLabel={t('Picture')}
           max={12}
@@ -396,7 +397,7 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
             { key: 'title', label: t('Title') },
             { key: 'text', label: t('Details (optional)'), optional: true },
           ]}
-          onChange={(items) => onChange({ ...block, items })}
+          onChange={(items, remap) => onChange(reindexRows({ ...block, items }, 'items', remap))}
           newItem={(): (typeof block.items)[number] => ({ emoji: '✅', title: t('Another point') })}
           addLabel={t('Point')}
           max={20}
@@ -412,7 +413,7 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
             { key: 'text', label: t('What they said'), kind: 'longtext' },
             { key: 'rating', label: t('Rating'), kind: 'rating' },
           ]}
-          onChange={(items) => onChange({ ...block, items })}
+          onChange={(items, remap) => onChange(reindexRows({ ...block, items }, 'items', remap))}
           newItem={() => ({ name: t('Customer'), text: t('Great service!'), rating: 5 })}
           addLabel={t('Review')}
           max={12}
@@ -427,7 +428,7 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
             { key: 'label', label: t('Left, e.g. Haircut or Monday') },
             { key: 'value', label: t('Right, e.g. 25 € or 9:00–18:00') },
           ]}
-          onChange={(rows) => onChange({ ...block, rows })}
+          onChange={(rows, remap) => onChange(reindexRows({ ...block, rows }, 'rows', remap))}
           newItem={() => ({ label: t('Item'), value: '10 €' })}
           addLabel={t('Row')}
           max={30}

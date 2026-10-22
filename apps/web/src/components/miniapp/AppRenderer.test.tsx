@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { MiniApp } from '@hob/flow';
 import AppRenderer from './AppRenderer';
-import { partsOf } from './parts';
+import { BLOCK_ROWS, partsOf } from './parts';
 
 const stats = { progress: {}, leaderboard: [] };
 const handlers = { onSubmit: async () => {}, onBuy: async () => {}, onLink: () => {}, onClose: () => {} };
@@ -109,5 +109,74 @@ describe('the parts the inspector offers', () => {
       <AppRenderer app={{ version: 1, buttonText: 'Open', accent: '#112233', blocks: [{ id: 'c', type: 'countdown', label: 'L', until: '2000-01-01T00:00:00.000Z' }] }} stats={stats} handlers={handlers} onSelect={() => {}} />,
     );
     expect(html).toContain('data-part="done"');
+  });
+});
+
+describe('styled rows', () => {
+  const faq = (styles: Record<string, object>): MiniApp['blocks'] => [
+    { id: 'f', type: 'faq', items: [{ q: 'First?', a: 'One' }, { q: 'Second?', a: 'Two' }], styles: styles as never },
+  ];
+  it('styles one row and leaves the other alone', () => {
+    const html = render(faq({ 'items.1.q': { color: '#ff0000' } }));
+    expect(html.match(/color:#ff0000/g)).toHaveLength(1);
+    expect(html.indexOf('color:#ff0000')).toBeGreaterThan(html.indexOf('First?'));
+  });
+  it('styles every row at once, and lets a single row win', () => {
+    const html = render(faq({ 'items.q': { color: '#0000ff', size: 18 }, 'items.1.q': { color: '#ff0000' } }));
+    expect(html.match(/font-size:18px/g)).toHaveLength(2);
+    expect(html.match(/color:#0000ff/g)).toHaveLength(1);
+    expect(html.match(/color:#ff0000/g)).toHaveLength(1);
+  });
+  it('styles form fields, reviews, price rows and gallery pictures', () => {
+    const html = render([
+      { id: 'form', type: 'form', formName: 'F', submitLabel: 'Send', fields: [{ name: 'a', label: 'A', type: 'text' }, { name: 'b', label: 'B', type: 'longtext' }], styles: { 'fields.input': { radius: 0, borderWidth: 2 }, 'fields.1.label': { color: '#00ff00' } } },
+      { id: 'rev', type: 'reviews', items: [{ name: 'N', text: 'T', rating: 4 }], styles: { 'items.0.card': { bg: '#abcdef' } } },
+      { id: 'rows', type: 'rows', rows: [{ label: 'Tea', value: '2' }], styles: { 'rows.value': { weight: 'bold' } } },
+      { id: 'gal', type: 'gallery', images: [{ url: 'https://example.com/a.png' }], styles: { 'images.picture': { radius: 20 } } },
+    ]);
+    expect(html.match(/border:2px solid/g)).toHaveLength(2);
+    expect(html).toContain('color:#00ff00');
+    expect(html).toContain('background:#abcdef');
+    expect(html).toContain('font-weight:700');
+    expect(html).toContain('border-radius:20px');
+  });
+  it('can click every field of every row in the preview', () => {
+    const block: MiniApp['blocks'][number] = {
+      id: 'faq',
+      type: 'faq',
+      items: [{ q: 'Q', a: 'A' }],
+    };
+    const html = renderToStaticMarkup(
+      <AppRenderer app={{ version: 1, buttonText: 'Open', accent: '#112233', blocks: [block] }} stats={stats} handlers={handlers} onSelect={() => {}} />,
+    );
+    for (const key of ['items.0.card', 'items.0.q', 'items.0.a']) expect(html).toContain(`data-part="${key}"`);
+  });
+});
+
+describe('the rows the inspector offers', () => {
+  it('are all drawn and clickable', () => {
+    const url = 'https://example.com/a.png';
+    const blocks: [MiniApp['blocks'][number], string[]][] = [
+      [{ id: 'a', type: 'faq', items: [{ q: 'Q', a: 'A' }] }, ['card', 'q', 'a']],
+      [{ id: 'b', type: 'list', items: [{ emoji: '⚡', title: 'T', text: 'X' }] }, ['emoji', 'title', 'text']],
+      [{ id: 'c', type: 'reviews', items: [{ name: 'N', text: 'T', rating: 4 }] }, ['card', 'stars', 'text', 'name']],
+      [{ id: 'd', type: 'rows', rows: [{ label: 'L', value: 'V' }] }, ['label', 'value']],
+      [{ id: 'e', type: 'form', formName: 'F', submitLabel: 'S', fields: [{ name: 'a', label: 'A', type: 'text' }] }, ['label', 'input']],
+      [{ id: 'f', type: 'gallery', images: [{ url, caption: 'C' }] }, ['picture', 'caption']],
+    ];
+    for (const [block, fields] of blocks) {
+      const group = BLOCK_ROWS[block.type]!;
+      expect(group.parts.map((p) => p.key), block.type).toEqual(fields);
+      const html = renderToStaticMarkup(
+        <AppRenderer app={{ version: 1, buttonText: 'Open', accent: '#112233', blocks: [block] }} stats={stats} handlers={handlers} onSelect={() => {}} />,
+      );
+      for (const field of fields) expect(html, `${block.type} › ${field}`).toContain(`data-part="${group.array}.0.${field}"`);
+    }
+  });
+  it('lets contact details be clicked', () => {
+    const html = renderToStaticMarkup(
+      <AppRenderer app={{ version: 1, buttonText: 'Open', accent: '#112233', blocks: [{ id: 'c', type: 'contact', phone: '+1 555', email: 'a@b.co', address: 'Main St', hours: '9-5' }] }} stats={stats} handlers={handlers} onSelect={() => {}} />,
+    );
+    for (const key of ['phone', 'email', 'address', 'hours']) expect(html).toContain(`data-part="${key}"`);
   });
 });

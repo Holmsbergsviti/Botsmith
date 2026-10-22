@@ -1,10 +1,10 @@
 import React from 'react';
 import { ChevronLeft } from 'lucide-react';
-import { appFonts, fontWeights, shadows, stylePart, partStyle, textAligns, BLOCK_PART, type AppBlock, type PartStyle } from '@hob/flow';
+import { appFonts, fontWeights, shadows, stylePart, partStyle, textAligns, BLOCK_PART, rowGroup, rowPart, type AppBlock, type PartStyle } from '@hob/flow';
 import ImageField from '../ImageField';
 import Input from '../ui/Input';
 import { APP_FONTS } from './partStyle';
-import { partInfo, partsOf, type PartKind } from './parts';
+import { BLOCK_ROWS, partInfo, partsOf, type PartKind } from './parts';
 import { useT } from '../../i18n';
 
 // The "Look" part of the block inspector: colours, text, box, border, shadow and an icon, for the block itself
@@ -141,6 +141,7 @@ export function StyleFields({ style = {}, onChange, kind }: { style?: PartStyle;
 export default function StyleControls({ block, onChange, onPart }: { block: AppBlock; onChange: (block: AppBlock) => void; onPart?: (part: string) => void }) {
   const { t } = useT();
   const parts = block.type === 'button' ? [] : partsOf(block.type);
+  const rows = BLOCK_ROWS[block.type];
   const styled = Object.keys(block.styles ?? {}).length > 0;
   const part = (key: string) => (patch: Partial<PartStyle>) => onChange(stylePart(block, key, patch));
   return (
@@ -169,6 +170,22 @@ export default function StyleControls({ block, onChange, onPart }: { block: AppB
           </div>
         </Field>
       )}
+      {rows && onPart && (
+        <Field label={t('Or style one thing in all rows at once')}>
+          <div className="flex flex-wrap gap-1.5">
+            {rows.parts.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                onClick={() => onPart(rowGroup(rows.array, p.key))}
+                className={`rounded-full border px-3 py-1 text-sm ${partStyle(block, rowGroup(rows.array, p.key)) ? 'border-hob-indigo text-hob-indigo' : 'border-gray-200 text-gray-600'} hover:border-hob-indigo`}
+              >
+                {t(p.label)}
+              </button>
+            ))}
+          </div>
+        </Field>
+      )}
       {block.type === 'button' && (
         <details open className="space-y-3">
           <summary className="cursor-pointer text-sm font-medium text-gray-700">{t('The button')}</summary>
@@ -183,24 +200,43 @@ export default function StyleControls({ block, onChange, onPart }: { block: AppB
   );
 }
 
-/** Styling one part of a block (its title, a button, a picture...): replaces the block's editor while it is open */
-export function PartPanel({ block, part, onChange, onBack }: { block: AppBlock; part: string; onChange: (block: AppBlock) => void; onBack: () => void }) {
+/** Styling one part of a block (its title, a button, a picture, a row's text...): replaces the block's editor while it is open */
+export function PartPanel({ block, part, onChange, onBack, onPart }: { block: AppBlock; part: string; onChange: (block: AppBlock) => void; onBack: () => void; onPart: (part: string) => void }) {
   const { t } = useT();
   const info = partInfo(block.type, part);
   if (!info) return null;
+  const row = info.row;
+  const field = part.split('.').pop()!;
+  const clear = () => onChange(stylePart({ ...block }, part, Object.fromEntries(Object.keys(partStyle(block, part) ?? {}).map((key) => [key, undefined]))));
   return (
     <div className="space-y-4">
       <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-hob-indigo">
         <ChevronLeft className="w-4 h-4" /> {t('Back to the block')}
       </button>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-serif text-lg font-bold text-hob-indigo">{t(info.label)}</h2>
+        <div>
+          <h2 className="font-serif text-lg font-bold text-hob-indigo">{t(info.label)}</h2>
+          {row && <p className="text-xs text-gray-500">{row.index === undefined ? t('All rows') : `${t(row.noun)} ${row.index + 1}`}</p>}
+        </div>
         {partStyle(block, part) && (
-          <button type="button" className="text-xs text-gray-500 underline hover:text-hob-indigo" onClick={() => onChange(stylePart({ ...block }, part, Object.fromEntries(Object.keys(partStyle(block, part) ?? {}).map((key) => [key, undefined]))))}>
+          <button type="button" className="text-xs text-gray-500 underline hover:text-hob-indigo" onClick={clear}>
             {t('Reset look')}
           </button>
         )}
       </div>
+      {row && (
+        <div className={group} role="group" aria-label={t('Apply to')}>
+          <button type="button" aria-pressed={row.index !== undefined} className={segment(row.index !== undefined)} onClick={() => onPart(rowPart(row.array, row.index ?? 0, field))}>
+            {t('Just this one')}
+          </button>
+          <button type="button" aria-pressed={row.index === undefined} className={segment(row.index === undefined)} onClick={() => onPart(rowGroup(row.array, field))}>
+            {t('All of them')}
+          </button>
+        </div>
+      )}
+      {row?.index !== undefined && partStyle(block, rowGroup(row.array, field)) && (
+        <p className="text-xs text-gray-400">{t('The style for all of them applies underneath; what you set here wins.')}</p>
+      )}
       <StyleFields style={partStyle(block, part)} onChange={(patch) => onChange(stylePart(block, part, patch))} kind={info.kind} />
     </div>
   );

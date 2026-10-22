@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME_PAGE, allBlocks, appPages, appSchema, blockHeightPx, blockSpan, blockStart, centeredStart, heightPresetPx, partStyle, resizeBlock, stylePart, videoEmbedUrl, withPageBlocks } from './app';
+import { HOME_PAGE, allBlocks, appPages, appSchema, blockHeightPx, blockSpan, blockStart, centeredStart, heightPresetPx, parseRowPart, partStyle, reindexRows, resizeBlock, rowGroup, rowPart, stylePart, videoEmbedUrl, withPageBlocks } from './app';
 
 describe('video links', () => {
   it('turns YouTube and Vimeo links into players', () => {
@@ -176,5 +176,37 @@ describe('looks', () => {
     expect(Object.keys(other.styles ?? {})).toEqual(['button', 'block']);
     const gone = stylePart(stylePart(other, 'button', { color: undefined, italic: undefined }), 'block', { bg: undefined });
     expect(gone.styles).toBeUndefined();
+  });
+});
+
+describe('styles of rows', () => {
+  it('names rows and groups of rows, and reads the names back', () => {
+    expect(rowPart('items', 2, 'q')).toBe('items.2.q');
+    expect(rowGroup('items', 'q')).toBe('items.q');
+    expect(parseRowPart('items.2.q')).toEqual({ array: 'items', index: 2, field: 'q' });
+    expect(parseRowPart('items.q')).toEqual({ array: 'items', field: 'q' });
+    expect(parseRowPart('title')).toBeNull();
+    expect(parseRowPart('block')).toBeNull();
+  });
+  const styles = { 'items.0.q': { size: 20 }, 'items.1.q': { size: 30 }, 'items.2.a': { italic: true }, 'items.q': { color: '#ff0000' }, title: { size: 40 } } as never;
+  const block = { styles };
+  it('moves row styles with their rows, and leaves the rest alone', () => {
+    // The first row moved to the end
+    const moved = reindexRows(block, 'items', (i) => (i === 0 ? 2 : i - 1));
+    expect(Object.keys(moved.styles ?? {}).sort()).toEqual(['items.0.q', 'items.1.a', 'items.2.q', 'items.q', 'title']);
+    expect((moved.styles as never as Record<string, { size?: number }>)['items.2.q']?.size).toBe(20);
+    expect((moved.styles as never as Record<string, { size?: number }>)['items.0.q']?.size).toBe(30);
+  });
+  it('drops the style of a removed row and shifts the ones after it', () => {
+    const removed = reindexRows(block, 'items', (i) => (i === 1 ? null : i > 1 ? i - 1 : i));
+    expect(Object.keys(removed.styles ?? {}).sort()).toEqual(['items.0.q', 'items.1.a', 'items.q', 'title']);
+  });
+  it('only touches the list asked for, and does nothing without a change', () => {
+    expect(reindexRows(block, 'rows', () => null)).toBe(block);
+    expect(reindexRows(block, 'items', undefined)).toBe(block);
+    expect(reindexRows({}, 'items', () => null)).toEqual({});
+  });
+  it('clears styles when the last row style goes', () => {
+    expect(reindexRows({ styles: { 'items.0.q': { size: 20 } } }, 'items', () => null).styles).toBeUndefined();
   });
 });
