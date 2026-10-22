@@ -51,6 +51,8 @@ export const authApi = {
   google: (credential: string) =>
     api.post<{ token: string; user: User; isNew: boolean }>('/auth/google', { credential }),
   telegramBot: () => api.get<{ username: string | null }>('/auth/telegram/bot'),
+  /** A link into the Botsmith bot that attaches the opener's Telegram to this account, after they confirm in the chat */
+  telegramLink: () => api.post<{ url: string }>('/auth/telegram/link'),
   telegramCode: (code: string) => api.post<{ token: string; user: User }>('/auth/telegram/code', { code }),
   telegram: (initData: string) => api.post<{ token: string; user: User }>('/auth/telegram', { initData }),
   changePassword: (currentPassword: string, newPassword: string, email?: string) =>

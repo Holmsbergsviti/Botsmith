@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Activity, AlertTriangle, Check, CreditCard, ExternalLink, KeyRound, LogOut, Trash2 } from 'lucide-react';
+import { Activity, AlertTriangle, Check, CreditCard, ExternalLink, KeyRound, LogOut, Send, Trash2 } from 'lucide-react';
 import { authApi, billingApi, type BillingInfo, type Plan } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useLogout } from '../lib/useLogout';
@@ -176,6 +176,7 @@ export default function AccountPage() {
           </Card>
         </div>
 
+        <TelegramCard connected={!!user.viaTelegram} name={user.telegramName} />
         <ChangePassword hasPassword={!!user.hasPassword} hasEmail={!!user.email} />
         <SignOutEverywhere />
         <DeleteAccount
@@ -184,6 +185,78 @@ export default function AccountPage() {
         />
       </main>
     </div>
+  );
+}
+
+/** Connect the Telegram account that gets the bot's messages to this account, so one account works on the website and in Telegram */
+export function TelegramCard({ connected, name }: { connected: boolean; name?: string | null }) {
+  const { t } = useT();
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  // Shown too, in case the browser did not let the link open by itself
+  const [link, setLink] = useState<string | null>(null);
+
+  // While the person confirms in Telegram, look for the connection every few seconds (for two minutes)
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setInterval(() => void qc.invalidateQueries({ queryKey: ['me'] }), 3000);
+    const stop = setTimeout(() => setWaiting(false), 120_000);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(stop);
+    };
+  }, [waiting, qc]);
+  useEffect(() => {
+    if (connected && waiting) {
+      setWaiting(false);
+      toast(t('Telegram connected'), 'success');
+    }
+  }, [connected, waiting, toast, t]);
+
+  const connect = async () => {
+    setBusy(true);
+    try {
+      const { data } = await authApi.telegramLink();
+      setLink(data.url);
+      window.open(data.url, '_blank', 'noopener');
+      setWaiting(true);
+    } catch (err) {
+      toast(errorMessage(err, t('Could not start connecting Telegram. Try again.')), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card icon={<Send className="w-5 h-5" />} title={t('Telegram')}>
+      {connected ? (
+        <div className="space-y-1 text-sm text-gray-600">
+          <p className="flex items-center gap-2 font-medium text-hob-charcoal">
+            <Check className="w-4 h-4 text-green-600" /> {name ? t('Connected: {name}', { name }) : t('Connected')}
+          </p>
+          <p>{t('You can sign in with Telegram or with your other sign-in. It is the same account, with the same bots.')}</p>
+        </div>
+      ) : (
+        <div className="space-y-3 text-sm text-gray-600">
+          <p>{t('Connect your Telegram so one account works on the website and in Telegram: the same bots, and you can sign in with either.')}</p>
+          <Button size="sm" onClick={() => void connect()} loading={busy}>
+            <Send className="w-4 h-4" /> {t('Connect Telegram')}
+          </Button>
+          {waiting && (
+            <p className="text-xs text-gray-500">
+              {t('Open Telegram, tap Start and confirm. This page updates by itself.')}{' '}
+              {link && (
+                <a href={link} target="_blank" rel="noopener noreferrer" className="font-medium text-hob-indigo underline">
+                  {t('Open Telegram again')}
+                </a>
+              )}
+            </p>
+          )}
+        </div>
+      )}
+    </Card>
   );
 }
 

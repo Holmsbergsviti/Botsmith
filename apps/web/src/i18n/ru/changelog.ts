@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Connect Telegram to your Google account': 'Подключите Telegram к аккаунту Google',
+  'On Your account, tap Connect Telegram: Botsmith opens in Telegram and asks you to confirm': 'В «Вашем аккаунте» нажмите «Подключить Telegram»: Botsmith откроется в Telegram и попросит подтвердить',
+  'After that, Google and Telegram are the same account: sign in with either and see the same bots': 'После этого Google и Telegram — один аккаунт: входите любым способом и видите тех же ботов',
+  'Bots you already made through Telegram move to your account when you connect': 'Боты, которых вы уже создали через Telegram, переедут в ваш аккаунт при подключении',
   'Delete a single submission or booking': 'Удаляйте отдельную заявку или запись',
   'Each row under Submissions now has a delete button, so you can remove one answer or cancel one booking': 'У каждой строки в «Заявках» теперь есть кнопка удаления: можно убрать один ответ или отменить одну запись',
   'Deleting a booking gives that time back, so someone else can book it': 'Удалённая запись освобождает время, и его может занять кто-то другой',
