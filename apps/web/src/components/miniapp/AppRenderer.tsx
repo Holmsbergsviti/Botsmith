@@ -4,6 +4,7 @@ import { BLOCK_PART, GRID_COLUMNS, HOME_PAGE, MAX_HEIGHT_PX, MIN_HEIGHT_PX, appP
 import SortableList from '../ui/SortableList';
 import { SNAP_PIXELS, clamp, dragEdge, snap } from './resize';
 import { fontsUrl, partCss, usedFonts } from './partStyle';
+import { hasPickableParts } from './parts';
 import { useT } from '../../i18n';
 
 // Renders a Mini App page. Used both inside Telegram (the real app) and as the
@@ -31,6 +32,8 @@ interface Props {
   /** The part of the selected block being styled (a title, a button...), when it is not the block as a whole */
   selectedPart?: string | null;
   onSelect?: (id: string, part?: string) => void;
+  /** Builder preview: play a block's animation (or, for REPLAY_PAGE, the page transition) once more; `n` goes up each time */
+  replay?: { id: string; n: number } | null;
   /** Builder preview: drag blocks by their grip to reorder */
   onReorder?: (blocks: AppBlock[]) => void;
   /** Builder preview: add a block at a place, and move, copy or delete the selected one */
@@ -80,7 +83,7 @@ const T = {
   card: 'var(--tg-theme-secondary-bg-color, #f3f4f6)',
 };
 
-export default function AppRenderer({ app, stats, handlers, selectedId, selectedPart, onSelect, onReorder, controls, pageId, onPage, className }: Props) {
+export default function AppRenderer({ app, stats, handlers, selectedId, selectedPart, onSelect, replay, onReorder, controls, pageId, onPage, className }: Props) {
   const preview = !!onSelect;
   const { t } = useT();
 
@@ -206,8 +209,8 @@ export default function AppRenderer({ app, stats, handlers, selectedId, selected
           <ToolButton label={t('Delete')} onClick={() => controls.remove(block.id)} danger><Trash2 className="w-4 h-4" /></ToolButton>
         </div>
       )}
-      <Reveal key={preview ? 'edit' : 'view'} block={block} active={!preview}>
-        <PartContext.Provider value={{ preview, selected: selectedId === block.id ? selectedPart ?? null : null }}>
+      <Reveal key={preview ? 'edit' : 'view'} block={block} active={!preview} replay={replay?.id === block.id ? replay.n : 0}>
+        <PartContext.Provider value={{ preview: preview && hasPickableParts(block.type), selected: selectedId === block.id ? selectedPart ?? null : null }}>
           {partStyle(block, BLOCK_PART) ? (
             <div className="h-full" style={partCss(partStyle(block, BLOCK_PART))}>
               <Block block={block} app={app} stats={stats} handlers={handlers} onPage={go} />
@@ -293,7 +296,7 @@ export default function AppRenderer({ app, stats, handlers, selectedId, selected
           renderItem={(block, i, handle) => wrap(block, i, handle)}
         />
       ) : (
-        <div key={page.id} className={`grid ${nav && app.transition && app.transition !== 'none' ? `app-page-${app.transition}` : ''}`} style={gridStyle(nav === 'menu')}>
+        <div key={`${page.id}:${replay?.id === REPLAY_PAGE ? replay.n : 0}`} className={`grid ${nav && app.transition && app.transition !== 'none' ? `app-page-${app.transition}` : ''}`} style={gridStyle(nav === 'menu')}>
           {blocks.map((block, i) => (
             <div key={block.id} style={cellStyle(block)}>
               {wrap(block, i)}
@@ -345,15 +348,41 @@ const DURATION: Record<AnimSpeed, number> = { fast: 300, normal: 600, slow: 1000
 const DELAY: Record<AnimDelay, number> = { short: 200, long: 500 };
 const prefersStill = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/** Plays a block's animation when it scrolls into view. Not in the builder's edit view (blocks stay put while you edit); Try it shows it. */
-function Reveal({ block, active, children }: { block: AppBlock; active: boolean; children: React.ReactNode }) {
+/** The `replay` id that plays the page transition instead of a block's animation */
+export const REPLAY_PAGE = '@page';
+
+/**
+ * Plays a block's animation when it scrolls into view. The builder's edit view keeps blocks still while you
+ * edit, except that when you pick an animation (`replay` goes up) the block plays it once, as people will see it.
+ */
+function Reveal({ block, active, replay, children }: { block: AppBlock; active: boolean; replay: number; children: React.ReactNode }) {
   const anim = block.anim;
-  const still = !active || !anim || anim === 'pulse' || prefersStill() || typeof IntersectionObserver === 'undefined';
-  const [shown, setShown] = useState(still);
+  if (!anim || prefersStill()) return <>{children}</>;
+  if (anim === 'pulse') {
+    // Always pulsing for people; in the builder it pulses a few times when picked
+    if (active) return <div className="app-pulse h-full">{children}</div>;
+    return replay ? <div key={replay} className="app-pulse h-full" style={{ animationIterationCount: 3 }}>{children}</div> : <>{children}</>;
+  }
+  if (active) return <RevealOnScroll block={block} anim={anim}>{children}</RevealOnScroll>;
+  return replay ? <RevealNow key={replay} block={block} anim={anim}>{children}</RevealNow> : <>{children}</>;
+}
+
+const revealStyle = (block: AppBlock, anim: Exclude<BlockAnimation, 'pulse'>, shown: boolean): React.CSSProperties => {
+  const ms = DURATION[block.animSpeed ?? 'normal'];
+  const delay = block.animDelay ? DELAY[block.animDelay] : 0;
+  return {
+    opacity: shown ? 1 : 0,
+    transform: shown ? 'none' : REVEAL_FROM[anim],
+    transition: `opacity ${ms}ms ease ${delay}ms, transform ${ms}ms ease ${delay}ms`,
+  };
+};
+
+function RevealOnScroll({ block, anim, children }: { block: AppBlock; anim: Exclude<BlockAnimation, 'pulse'>; children: React.ReactNode }) {
+  const [shown, setShown] = useState(typeof IntersectionObserver === 'undefined');
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (still || shown || !el) return;
+    if (shown || !el) return;
     const watcher = new IntersectionObserver(([entry]) => {
       if (entry?.isIntersecting) {
         setShown(true);
@@ -362,25 +391,22 @@ function Reveal({ block, active, children }: { block: AppBlock; active: boolean;
     }, { threshold: 0.1 });
     watcher.observe(el);
     return () => watcher.disconnect();
-  }, [still, shown]);
+  }, [shown]);
+  return <div ref={ref} className="h-full" style={revealStyle(block, anim, shown)}>{children}</div>;
+}
 
-  if (!anim || !active) return <>{children}</>;
-  if (anim === 'pulse') return <div className="app-pulse h-full">{children}</div>;
-  const ms = DURATION[block.animSpeed ?? 'normal'];
-  const delay = block.animDelay ? DELAY[block.animDelay] : 0;
-  return (
-    <div
-      ref={ref}
-      className="h-full"
-      style={{
-        opacity: shown ? 1 : 0,
-        transform: shown ? 'none' : REVEAL_FROM[anim],
-        transition: `opacity ${ms}ms ease ${delay}ms, transform ${ms}ms ease ${delay}ms`,
-      }}
-    >
-      {children}
-    </div>
-  );
+/** Starts hidden and shows itself on the next frames, so the animation plays as soon as it appears */
+function RevealNow({ block, anim, children }: { block: AppBlock; anim: Exclude<BlockAnimation, 'pulse'>; children: React.ReactNode }) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    let second = 0;
+    const first = requestAnimationFrame(() => (second = requestAnimationFrame(() => setShown(true))));
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, []);
+  return <div className="h-full" style={revealStyle(block, anim, shown)}>{children}</div>;
 }
 
 /** Loads the web fonts the app uses, once, when some block asks for one */

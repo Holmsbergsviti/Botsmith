@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { partInfo } from './parts';
+import { hasPickableParts, partInfo } from './parts';
 
 describe('partInfo', () => {
   it('finds the parts of a block', () => {
@@ -16,5 +16,16 @@ describe('partInfo', () => {
     expect(partInfo('faq', 'rows.0.label')).toBeUndefined();
     expect(partInfo('faq', 'items.0.nope')).toBeUndefined();
     expect(partInfo('text', 'items.0.q')).toBeUndefined();
+  });
+});
+
+describe('hasPickableParts', () => {
+  it('is false for blocks with a single part, true for blocks with several or with rows', () => {
+    expect(hasPickableParts('text')).toBe(false);
+    expect(hasPickableParts('button')).toBe(false);
+    expect(hasPickableParts('video')).toBe(false);
+    expect(hasPickableParts('header')).toBe(true);
+    expect(hasPickableParts('faq')).toBe(true);
+    expect(hasPickableParts('gallery')).toBe(true);
   });
 });

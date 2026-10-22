@@ -136,3 +136,9 @@ export function partInfo(type: AppBlockType, key: string): PartTarget | undefine
   const part = group && parsed && parsed.array === group.array ? group.parts.find((p) => p.key === parsed.field) : undefined;
   return group && parsed && part ? { ...part, key, row: { array: group.array, index: parsed.index, noun: group.noun } } : undefined;
 }
+
+/**
+ * Whether clicking a block in the preview should pick one of its parts. A block with a single part (a text, a
+ * button, a video) is styled as a whole instead: clicking it opens the block, whose Look section has everything.
+ */
+export const hasPickableParts = (type: AppBlockType): boolean => partsOf(type).length > 1 || !!BLOCK_ROWS[type];

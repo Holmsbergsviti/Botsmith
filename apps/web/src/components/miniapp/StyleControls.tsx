@@ -4,7 +4,7 @@ import { appFonts, fontWeights, shadows, stylePart, partStyle, textAligns, BLOCK
 import ImageField from '../ImageField';
 import Input from '../ui/Input';
 import { APP_FONTS } from './partStyle';
-import { BLOCK_ROWS, partInfo, partsOf, type PartKind } from './parts';
+import { BLOCK_ROWS, hasPickableParts, partInfo, partsOf, type PartKind } from './parts';
 import { useT } from '../../i18n';
 
 // The "Look" part of the block inspector: colours, text, box, border, shadow and an icon, for the block itself
@@ -140,7 +140,7 @@ export function StyleFields({ style = {}, onChange, kind }: { style?: PartStyle;
 /** The "Look" section of a block: the whole block's box and text, plus a button's own look */
 export default function StyleControls({ block, onChange, onPart }: { block: AppBlock; onChange: (block: AppBlock) => void; onPart?: (part: string) => void }) {
   const { t } = useT();
-  const parts = block.type === 'button' ? [] : partsOf(block.type);
+  const parts = hasPickableParts(block.type) ? partsOf(block.type) : [];
   const rows = BLOCK_ROWS[block.type];
   const styled = Object.keys(block.styles ?? {}).length > 0;
   const part = (key: string) => (patch: Partial<PartStyle>) => onChange(stylePart(block, key, patch));

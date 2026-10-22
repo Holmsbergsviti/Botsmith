@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { MiniApp } from '@hob/flow';
 import AppRenderer from './AppRenderer';
-import { BLOCK_ROWS, partsOf } from './parts';
+import { BLOCK_ROWS, hasPickableParts, partsOf } from './parts';
 
 const stats = { progress: {}, leaderboard: [] };
 const handlers = { onSubmit: async () => {}, onBuy: async () => {}, onLink: () => {}, onClose: () => {} };
@@ -64,12 +64,12 @@ describe('styled parts', () => {
     expect(html).toContain('font-style:italic');
   });
   it('marks parts for clicking only in the builder preview', () => {
-    const block = { id: 't', type: 'text' as const, text: 'Hi' };
+    const block = { id: 't', type: 'header' as const, title: 'Hi' };
     expect(render([block])).not.toContain('data-part');
     const preview = renderToStaticMarkup(
-      <AppRenderer app={{ version: 1, buttonText: 'Open', accent: '#112233', blocks: [block] }} stats={stats} handlers={handlers} onSelect={() => {}} selectedId="t" selectedPart="text" />,
+      <AppRenderer app={{ version: 1, buttonText: 'Open', accent: '#112233', blocks: [block] }} stats={stats} handlers={handlers} onSelect={() => {}} selectedId="t" selectedPart="title" />,
     );
-    expect(preview).toContain('data-part="text"');
+    expect(preview).toContain('data-part="title"');
     expect(preview).toContain('outline-violet-500');
   });
 });
@@ -100,7 +100,9 @@ describe('the parts the inspector offers', () => {
       );
       for (const part of partsOf(block.type)) {
         if (block.type === 'countdown' && part.key === 'done') continue; // only shown once the time is up
-        expect(html, `${block.type} › ${part.key}`).toContain(`data-part="${part.key}"`);
+        // A block with one part is styled as a whole, so clicking it picks the block
+        if (hasPickableParts(block.type)) expect(html, `${block.type} › ${part.key}`).toContain(`data-part="${part.key}"`);
+        else expect(html, `${block.type} › ${part.key}`).not.toContain('data-part');
       }
     }
   });

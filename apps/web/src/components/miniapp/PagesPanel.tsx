@@ -13,13 +13,15 @@ interface Props {
   onChange: (fn: (app: MiniApp) => MiniApp) => void;
   onAdd: () => void;
   onRemove: (id: string) => void;
+  /** Shows the page transition in the preview */
+  onPlay?: () => void;
 }
 
 const field =
   'px-2.5 py-1.5 border border-gray-200 rounded-lg text-sm bg-white text-hob-charcoal outline-none focus:border-hob-indigo focus:ring-2 focus:ring-hob-indigo/20';
 
 /** The app's pages: how people move between them, and each page's name, emoji and order */
-export default function PagesPanel({ app, current, onSelect, onChange, onAdd, onRemove }: Props) {
+export default function PagesPanel({ app, current, onSelect, onChange, onAdd, onRemove, onPlay }: Props) {
   const { t } = useT();
   const pages = appPages(app, t('Home'));
   const nav: AppNavStyle = app.nav ?? 'menu';
@@ -74,7 +76,7 @@ export default function PagesPanel({ app, current, onSelect, onChange, onAdd, on
           <p className="mb-1 text-xs text-gray-500">{t('Moving between pages')}</p>
           <div className="flex gap-1 rounded-xl border border-gray-200 bg-white p-0.5" role="group" aria-label={t('Page transition')}>
             {pageTransitions.map((tr) => (
-              <button key={tr} type="button" aria-pressed={(app.transition ?? 'none') === tr} className={segment((app.transition ?? 'none') === tr)} onClick={() => onChange((a) => ({ ...a, transition: tr === 'none' ? undefined : tr }))}>
+              <button key={tr} type="button" aria-pressed={(app.transition ?? 'none') === tr} className={segment((app.transition ?? 'none') === tr)} onClick={() => { onChange((a) => ({ ...a, transition: tr === 'none' ? undefined : tr })); if (tr !== 'none') onPlay?.(); }}>
                 {tr === 'none' ? t('No animation') : tr === 'fade' ? t('Fade') : t('Slide')}
               </button>
             ))}
