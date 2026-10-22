@@ -18,6 +18,8 @@ interface Message {
   from?: TelegramIdentity;
   chat: { id: number; type: string };
   text?: string;
+  /** Service message: the person created a bot that this bot manages */
+  managed_bot_created?: { bot?: TelegramIdentity; bot_user?: TelegramIdentity };
 }
 interface CallbackQuery {
   id: string;
@@ -142,18 +144,32 @@ async function handleUpdate(fastify: FastifyInstance, token: string, update: Upd
       ...(keyboard ? { reply_markup: { inline_keyboard: keyboard } } : {}),
     });
 
-  // A bot was created for someone through "Create my bot in Telegram": connect it to the draft that was waiting
-  if (update.managed_bot) {
-    const { user: creator, bot_user: created } = update.managed_bot;
+  // An update of a kind this bot does not handle: write down its name, so a managed bot that arrives under another name shows up
+  const kinds = Object.keys(update).filter((k) => k !== 'update_id');
+  if (!kinds.some((k) => ['message', 'callback_query', 'managed_bot'].includes(k))) {
+    return void (await noteManagedEvent(fastify.prisma, 'other', 0, undefined, `unhandled update: ${kinds.join(', ') || 'empty'}`));
+  }
+
+  // A bot was created for someone through "Create my bot in Telegram": connect it to the draft that was waiting.
+  // Telegram reports it as a managed_bot update, and also as a service message in the chat with the Botsmith bot.
+  const created =
+    update.managed_bot
+      ? { source: 'update', creator: update.managed_bot.user, botUser: update.managed_bot.bot_user }
+      : update.message?.managed_bot_created && update.message.from
+        ? { source: 'message', creator: update.message.from, botUser: update.message.managed_bot_created.bot ?? update.message.managed_bot_created.bot_user }
+        : null;
+  if (created) {
+    if (!created.botUser) return void (await noteManagedEvent(fastify.prisma, created.source, created.creator.id, undefined, 'failed: no bot in the update'));
+    const { creator, botUser } = created;
     const claimed = await claimManagedBot(
       fastify.prisma,
-      { creatorId: creator.id, botUser: { id: created.id, username: created.username } },
+      { creatorId: creator.id, botUser: { id: botUser.id, username: botUser.username } },
       {
         getToken: (botUserId) => botApi<string>(token, 'getManagedBotToken', { user_id: botUserId }),
         goLive: (draft, botToken, startFresh) => goLive(fastify, draft, botToken, startFresh),
       },
     );
-    noteManagedEvent(creator.id, created.username, claimed.ok ? 'connected' : `${claimed.reason}${claimed.ok ? '' : claimed.message ? `: ${claimed.message}` : ''}`);
+    await noteManagedEvent(fastify.prisma, created.source, creator.id, botUser.username, claimed.ok ? 'connected' : claimed.reason === 'failed' ? `failed: ${claimed.message ?? 'unknown'}` : claimed.reason);
     if (claimed.ok) {
       const handle = claimed.bot.username ? `@${claimed.bot.username}` : claimed.bot.name;
       // Only reachable if the person has talked to the Botsmith bot; the website shows it going live either way
