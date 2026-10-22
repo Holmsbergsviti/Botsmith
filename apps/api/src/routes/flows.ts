@@ -1,11 +1,18 @@
 import { FastifyPluginAsync, FastifyRequest } from 'fastify';
+import { z } from 'zod';
 import { Prisma } from '@hob/db';
 import { commandMenu, emptyFlow, flowSchema } from '@hob/flow';
 import { NO_CARD_WARNING, ownerCanSell } from '../lib/billing.js';
 import { decryptToken } from '../lib/crypto.js';
-import { setMyCommands } from '../lib/telegram.js';
+import { sendFlowMessage, setMyCommands } from '../lib/telegram.js';
 import { accessibleBot } from '../lib/access.js';
-import { removeSubmission } from '../lib/submissions.js';
+import { cancelSubmissions, removeSubmission } from '../lib/submissions.js';
+
+const cancelBody = z.object({
+  ids: z.array(z.string().min(1).max(40)).min(1).max(100),
+  message: z.string().trim().max(500).optional(),
+  notify: z.boolean().default(true),
+});
 
 // Mounted under /api/bots/:id
 
@@ -132,6 +139,23 @@ const flowRoutes: FastifyPluginAsync = async (fastify) => {
     const { submissionId } = request.params as { submissionId: string };
     if (!(await removeSubmission(fastify.prisma, bot.id, submissionId))) return reply.status(404).send({ error: 'Submission not found' });
     return reply.send({ ok: true });
+  });
+
+  // Cancel bookings (or remove answers) in bulk. Customers with a booking are told, with the owner's message if there is one.
+  fastify.post('/submissions/delete', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const bot = await ownedBot(request);
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    const body = cancelBody.safeParse(request.body);
+    if (!body.success) return reply.status(400).send({ error: 'Choose what to delete' });
+    const token = decryptToken(bot.token);
+    const result = await cancelSubmissions(fastify.prisma, bot.id, body.data.ids, {
+      botName: bot.name,
+      message: body.data.message,
+      notify: body.data.notify,
+      send: async (telegramUserId, text) => (await sendFlowMessage(token, telegramUserId, { text })).ok,
+    });
+    if (!result.removed) return reply.status(404).send({ error: 'Nothing to delete' });
+    return reply.send(result);
   });
 
   fastify.get('/payments', { preHandler: [fastify.authenticate] }, async (request, reply) => {
