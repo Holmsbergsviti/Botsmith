@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Style every line and picture in your Mini App': 'Оформляйте каждую строку и картинку в Mini App',
+  'Click a title, a line of text, a caption, a picture or a button in the preview to style just that one: colour, size, font, corners, border, shadow, and an emoji or picture next to it': 'Нажмите на заголовок, строку текста, подпись, картинку или кнопку в предпросмотре, чтобы оформить только её: цвет, размер, шрифт, углы, рамку, тень и эмодзи или картинку рядом',
+  'The parts of the selected block are also listed in its Look section, so you can pick them without clicking': 'Элементы выбранного блока также перечислены в разделе «Оформление», так что их можно выбрать без клика',
   'Style your Mini App blocks': 'Оформление блоков Mini App',
   'Every block now has a Look section: text and background colours, size, weight, alignment, a font, rounded corners, a border and a shadow': 'У каждого блока теперь есть раздел «Оформление»: цвета текста и фона, размер, толщина, выравнивание, шрифт, скруглённые углы, рамка и тень',
   'Buttons also get their own look, with an emoji or a picture next to the label': 'У кнопок есть своё оформление, а рядом с текстом можно добавить эмодзи или картинку',

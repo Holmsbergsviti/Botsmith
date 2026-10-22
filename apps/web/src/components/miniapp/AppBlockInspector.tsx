@@ -3,7 +3,8 @@ import ImageField from '../ImageField';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { GRID_COLUMNS, HOME_PAGE, MIN_HEIGHT_PX, MIN_SPAN, animDelays, animSpeeds, appFieldTypes, blockAnimations, blockHeightPx, blockHeights, blockSpan, blockStart, blockWidths, centeredStart, heightPresetPx, resizeBlock, widthSpans, type AppBlock, type BlockHeight, type BlockWidth, type SizePatch } from '@hob/flow';
 import Input from '../ui/Input';
-import StyleControls from './StyleControls';
+import StyleControls, { PartPanel } from './StyleControls';
+import { partInfo } from './parts';
 import Textarea from '../ui/Textarea';
 import Button from '../ui/Button';
 import SortableList from '../ui/SortableList';
@@ -18,6 +19,9 @@ interface Props {
   onMove: (dir: -1 | 1) => void;
   /** The app's pages, for a button that goes to one of them */
   pages: { id: string; title: string }[];
+  /** The part of the block being styled (clicked in the preview), and a way to open or leave one */
+  part?: string | null;
+  onPart?: (part: string | null) => void;
 }
 
 const selectClass =
@@ -46,7 +50,7 @@ const slug = (label: string) =>
     .replace(/^(\d)/, '_$1')
     .slice(0, 32) || 'field';
 
-export default function AppBlockInspector({ block, onChange, onDelete, onMove, pages }: Props) {
+export default function AppBlockInspector({ block, onChange, onDelete, onMove, pages, part, onPart }: Props) {
   const { t } = useT();
   const meta = APP_BLOCKS[block.type];
   const optionalUrl = (v: string) => v.trim() || undefined;
@@ -64,6 +68,10 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
     for (let n = 2; taken.has(candidate); n++) candidate = `${name}_${n}`;
     return candidate;
   };
+
+  if (part && partInfo(block.type, part)) {
+    return <PartPanel block={block} part={part} onChange={onChange} onBack={() => onPart?.(null)} />;
+  }
 
   return (
     <div className="space-y-4">
@@ -425,7 +433,7 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
           max={30}
         />
       )}
-      <StyleControls block={block} onChange={onChange} />
+      <StyleControls block={block} onChange={onChange} onPart={onPart} />
       <SizeControls block={block} onChange={onChange} />
       <AnimationControls block={block} onChange={onChange} />
     </div>
