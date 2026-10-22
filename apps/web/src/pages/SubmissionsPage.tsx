@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, Download, Eraser, Star, Trash2 } from 'lucide-react';
 import { isBookingRecord } from '@hob/flow';
+import BookingsSection from '../components/BookingsSection';
+import { splitBookings } from '../lib/bookings';
 import { botsApi, flowsApi, type Submission } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
@@ -44,7 +46,9 @@ export default function SubmissionsPage() {
     if (botId) void botsApi.seen(botId, 'submissions').catch(() => undefined);
   }, [botId]);
 
-  const submissions = data?.submissions ?? [];
+  const everything = data?.submissions ?? [];
+  // Bookings have their own section with dates and cancelling; the table below is for form answers
+  const { bookings, others: submissions } = splitBookings(everything);
   const columns = [...new Set(submissions.flatMap((s) => Object.keys(s.data)))];
 
   const remove = async (s: Submission) => {
@@ -87,6 +91,8 @@ export default function SubmissionsPage() {
           <ChevronLeft className="w-4 h-4" /> {bot?.name ?? t('Bot')}
         </Link>
 
+        {bookings.length > 0 && <BookingsSection botId={botId!} bookings={bookings} />}
+
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm">
           <div className="flex flex-wrap items-center gap-3 px-4 sm:px-6 py-4 border-b border-gray-100">
             <h1 className="font-serif text-xl font-bold text-hob-indigo mr-auto">{t('Form submissions')}</h1>
@@ -103,13 +109,15 @@ export default function SubmissionsPage() {
                 </FilterChip>
               ))}
             </div>
-            <Button size="sm" variant="ghost" onClick={downloadCsv} loading={downloading} disabled={!submissions.length}>
+            <Button size="sm" variant="ghost" onClick={downloadCsv} loading={downloading} disabled={!everything.length}>
               <Download className="w-4 h-4" /> CSV
             </Button>
           </div>
 
           {isLoading ? (
             <div className="flex justify-center py-12"><Spinner /></div>
+          ) : !submissions.length && bookings.length ? (
+            <p className="text-center py-10 text-gray-400">{t('No form answers yet. Your bookings are above.')}</p>
           ) : !submissions.length ? (
             <p className="text-center py-16 text-gray-400">
               {withNodes(t('No submissions yet. Add a {block} block to your flow to collect answers.'), { block: <strong>{t('Save form')}</strong> })}

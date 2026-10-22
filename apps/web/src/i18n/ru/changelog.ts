@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'See and cancel bookings, and tell your customers': 'Смотрите и отменяйте записи и сообщайте клиентам',
+  'Bookings now have their own list under Submissions, with the day, time, service and who booked, soonest first': 'У записей теперь свой список в «Заявках»: день, время, услуга и кто записался, ближайшие сверху',
+  'Cancel one booking or several at once. The times become free again': 'Отменяйте одну запись или сразу несколько. Время снова освобождается',
+  'Customers are told in Telegram, and you can add a message saying why': 'Клиентам приходит сообщение в Telegram, и вы можете добавить причину',
   'Bookings that use the services you already listed': 'Запись, которая берёт уже добавленные услуги',
   'A booking block can take its services from a Price list or Feature list, so you write them once and a change shows in both': 'Блок записи может брать услуги из «Прайс-листа» или «Списка»: пишете один раз, и изменение видно в обоих',
   'Right-click a block in the builder (or press and hold on a phone) for a menu: Make a booking from this, Duplicate, Copy and Delete': 'Нажмите правой кнопкой на блок в конструкторе (или удерживайте палец на телефоне), чтобы открыть меню: «Сделать запись из этого», «Дублировать», «Копировать» и «Удалить»',
