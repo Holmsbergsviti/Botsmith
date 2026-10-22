@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Link } from 'react-router-dom';
 import { useT, withNodes } from '../i18n';
+import { insideTelegram } from '../lib/telegramSdk';
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
 const SCRIPT = 'https://accounts.google.com/gsi/client';
@@ -24,9 +25,11 @@ export default function GoogleButton({ onDone, divider = true }: { onDone: (isNe
   const { login } = useAuth();
   const { toast } = useToast();
   const { t, lang } = useT();
+  // Google's sign-in window comes up blank inside Telegram, so it is not offered there
+  const hidden = !CLIENT_ID || insideTelegram();
 
   useEffect(() => {
-    if (!CLIENT_ID) return;
+    if (hidden || !CLIENT_ID) return;
     const render = () => {
       const google = window.google?.accounts.id;
       if (!google || !holder.current) return;
@@ -60,7 +63,7 @@ export default function GoogleButton({ onDone, divider = true }: { onDone: (isNe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!CLIENT_ID) return null;
+  if (hidden) return null;
   return (
     <div className={divider ? 'mb-5' : undefined}>
       <div className="group relative mx-auto h-10 w-full max-w-[400px]">

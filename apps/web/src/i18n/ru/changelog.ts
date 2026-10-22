@@ -1,5 +1,7 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'No more blank page from Google in Telegram': 'Больше никаких пустых страниц от Google в Telegram',
+  'Google refuses to sign people in from inside Telegram and showed a blank page, so the Google button is now left out there. Use Continue with Telegram or email, or open Botsmith in your browser to use Google': 'Google не пускает войти изнутри Telegram и показывал пустую страницу, поэтому кнопки Google там больше нет. Используйте «Продолжить через Telegram» или email, либо откройте Botsmith в браузере, чтобы войти через Google',
   'Sign in with Telegram on the website': 'Вход через Telegram на сайте',
   'The log in and sign up pages now have Continue with Telegram: the Botsmith bot sends you a link that signs you in. Your account is the same one you use in the Telegram app': 'На страницах входа и регистрации появилась кнопка «Продолжить через Telegram»: бот Botsmith присылает ссылку, по которой вы входите. Аккаунт тот же, что и в приложении Telegram',
   'Place Mini App blocks where you want them': 'Размещайте блоки Mini App где хотите',
