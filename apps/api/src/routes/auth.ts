@@ -13,7 +13,7 @@ import { aiAnswersThisMonth } from '../lib/ai.js';
 import { passwordProblem } from '../lib/passwordPolicy.js';
 import { forgetSession, revokeSessions } from '../lib/sessions.js';
 import { adoptGuest, createGuest } from '../lib/guests.js';
-import { managerDiagnosis, managerInfo } from '../lib/managedBots.js';
+import { lastManagedEvent, managerDiagnosis, managerInfo, webhookState } from '../lib/managedBots.js';
 import { LIMITS, blockedFor, clearAttempts, clientIp, recordAttempt, tooMany } from '../lib/throttle.js';
 
 const registerSchema = z.object({
@@ -218,7 +218,7 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
     // managed: the bot may create bots for people (Publish then offers "Create my bot in Telegram")
     const { managed } = await managerInfo();
     // ?why=1 also says what Telegram answered (field names only), for finding out why it is off
-    const why = (_request.query as { why?: string }).why ? { why: managerDiagnosis() } : {};
+    const why = (_request.query as { why?: string }).why ? { why: { getMe: managerDiagnosis(), webhook: await webhookState(), lastManagedEvent: lastManagedEvent() } } : {};
     return reply.send({ username: await botUsername(), managed, ...why });
   });
 

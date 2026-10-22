@@ -3,7 +3,7 @@ import { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import type { Bot } from '@hob/db';
 import { BotError, activateBot, createBotForUser, pauseBot } from '../lib/botService.js';
 import { goLive } from '../lib/goLive.js';
-import { claimManagedBot } from '../lib/managedBots.js';
+import { claimManagedBot, noteManagedEvent } from '../lib/managedBots.js';
 import { upsertTelegramUser, type TelegramIdentity } from '../lib/telegramAccounts.js';
 import { botApi } from '../lib/telegram.js';
 import { makeLoginCode, readLinkCode } from '../lib/loginCode.js';
@@ -153,6 +153,7 @@ async function handleUpdate(fastify: FastifyInstance, token: string, update: Upd
         goLive: (draft, botToken, startFresh) => goLive(fastify, draft, botToken, startFresh),
       },
     );
+    noteManagedEvent(creator.id, created.username, claimed.ok ? 'connected' : `${claimed.reason}${claimed.ok ? '' : claimed.message ? `: ${claimed.message}` : ''}`);
     if (claimed.ok) {
       const handle = claimed.bot.username ? `@${claimed.bot.username}` : claimed.bot.name;
       // Only reachable if the person has talked to the Botsmith bot; the website shows it going live either way
