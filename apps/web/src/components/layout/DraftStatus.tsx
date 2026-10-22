@@ -3,23 +3,27 @@ import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
 
 /**
- * Where the builder's changes are: only on this screen (unsaved), saved as a draft
- * that Telegram doesn't show yet, or live. Save keeps a draft; Publish makes it live.
+ * Where the builder's changes are: only on this screen (about to save by themselves), saved as a draft
+ * that Telegram doesn't show yet, or live. Saving is automatic; Publish makes the draft live.
  */
 export default function DraftStatus({
   dirty,
+  saving,
   unpublished,
   publishedAt,
   className,
 }: {
   dirty: boolean;
+  saving?: boolean;
   unpublished: boolean;
   publishedAt: string | null | undefined;
   className?: string;
 }) {
   const { t, locale } = useT();
   const [dot, text, title] = dirty
-    ? ['bg-amber-400', t('Unsaved changes'), t('Your changes are only on this screen. Save keeps them as a draft; Publish makes them live.')]
+    ? saving
+      ? ['bg-amber-400', t('Saving…'), t('Saving your changes as a draft. Publish makes them live.')]
+      : ['bg-amber-400', t('Unsaved changes'), t('Your changes save by themselves in a few seconds. Publish makes them live.')]
     : !publishedAt
       ? ['bg-gray-300', t('Draft, not live yet'), t('Saved, but people in Telegram see nothing until you Publish.')]
       : unpublished

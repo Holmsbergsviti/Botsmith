@@ -41,6 +41,7 @@ import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
 import HomeLogo from '../components/layout/HomeLogo';
 import DraftStatus from '../components/layout/DraftStatus';
+import { useAutosave } from '../lib/useAutosave';
 import UnsavedBar from '../components/layout/UnsavedBar';
 import EditorHelp from '../components/EditorHelp';
 import { useUnsavedGuard } from '../lib/useUnsavedGuard';
@@ -383,7 +384,8 @@ function FlowEditor() {
         await Promise.allSettled(moved.map((cid) => commandsApi.delete(botId!, cid)));
         qc.invalidateQueries({ queryKey: ['commands', botId] });
       }
-      setDirty(false);
+      // Edits made while this was saving are not in it: they stay unsaved and get their own save
+      if (shown.current.blocks === blocks) setDirty(false);
       qc.invalidateQueries({ queryKey: ['flow', botId] });
       return true;
     } catch (err) {
@@ -408,6 +410,8 @@ function FlowEditor() {
       setPublishing(false);
     }
   };
+
+  useAutosave(blocks, dirty && !problem && !saving && !publishing, save);
 
   // Keyboard shortcuts: save, undo/redo, copy/paste/duplicate, delete, select all, deselect
   useEffect(() => {
@@ -598,7 +602,7 @@ function FlowEditor() {
             <Network className="w-3.5 h-3.5" /> {t('Map')}
           </button>
         </div>
-        <DraftStatus className="hidden md:inline-flex ml-2" dirty={dirty} unpublished={!!remote?.hasUnpublishedChanges} publishedAt={remote?.publishedAt} />
+        <DraftStatus className="hidden md:inline-flex ml-2" dirty={dirty} saving={saving} unpublished={!!remote?.hasUnpublishedChanges} publishedAt={remote?.publishedAt} />
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           {problem && (
             <span className="hidden md:inline-flex items-center gap-1 text-xs text-red-600 max-w-xs truncate" title={tMessage(problem.message)}>
@@ -674,9 +678,7 @@ function FlowEditor() {
         dirty={dirty}
         unpublished={!!remote?.hasUnpublishedChanges}
         published={!!remote?.publishedAt}
-        saving={saving}
         blocked={!!problem}
-        onSave={() => void save()}
       />
 
       <div className="flex-1 flex min-h-0 relative">
