@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'Links work in the test chat',
+    tag: 'Improved',
+    items: [
+      'Link buttons and web addresses in a message now open when you click them while trying your bot',
+      'A link that cannot be followed there, like a Telegram-only one, says it will work on the bot',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'Move and restyle the Mini App menu button',
     tag: 'New',
     items: [

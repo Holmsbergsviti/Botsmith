@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Links work in the test chat': 'Ссылки работают в тестовом чате',
+  'Link buttons and web addresses in a message now open when you click them while trying your bot': 'Кнопки-ссылки и веб-адреса в сообщении теперь открываются по клику, пока вы пробуете бота',
+  'A link that cannot be followed there, like a Telegram-only one, says it will work on the bot': 'Если ссылку там не открыть, например ссылку только для Telegram, чат сообщит, что в боте она сработает',
   'Move and restyle the Mini App menu button': 'Перемещайте и оформляйте кнопку меню в Mini App',
   'Put the ☰ menu button on the left, in the middle or on the right of the top bar, or let it float in any corner': 'Поставьте кнопку меню ☰ слева, посередине или справа в верхней панели или пусть она плавает в любом углу',
   'Change its colours, corners, border, shadow and size, or give it your own emoji or picture': 'Меняйте её цвета, углы, рамку, тень и размер или задайте свой эмодзи или картинку',
