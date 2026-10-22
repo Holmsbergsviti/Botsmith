@@ -88,6 +88,7 @@ export default function PagesPanel({ app, current, onSelect, onChange, onAdd, on
         {pages.map((page, i) => (
           <li
             key={page.id}
+            data-drop-page={page.id}
             className={`flex items-center gap-1.5 rounded-xl border p-1.5 ${page.id === current ? 'border-hob-indigo bg-hob-indigo/5' : 'border-gray-200'}`}
             onClick={() => onSelect(page.id)}
           >

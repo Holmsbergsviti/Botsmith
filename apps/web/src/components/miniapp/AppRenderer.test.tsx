@@ -219,3 +219,39 @@ describe('extra fields of a list', () => {
     expect(html).not.toContain('data-part="items.1.f2"');
   });
 });
+
+describe('selecting several blocks', () => {
+  const blocks: MiniApp['blocks'] = [
+    { id: 'a', type: 'text', text: 'A' },
+    { id: 'b', type: 'text', text: 'B' },
+    { id: 'c', type: 'text', text: 'C' },
+  ];
+  const controls = { insert: () => {}, move: () => {}, duplicate: () => {}, remove: () => {}, resize: () => {} };
+  const preview = (props: object) =>
+    renderToStaticMarkup(<AppRenderer app={{ version: 1, buttonText: 'Open', accent: '#112233', blocks }} stats={stats} handlers={handlers} onSelect={() => {}} controls={controls} {...props} />);
+  it('outlines every selected block', () => {
+    const html = preview({ selectedId: 'a', alsoSelected: ['c'] });
+    expect(html.match(/outline-sky-500/g)).toHaveLength(2);
+  });
+  it('shows the resize handles and the toolbar for a single block only', () => {
+    expect(preview({ selectedId: 'a' })).toContain('Drag to change the width');
+    expect(preview({ selectedId: 'a', alsoSelected: ['c'] })).not.toContain('Drag to change the width');
+  });
+});
+
+describe('moving blocks to another page', () => {
+  const app: MiniApp = {
+    version: 1,
+    buttonText: 'Open',
+    accent: '#112233',
+    blocks: [{ id: 'a', type: 'text', text: 'A' }],
+    pages: [{ id: 'p', title: 'Prices', blocks: [] }],
+    nav: 'tabs',
+  };
+  it('lets the app tabs take a dropped block in the builder, and not for visitors', () => {
+    const builder = renderToStaticMarkup(<AppRenderer app={app} stats={stats} handlers={handlers} onSelect={() => {}} />);
+    expect(builder).toContain('data-drop-page="p"');
+    expect(builder).toContain('data-drop-page="home"');
+    expect(renderToStaticMarkup(<AppRenderer app={app} stats={stats} handlers={handlers} />)).not.toContain('data-drop-page');
+  });
+});

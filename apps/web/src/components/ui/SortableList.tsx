@@ -7,6 +7,7 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DragMoveEvent,
 } from '@dnd-kit/core';
 import {
   SortableContext,
@@ -33,6 +34,11 @@ interface Props<T> {
   grid?: boolean;
   /** Extra classes for each item's wrapper */
   itemClassName?: (item: T, index: number) => string | undefined;
+  /**
+   * Dropping an item on an element marked `data-drop-page` (a page tab, say) hands it over instead of reordering it.
+   * Such an element lights up (`data-drop-over`) while an item is dragged over it.
+   */
+  onDropTarget?: (id: string, target: HTMLElement) => void;
   /** Extra style for each item's wrapper, e.g. which grid columns it takes */
   itemStyle?: (item: T, index: number) => React.CSSProperties | undefined;
 }
@@ -41,14 +47,33 @@ interface Props<T> {
  * A vertical list you can reorder by dragging the grip handle (or with the
  * keyboard: focus the handle, Space, arrow keys, Space).
  */
-export default function SortableList<T>({ items, getId, onReorder, renderItem, className, style, grid, itemClassName, itemStyle }: Props<T>) {
+export default function SortableList<T>({ items, getId, onReorder, renderItem, className, style, grid, itemClassName, itemStyle, onDropTarget }: Props<T>) {
   const sensors = useSensors(
     // A small distance keeps plain clicks on the handle from starting a drag
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
+  // The element marked as a drop target under the pointer, if the drag was made with one
+  const targetAt = (e: { activatorEvent: Event; delta: { x: number; y: number } }): HTMLElement | null => {
+    const start = e.activatorEvent as Partial<PointerEvent>;
+    if (!onDropTarget || typeof start.clientX !== 'number' || typeof start.clientY !== 'number') return null;
+    return document.elementFromPoint(start.clientX + e.delta.x, start.clientY + e.delta.y)?.closest<HTMLElement>('[data-drop-page]') ?? null;
+  };
+  const lit = React.useRef<HTMLElement | null>(null);
+  const light = (el: HTMLElement | null) => {
+    if (lit.current === el) return;
+    lit.current?.removeAttribute('data-drop-over');
+    el?.setAttribute('data-drop-over', '');
+    lit.current = el;
+  };
+  const onDragMove = (e: DragMoveEvent) => light(targetAt(e));
+
+  const onDragEnd = (e: DragEndEvent) => {
+    const { active, over } = e;
+    const target = targetAt(e);
+    light(null);
+    if (target) return onDropTarget!(String(active.id), target);
     if (!over || active.id === over.id) return;
     const from = items.findIndex((i) => getId(i) === active.id);
     const to = items.findIndex((i) => getId(i) === over.id);
@@ -56,7 +81,7 @@ export default function SortableList<T>({ items, getId, onReorder, renderItem, c
   };
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragMove={onDropTarget ? onDragMove : undefined} onDragEnd={onDragEnd} onDragCancel={() => light(null)}>
       <SortableContext items={items.map(getId)} strategy={grid ? rectSortingStrategy : verticalListSortingStrategy}>
         <div className={className} style={style}>
           {items.map((item, index) => (
