@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BarChart3, ChevronLeft, Eraser } from 'lucide-react';
-import { analyticsApi, botsApi, flowsApi } from '../lib/api';
+import { allBlocks } from '@hob/flow';
+import { analyticsApi, appsApi, botsApi, flowsApi } from '../lib/api';
 import Navbar from '../components/layout/Navbar';
 import ResetDataDialog from '../components/ResetDataDialog';
 import Spinner from '../components/ui/Spinner';
 import { BLOCKS, summary } from '../components/flow/blocks';
+import { barWidth, saleName } from '../lib/analytics';
 import { cn } from '../lib/utils';
 import { activeLocale, useT } from '../i18n';
 
@@ -26,8 +28,13 @@ export default function AnalyticsPage() {
     enabled: !!botId,
   });
   const { data: flow } = useQuery({ queryKey: ['flow', botId], queryFn: () => flowsApi.get(botId!).then((r) => r.data.draft), enabled: !!botId });
+  const { data: app } = useQuery({ queryKey: ['app', botId], queryFn: () => appsApi.get(botId!).then((r) => r.data.draft), enabled: !!botId });
   const nodes = new Map((flow?.nodes ?? []).map((n) => [n.id, n]));
-  const maxVisits = Math.max(1, ...(data?.blocks.map((b) => b.visits) ?? []));
+  const appBlocks = app ? allBlocks(app) : [];
+  const flowName = (id: string) => {
+    const node = nodes.get(id);
+    return node ? summary(node) || t(BLOCKS[node.type].label) : undefined;
+  };
 
   return (
     <div className="min-h-screen bg-hob-cream">
@@ -80,52 +87,59 @@ export default function AnalyticsPage() {
               <DailyChart title={t('Active people (sent a message)')} days={data.days} values={data.series.activePeople} />
               <DailyChart title={t('Messages received')} days={data.days} values={data.series.messagesIn} />
               <DailyChart title={t('Stars earned')} days={data.days} values={data.series.stars} unit="⭐" />
+              <DailyChart title={t('Bookings and form answers')} days={data.days} values={data.series.answers} />
             </div>
 
-            <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 space-y-3">
-              <h2 className="font-serif text-xl font-bold text-hob-indigo">{t('Most used blocks')}</h2>
-              <p className="text-sm text-gray-500">
-                {t('How many times each block of your flow ran. A big drop between one block and the next shows where people stop.')}
-              </p>
-              {!data.blocks.length ? (
-                <p className="text-sm text-gray-400 py-6 text-center">{t('No flow activity in this period yet.')}</p>
-              ) : (
-                <table className="w-full text-sm">
-                  <thead className="sr-only">
-                    <tr>
-                      <th>{t('Block')}</th>
-                      <th>{t('Times run')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.blocks.map((b) => {
-                      const node = nodes.get(b.nodeId);
-                      return (
-                        <tr key={b.nodeId} className="border-t border-gray-50">
-                          <td className="py-2 pr-4 w-1/2">
-                            <span className="text-xs text-gray-400 block">{node ? t(BLOCKS[node.type].label) : t('Deleted block')}</span>
-                            <span className="line-clamp-1 text-hob-charcoal">{node ? summary(node) : b.nodeId}</span>
-                          </td>
-                          <td className="py-2">
-                            <div className="flex items-center gap-2">
-                              <div className="flex-1 h-2 rounded-full bg-gray-100">
-                                <div className="h-2 rounded-full bg-hob-indigo" style={{ width: `${(b.visits / maxVisits) * 100}%` }} />
-                              </div>
-                              <span className="w-12 text-right tabular-nums text-gray-600">{b.visits}</span>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              )}
-            </section>
-            <p className="text-xs text-gray-400">{t('Days are counted in UTC. Block counts start from when this page was added.')}</p>
+            <div className="grid md:grid-cols-2 gap-4">
+              <Breakdown
+                title={t('Bookings and form answers')}
+                hint={t('What people sent you from your Mini App in this period. A cancelled booking is not counted.')}
+                empty={t('Nothing yet. Add a form or a booking block to your Mini App.')}
+                rows={data.forms.map((f) => ({ key: f.formName, label: f.formName, tag: f.booking ? t('Booking') : t('Form'), value: f.count, text: String(f.count) }))}
+              />
+              <Breakdown
+                title={t('What sold')}
+                hint={t('What people paid for in Stars in this period, best first.')}
+                empty={t('No sales in this period yet.')}
+                rows={data.sales.map((x) => ({ key: x.nodeId, label: saleName(x.nodeId, flowName, appBlocks) ?? t('Deleted item'), tag: t('Sold: {count}', { count: x.sold }), value: x.stars, text: `${x.stars} ⭐` }))}
+              />
+            </div>
+            <p className="text-xs text-gray-400">{t('Days are counted in UTC.')}</p>
           </>
         )}
       </main>
     </div>
+  );
+}
+
+/** A short list of named rows with a bar each, longest first */
+function Breakdown({ title, hint, empty, rows }: { title: string; hint: string; empty: string; rows: { key: string; label: string; tag: string; value: number; text: string }[] }) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  return (
+    <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 space-y-3">
+      <h2 className="font-serif text-xl font-bold text-hob-indigo">{title}</h2>
+      <p className="text-sm text-gray-500">{hint}</p>
+      {!rows.length ? (
+        <p className="text-sm text-gray-400 py-6 text-center">{empty}</p>
+      ) : (
+        <ul className="text-sm">
+          {rows.map((r) => (
+            <li key={r.key} className="border-t border-gray-50 py-2 space-y-1">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="line-clamp-1 text-hob-charcoal">{r.label}</span>
+                <span className="shrink-0 text-xs text-gray-400">{r.tag}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="flex-1 h-2 rounded-full bg-gray-100">
+                  <div className="h-2 rounded-full bg-hob-indigo" style={{ width: barWidth(r.value, max) }} />
+                </div>
+                <span className="w-16 text-right tabular-nums text-gray-600">{r.text}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

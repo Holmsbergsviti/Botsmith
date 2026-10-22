@@ -286,8 +286,11 @@ export const membershipsApi = {
 export interface Analytics {
   days: string[];
   totalPeople: number;
-  series: { newPeople: number[]; activePeople: number[]; messagesIn: number[]; messagesOut: number[]; stars: number[] };
-  blocks: { nodeId: string; visits: number }[];
+  series: { newPeople: number[]; activePeople: number[]; messagesIn: number[]; messagesOut: number[]; stars: number[]; answers: number[] };
+  /** Bookings and form answers saved in the period, per form (`booking`: its rows are bookings) */
+  forms: { formName: string; count: number; booking: boolean }[];
+  /** What was paid for in Stars, per item. `nodeId` is a flow block id, or `app:<id>` for a Mini App product. */
+  sales: { nodeId: string; sold: number; stars: number }[];
 }
 export const analyticsApi = {
   get: (botId: string, days: number) => api.get<Analytics>(`/bots/${botId}/analytics`, { params: { days } }),
