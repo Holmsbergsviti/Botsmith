@@ -210,6 +210,39 @@ const contact = z.object({
   hours: z.string().max(200).optional(),
 });
 
+// Visitors pick a service, a day and a free time. Each booking is saved under Submissions in `formName`.
+// Days are 0 (Sunday) to 6 (Saturday); times are "HH:MM" on the business's clock, `utcOffset` minutes from UTC.
+const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const booking = z.object({
+  id,
+  ...layout,
+  type: z.literal('booking'),
+  title: z.string().max(80).optional(),
+  formName: z.string().min(1).max(64),
+  services: z
+    .array(
+      z.object({
+        name: z.string().min(1).max(60),
+        price: z.string().max(30).optional(),
+        /** How long it takes, which is how long the time is blocked */
+        minutes: z.number().int().min(5).max(480),
+      }),
+    )
+    .min(1)
+    .max(12),
+  days: z.array(z.number().int().min(0).max(6)).min(1).max(7),
+  opens: clockTime,
+  closes: clockTime,
+  /** Gap between start times; 30 when left out */
+  stepMinutes: z.number().int().min(5).max(240).optional(),
+  /** How many days from today people can book */
+  daysAhead: z.number().int().min(1).max(90),
+  utcOffset: z.number().int().min(-720).max(840),
+  askPhone: z.boolean().optional(),
+  submitLabel: z.string().max(30).optional(),
+  successText: z.string().max(300).optional(),
+});
+
 // The visitor's own list (films to watch, wishes, notes), saved to their account in this bot.
 // Same storage as the bot's "Save to list" and "Show list" blocks: a list with the same name is the same list.
 const mylist = z.object({
@@ -294,6 +327,7 @@ export const appBlockSchema = z.discriminatedUnion('type', [
   reviews,
   rows,
   mylist,
+  booking,
 ]);
 
 // An app can have several pages. The first one ("home") is `blocks`; the others are `pages`.
@@ -349,6 +383,14 @@ export const appSchema = z
       }
       if (b.type === 'list' && new Set(b.fields?.map((f) => f.key)).size !== (b.fields?.length ?? 0)) {
         ctx.addIssue({ code: 'custom', message: 'Two fields of a list have the same key' });
+      }
+      if (b.type === 'booking') {
+        if (b.opens >= b.closes) ctx.addIssue({ code: 'custom', message: 'The booking block must open before it closes' });
+        if (new Set(b.days).size !== b.days.length) ctx.addIssue({ code: 'custom', message: 'The booking block lists a day twice' });
+        const longest = Math.max(...b.services.map((s) => s.minutes));
+        const [oh = 0, om = 0] = b.opens.split(':').map(Number);
+        const [ch = 0, cm = 0] = b.closes.split(':').map(Number);
+        if (ch * 60 + cm - (oh * 60 + om) < longest) ctx.addIssue({ code: 'custom', message: 'A service takes longer than the opening hours' });
       }
       if (b.type === 'contact' && !(b.phone || b.email || b.address || b.mapUrl || b.hours)) {
         ctx.addIssue({ code: 'custom', message: 'The contact card needs at least one detail' });
