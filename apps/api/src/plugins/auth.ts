@@ -1,6 +1,7 @@
-import { FastifyPluginAsync, FastifyRequest } from 'fastify';
+import { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
 import { SESSION_ENDED, sessionIsValid, sessionState } from '../lib/sessions.js';
+import { GUEST_SIGN_UP, guestDenied } from '../lib/guests.js';
 
 export interface JwtPayload {
   userId: string;
@@ -17,17 +18,22 @@ declare module '@fastify/jwt' {
 
 declare module 'fastify' {
   interface FastifyInstance {
-    authenticate: (request: FastifyRequest) => Promise<void>;
+    authenticate: (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
   }
 }
 
 const authPlugin: FastifyPluginAsync = async (fastify) => {
-  fastify.decorate('authenticate', async (request: FastifyRequest) => {
+  fastify.decorate('authenticate', async (request: FastifyRequest, reply: FastifyReply) => {
     await request.jwtVerify();
     // A valid signature isn't enough: the account must still exist and the session must not have been ended
     const { userId, iat } = request.user as JwtPayload & { iat?: number };
-    if (!sessionIsValid(await sessionState(fastify, userId), iat)) {
+    const state = await sessionState(fastify, userId);
+    if (!sessionIsValid(state, iat)) {
       throw Object.assign(new Error(SESSION_ENDED), { statusCode: 401 });
+    }
+    // Someone who has not signed up yet can build and try, but not connect a bot or use anything that costs money
+    if (state.isGuest && guestDenied(request.method, request.routeOptions.url ?? '')) {
+      return reply.status(403).send({ error: GUEST_SIGN_UP });
     }
   });
 };

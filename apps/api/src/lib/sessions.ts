@@ -9,6 +9,8 @@ export interface SessionState {
   exists: boolean;
   /** Milliseconds; tokens issued before this are refused */
   validAfter: number;
+  /** A guest account: someone who has not signed up yet (see lib/guests.ts) */
+  isGuest?: boolean;
 }
 
 /** Whether a token issued at `iat` (seconds) still counts. */
@@ -25,8 +27,8 @@ const cache = new Map<string, { at: number; state: SessionState }>();
 export async function sessionState(fastify: FastifyInstance, userId: string): Promise<SessionState> {
   const hit = cache.get(userId);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.state;
-  const user = await fastify.prisma.user.findUnique({ where: { id: userId }, select: { sessionsValidAfter: true } });
-  const state: SessionState = { exists: !!user, validAfter: user?.sessionsValidAfter?.getTime() ?? 0 };
+  const user = await fastify.prisma.user.findUnique({ where: { id: userId }, select: { sessionsValidAfter: true, isGuest: true } });
+  const state: SessionState = { exists: !!user, validAfter: user?.sessionsValidAfter?.getTime() ?? 0, isGuest: user?.isGuest ?? false };
   if (cache.size > 5_000) cache.clear();
   cache.set(userId, { at: Date.now(), state });
   return state;
@@ -35,5 +37,10 @@ export async function sessionState(fastify: FastifyInstance, userId: string): Pr
 /** Ends every sign-in made so far. Token times are whole seconds, so the cut-off is too: a token made right after still works. */
 export async function revokeSessions(fastify: FastifyInstance, userId: string): Promise<void> {
   await fastify.prisma.user.update({ where: { id: userId }, data: { sessionsValidAfter: new Date(Math.floor(Date.now() / 1000) * 1000) } });
+  cache.delete(userId);
+}
+
+/** Forget what we know of an account, after it was deleted or changed (a guest whose bots moved to a real account) */
+export function forgetSession(userId: string): void {
   cache.delete(userId);
 }

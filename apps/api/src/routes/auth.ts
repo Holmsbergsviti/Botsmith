@@ -11,7 +11,8 @@ import { estimateBill } from '@hob/flow';
 import { botLimit, monthlyPeople, planInfo, starsEarned } from '../lib/plans.js';
 import { aiAnswersThisMonth } from '../lib/ai.js';
 import { passwordProblem } from '../lib/passwordPolicy.js';
-import { revokeSessions } from '../lib/sessions.js';
+import { forgetSession, revokeSessions } from '../lib/sessions.js';
+import { adoptGuest, createGuest } from '../lib/guests.js';
 import { LIMITS, blockedFor, clearAttempts, clientIp, recordAttempt, tooMany } from '../lib/throttle.js';
 
 const registerSchema = z.object({
@@ -37,6 +38,7 @@ const passwordSchema = z.object({
 const deleteSchema = z.object({ password: z.string().optional(), confirm: z.string().optional() });
 
 const googleSchema = z.object({ credential: z.string().min(1) });
+const adoptSchema = z.object({ guestToken: z.string().min(1).max(2000) });
 const loginCodeSchema = z.object({ code: z.string().min(1).max(500) });
 
 // The Botsmith bot's @username, for the website's "Continue with Telegram" button
@@ -90,6 +92,39 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
     return reply.status(201).send({ token, user: { id: user.id, email: user.email, createdAt: user.createdAt } });
   });
 
+  // Start building before signing up: a guest account with its own sign-in token
+  fastify.post('/guest', async (request, reply) => {
+    const limits = [LIMITS.guestIp(clientIp(request))];
+    const wait = await blockedFor(fastify, limits);
+    if (wait) return reply.status(429).send({ error: tooMany(wait) });
+    await recordAttempt(fastify, limits);
+
+    const user = await createGuest(fastify.prisma);
+    const token = fastify.jwt.sign({ userId: user.id });
+    return reply.status(201).send({ token, user: { id: user.id, email: null, isGuest: true, createdAt: user.createdAt } });
+  });
+
+  // After signing up or in: bring over what was built as a guest in this browser
+  fastify.post('/adopt', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const body = adoptSchema.safeParse(request.body);
+    if (!body.success) return reply.status(400).send({ error: 'Validation error' });
+    let guestId: string;
+    try {
+      guestId = fastify.jwt.verify<{ userId: string }>(body.data.guestToken).userId;
+    } catch {
+      return reply.status(400).send({ error: 'That draft is no longer available' });
+    }
+    const result = await adoptGuest(fastify.prisma, guestId, request.user.userId);
+    if (!result.ok) {
+      if (result.reason === 'limit') {
+        return reply.status(409).send({ error: 'Your draft could not be added: your plan has no room for another bot. Delete one, or upgrade on your Account page, then sign in again.' });
+      }
+      return reply.status(404).send({ error: 'That draft is no longer available' });
+    }
+    forgetSession(guestId);
+    return reply.send({ moved: result.moved });
+  });
+
   fastify.post('/login', async (request, reply) => {
     const result = loginSchema.safeParse(request.body);
     if (!result.success) {
@@ -127,6 +162,7 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
         telegramName: true,
         telegramId: true,
         passwordHash: true,
+        isGuest: true,
         usageWarning: false,
         createdAt: true,
         updatedAt: true,

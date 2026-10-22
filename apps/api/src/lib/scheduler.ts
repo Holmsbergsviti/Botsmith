@@ -11,6 +11,7 @@ import { reportUsage } from './billing.js';
 import { pruneAttempts } from './throttle.js';
 import { pauseIdleBots } from './idle.js';
 import { checkBotKeys } from './notices.js';
+import { deleteStaleGuests } from './guests.js';
 
 // Runs work that is due: conversations continuing after a Wait block, scheduled
 // channel posts, giveaway draws, ended memberships, scheduled and repeating broadcasts, and broadcasts nobody is
@@ -73,6 +74,7 @@ export async function runDueJobs(fastify: FastifyInstance, budgetMs = 20_000): P
   if (now.getUTCMinutes() === 0) await pruneAttempts(fastify).catch(() => undefined);
   if (now.getUTCMinutes() === 0) await checkUsageWarnings(fastify, now).catch((err) => fastify.log.warn({ err }, 'Usage check failed'));
   // Once an hour: report each billed owner's period-to-date amount to Lemon Squeezy
+  if (now.getUTCMinutes() === 5) await deleteStaleGuests(fastify.prisma, now.getTime()).catch((err) => fastify.log.warn({ err }, 'Guest cleanup failed'));
   if (now.getUTCMinutes() === 15) await pauseIdleBots(fastify, now).catch((err) => fastify.log.warn({ err }, 'Idle check failed'));
   if (now.getUTCMinutes() === 45) await checkBotKeys(fastify).catch((err) => fastify.log.warn({ err }, 'Key check failed'));
   if (now.getUTCMinutes() === 30) await reportUsage(fastify).catch((err) => fastify.log.warn({ err }, 'Usage report failed'));
