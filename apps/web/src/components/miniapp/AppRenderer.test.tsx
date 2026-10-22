@@ -255,3 +255,44 @@ describe('moving blocks to another page', () => {
     expect(renderToStaticMarkup(<AppRenderer app={app} stats={stats} handlers={handlers} />)).not.toContain('data-drop-page');
   });
 });
+
+describe('the menu button', () => {
+  const app: MiniApp = {
+    version: 1,
+    buttonText: 'Open',
+    accent: '#112233',
+    blocks: [{ id: 'a', type: 'text', text: 'A' }],
+    pages: [{ id: 'p', title: 'Prices', blocks: [] }],
+  };
+  const html = (patch: Partial<MiniApp>) => renderToStaticMarkup(<AppRenderer app={{ ...app, ...patch }} stats={stats} handlers={handlers} />);
+  const barFirst = (markup: string) => markup.indexOf('aria-label="Menu"') < markup.indexOf('Home');
+
+  it('sits left in the bar by default, with the page name after it', () => {
+    expect(barFirst(html({}))).toBe(true);
+  });
+  it('can move to the right of the bar, after the page name', () => {
+    const markup = html({ menuPos: 'right' });
+    expect(barFirst(markup)).toBe(false);
+    expect(markup).toContain('ml-auto');
+  });
+  it('can sit in the middle of the bar', () => {
+    expect(html({ menuPos: 'center' })).toContain('grid-cols-[1fr_auto_1fr]');
+  });
+  it('can float in a corner without a bar', () => {
+    for (const [pos, edge, side] of [['top-left', 'top-3', 'left-3'], ['top-right', 'top-3', 'right-3'], ['bottom-left', 'bottom-3', 'left-3'], ['bottom-right', 'bottom-3', 'right-3']] as const) {
+      const markup = html({ menuPos: pos });
+      expect(markup).not.toContain('border-b');
+      expect(markup).toContain(`rounded-full shadow-lg ${edge} ${side}`);
+    }
+  });
+  it('wears the look it was given, including its own emoji', () => {
+    const markup = html({ menuStyle: { bg: '#ff0000', color: '#00ff00', radius: 4, emoji: '🍔' } });
+    expect(markup).toContain('background:#ff0000');
+    expect(markup).toContain('color:#00ff00');
+    expect(markup).toContain('🍔');
+  });
+  it('has no menu button with a single page or with tabs', () => {
+    expect(renderToStaticMarkup(<AppRenderer app={{ ...app, pages: undefined, menuPos: 'top-right' }} stats={stats} handlers={handlers} />)).not.toContain('aria-label="Menu"');
+    expect(html({ nav: 'tabs', menuPos: 'top-right' })).not.toContain('aria-label="Menu"');
+  });
+});

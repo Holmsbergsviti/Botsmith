@@ -1,10 +1,25 @@
 import React from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
-import { HOME_PAGE, appPages, pageTransitions, type AppNavStyle, type AppPage, type MiniApp } from '@hob/flow';
+import { HOME_PAGE, appPages, pageTransitions, type AppNavStyle, type AppPage, type MenuPosition, type MiniApp, type PartStyle } from '@hob/flow';
 import Button from '../ui/Button';
 import { useT } from '../../i18n';
+import { StyleFields } from './StyleControls';
 
 export const MAX_PAGES = 10;
+
+const CORNER_ICON: Record<'top-left' | 'top-right' | 'bottom-left' | 'bottom-right', string> = { 'top-left': '↖', 'top-right': '↗', 'bottom-left': '↙', 'bottom-right': '↘' };
+const CORNER_LABEL: Record<'top-left' | 'top-right' | 'bottom-left' | 'bottom-right', string> = {
+  'top-left': 'Floating, top left',
+  'top-right': 'Floating, top right',
+  'bottom-left': 'Floating, bottom left',
+  'bottom-right': 'Floating, bottom right',
+};
+
+/** The menu button's style with a change applied; a style with nothing set is dropped */
+function mergeStyle(style: PartStyle | undefined, patch: Partial<PartStyle>): PartStyle | undefined {
+  const next = Object.fromEntries(Object.entries({ ...style, ...patch }).filter(([, v]) => v !== undefined)) as PartStyle;
+  return Object.keys(next).length ? next : undefined;
+}
 
 interface Props {
   app: MiniApp;
@@ -48,6 +63,9 @@ export default function PagesPanel({ app, current, onSelect, onChange, onAdd, on
       return { ...a, pages: list };
     });
 
+  const menuPos: MenuPosition = app.menuPos ?? 'left';
+  const setMenuPos = (pos: MenuPosition) => onChange((a) => ({ ...a, menuPos: pos === 'left' ? undefined : pos }));
+
   const segment = (active: boolean) =>
     `flex-1 px-2 py-1.5 text-sm rounded-lg ${active ? 'bg-hob-indigo text-white' : 'text-gray-600 hover:text-hob-indigo'}`;
 
@@ -68,6 +86,32 @@ export default function PagesPanel({ app, current, onSelect, onChange, onAdd, on
               </button>
             ))}
           </div>
+        </div>
+      )}
+
+      {pages.length > 1 && nav === 'menu' && (
+        <div className="space-y-2">
+          <p className="text-xs text-gray-500">{t('Where the ☰ button sits')}</p>
+          <div className="flex gap-1 rounded-xl border border-gray-200 bg-white p-0.5" role="group" aria-label={t('In the top bar')}>
+            {(['left', 'center', 'right'] as const).map((pos) => (
+              <button key={pos} type="button" aria-pressed={menuPos === pos} className={segment(menuPos === pos)} onClick={() => setMenuPos(pos)}>
+                {pos === 'left' ? t('Left') : pos === 'center' ? t('Middle') : t('Right')}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-1 rounded-xl border border-gray-200 bg-white p-0.5" role="group" aria-label={t('Floating in a corner')}>
+            {(['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const).map((pos) => (
+              <button key={pos} type="button" aria-pressed={menuPos === pos} className={segment(menuPos === pos)} title={t(CORNER_LABEL[pos])} aria-label={t(CORNER_LABEL[pos])} onClick={() => setMenuPos(pos)}>
+                {CORNER_ICON[pos]}
+              </button>
+            ))}
+          </div>
+          <details className="rounded-xl border border-gray-200 bg-white p-2">
+            <summary className="cursor-pointer text-sm font-medium text-hob-charcoal">{t('Look of the ☰ button')}</summary>
+            <div className="mt-3">
+              <StyleFields kind="menu" style={app.menuStyle} onChange={(patch) => onChange((a) => ({ ...a, menuStyle: mergeStyle(a.menuStyle, patch) }))} />
+            </div>
+          </details>
         </div>
       )}
 
