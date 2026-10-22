@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Your drafts save themselves': 'Черновики сохраняются сами',
+  'The app builder and the flow builder now save your draft a few seconds after your last change, so there is no need to press Save': 'Конструктор приложения и конструктор сценария теперь сохраняют черновик через несколько секунд после последнего изменения, так что нажимать «Сохранить» не нужно',
+  'The top of the builder shows Saving… and then that the draft is saved. Publish is still what makes it live': 'Вверху конструктора видно «Сохраняем…», а затем что черновик сохранён. Запускает его в работу по-прежнему «Опубликовать»',
+  'If something in the draft needs fixing, it says so instead of saving it half-finished': 'Если что-то в черновике нужно исправить, об этом сообщается, а недоделанный черновик не сохраняется',
   'Analytics that show what people actually did': 'Аналитика, которая показывает, что люди действительно делали',
   'The "Most used blocks" list is gone: it only counted how often chat commands ran': 'Список «Самые используемые блоки» убран: он считал только, как часто запускались команды чата',
   'In its place: bookings and form answers per form, a daily chart of them, and what sold in Stars, best first': 'Вместо него: записи и ответы по каждой форме, их график по дням и продажи за звёзды, сначала самое прибыльное',

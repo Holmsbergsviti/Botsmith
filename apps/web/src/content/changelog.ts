@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'Your drafts save themselves',
+    tag: 'Improved',
+    items: [
+      'The app builder and the flow builder now save your draft a few seconds after your last change, so there is no need to press Save',
+      'The top of the builder shows Saving… and then that the draft is saved. Publish is still what makes it live',
+      'If something in the draft needs fixing, it says so instead of saving it half-finished',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'Analytics that show what people actually did',
     tag: 'Improved',
     items: [

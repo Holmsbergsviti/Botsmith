@@ -14,6 +14,7 @@ import PickerGrid from '../components/mobile/PickerGrid';
 const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
 import HomeLogo from '../components/layout/HomeLogo';
 import DraftStatus from '../components/layout/DraftStatus';
+import { useAutosave } from '../lib/useAutosave';
 import UnsavedBar from '../components/layout/UnsavedBar';
 import EditorHelp from '../components/EditorHelp';
 import { useUnsavedGuard } from '../lib/useUnsavedGuard';
@@ -304,7 +305,8 @@ export default function AppBuilderPage() {
     setSaving(true);
     try {
       await appsApi.save(botId!, app);
-      setDirty(false);
+      // Edits made while this was saving are not in it: they stay unsaved and get their own save
+      if (shown.current.app === app) setDirty(false);
       qc.invalidateQueries({ queryKey: ['app', botId] });
       return true;
     } catch (err) {
@@ -331,6 +333,8 @@ export default function AppBuilderPage() {
       setPublishing(false);
     }
   };
+
+  useAutosave(app, dirty && !problem && !saving && !publishing, save);
 
   // Delete removes the selected block; Ctrl/Cmd+Z/Y undo/redo; Ctrl/Cmd+D duplicates;
   // Alt+arrows move the block; Escape deselects. Ignored while typing in a field.
@@ -473,7 +477,7 @@ export default function AppBuilderPage() {
         </Link>
         <span className="hidden sm:inline text-gray-300">/</span>
         <h1 className="hidden sm:block font-serif font-bold text-hob-indigo">{t('App builder')}</h1>
-        <DraftStatus className="hidden md:inline-flex ml-2" dirty={dirty} unpublished={!!remote?.hasUnpublishedChanges} publishedAt={remote?.publishedAt} />
+        <DraftStatus className="hidden md:inline-flex ml-2" dirty={dirty} saving={saving} unpublished={!!remote?.hasUnpublishedChanges} publishedAt={remote?.publishedAt} />
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           {problem && (
             <button className="md:hidden p-2 text-red-600" aria-label={t('Show the problem')} onClick={() => toast(tMessage(problem.message), 'error')}>
@@ -548,9 +552,7 @@ export default function AppBuilderPage() {
         dirty={dirty}
         unpublished={!!remote?.hasUnpublishedChanges}
         published={!!remote?.publishedAt}
-        saving={saving}
         blocked={!!problem}
-        onSave={() => void save()}
       />
 
       <div className="flex-1 flex min-h-0 relative">
