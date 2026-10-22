@@ -1,5 +1,7 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'The builders now show the whole error': 'Конструкторы теперь показывают ошибку целиком',
+  'When something in a draft needs fixing, the full message shows in a red bar under the header instead of being cut off': 'Когда что-то в черновике нужно исправить, полное сообщение показывается в красной полосе под шапкой, а не обрезается',
   'A simpler panel when you click a block': 'Панель проще, когда вы нажимаете на блок',
   'Clicking a block now shows what it says and where it sits: its text, title and size': 'Теперь при нажатии на блок видно, что в нём написано и где он стоит: текст, заголовок и размер',
   'Colours, fonts, corners and animation moved behind a Change the look button, with a Back button to return': 'Цвета, шрифты, углы и анимация убраны за кнопку «Изменить оформление», вернуться можно кнопкой «Назад»',

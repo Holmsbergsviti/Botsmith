@@ -607,8 +607,8 @@ function FlowEditor() {
         <GuestChip className="hidden md:inline-flex ml-2" />
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           {problem && (
-            <span className="hidden md:inline-flex items-center gap-1 text-xs text-red-600 max-w-xs truncate" title={tMessage(problem.message)}>
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {tMessage(problem.message)}
+            <span className="hidden md:inline-flex items-center gap-1 text-xs text-red-600 whitespace-nowrap" title={tMessage(problem.message)}>
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {t('Needs fixing')}
             </span>
           )}
           {problem && (
@@ -680,7 +680,7 @@ function FlowEditor() {
         dirty={dirty}
         unpublished={!!remote?.hasUnpublishedChanges}
         published={!!remote?.publishedAt}
-        blocked={!!problem}
+        problem={problem ? tMessage(problem.message) : null}
       />
 
       <div className="flex-1 flex min-h-0 relative">

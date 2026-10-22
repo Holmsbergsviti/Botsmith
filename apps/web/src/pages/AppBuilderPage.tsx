@@ -487,8 +487,8 @@ export default function AppBuilderPage() {
             </button>
           )}
           {problem && (
-            <span className="hidden md:inline-flex items-center gap-1 text-xs text-red-600 max-w-xs truncate" title={tMessage(problem.message)}>
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {tMessage(problem.message)}
+            <span className="hidden md:inline-flex items-center gap-1 text-xs text-red-600 whitespace-nowrap" title={tMessage(problem.message)}>
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {t('Needs fixing')}
             </span>
           )}
           <EditorHelp kind="app" />
@@ -554,7 +554,7 @@ export default function AppBuilderPage() {
         dirty={dirty}
         unpublished={!!remote?.hasUnpublishedChanges}
         published={!!remote?.publishedAt}
-        blocked={!!problem}
+        problem={problem ? tMessage(problem.message) : null}
       />
 
       <div className="flex-1 flex min-h-0 relative">

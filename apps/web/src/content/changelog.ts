@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'The builders now show the whole error',
+    tag: 'Fixed',
+    items: [
+      'When something in a draft needs fixing, the full message shows in a red bar under the header instead of being cut off',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'A simpler panel when you click a block',
     tag: 'Improved',
     items: [
