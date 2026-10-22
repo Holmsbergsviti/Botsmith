@@ -1,5 +1,10 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Work with several Mini App blocks at once': 'Работайте сразу с несколькими блоками Mini App',
+  'Select several blocks (Shift-click, or the Select several button) and change their look and animation together': 'Выберите несколько блоков (Shift-клик или кнопка «Выбрать несколько») и меняйте их оформление и анимацию вместе',
+  "Give one block's animation, look or font to all blocks, to blocks of the same kind, or to the selected ones": 'Передайте анимацию, оформление или шрифт одного блока всем блокам, блокам того же вида или выбранным',
+  'Copy blocks and paste them on another page, or even in another app': 'Копируйте блоки и вставляйте их на другой странице или даже в другом приложении',
+  'Drag a block onto a page tab to move it to that page, or pick the page under Move to page': 'Перетащите блок на вкладку страницы, чтобы перенести его туда, или выберите страницу в «Переместить на страницу»',
   'Extra fields in lists': 'Дополнительные поля в списках',
   'The list block can now have extra fields on every point, such as a price, a duration or a specification: add them under Extra fields, then fill them in for each point': 'У блока «Список» теперь могут быть дополнительные поля у каждого пункта, например цена, длительность или описание: добавьте их в «Дополнительных полях», затем заполните для каждого пункта',
   'Each extra field can be styled on its own, in one point or in all of them': 'Каждое дополнительное поле можно оформить отдельно: в одном пункте или во всех',

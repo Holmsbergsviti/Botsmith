@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'Work with several Mini App blocks at once',
+    tag: 'New',
+    items: [
+      'Select several blocks (Shift-click, or the Select several button) and change their look and animation together',
+      'Give one block\'s animation, look or font to all blocks, to blocks of the same kind, or to the selected ones',
+      'Copy blocks and paste them on another page, or even in another app',
+      'Drag a block onto a page tab to move it to that page, or pick the page under Move to page',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'Extra fields in lists',
     tag: 'New',
     items: [

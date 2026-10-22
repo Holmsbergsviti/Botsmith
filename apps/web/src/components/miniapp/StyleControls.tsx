@@ -5,6 +5,8 @@ import ImageField from '../ImageField';
 import Input from '../ui/Input';
 import { APP_FONTS } from './partStyle';
 import { hasPickableParts, partInfo, partsOf, rowGroupOf, type PartKind } from './parts';
+import ApplyTo from './ApplyTo';
+import { withFontOf, withLookOf, type ApplyScope } from './applyScope';
 import { useT } from '../../i18n';
 
 // The "Look" part of the block inspector: colours, text, box, border, shadow and an icon, for the block itself
@@ -138,7 +140,20 @@ export function StyleFields({ style = {}, onChange, kind }: { style?: PartStyle;
 }
 
 /** The "Look" section of a block: the whole block's box and text, plus a button's own look */
-export default function StyleControls({ block, onChange, onPart }: { block: AppBlock; onChange: (block: AppBlock) => void; onPart?: (part: string) => void }) {
+export default function StyleControls({
+  block,
+  onChange,
+  onPart,
+  onApply,
+  selectedCount = 1,
+}: {
+  block: AppBlock;
+  onChange: (block: AppBlock) => void;
+  onPart?: (part: string) => void;
+  /** Gives other blocks (all, the same kind, the selected ones) what this block's look has */
+  onApply?: (scope: ApplyScope, change: (block: AppBlock) => AppBlock) => void;
+  selectedCount?: number;
+}) {
   const { t } = useT();
   const parts = hasPickableParts(block.type) ? partsOf(block.type) : [];
   const rows = rowGroupOf(block);
@@ -195,6 +210,12 @@ export default function StyleControls({ block, onChange, onPart }: { block: AppB
       <details open={block.type !== 'button'} className="space-y-3">
         <summary className="cursor-pointer text-sm font-medium text-gray-700">{t('The whole block')}</summary>
         <StyleFields style={partStyle(block, BLOCK_PART)} onChange={part(BLOCK_PART)} kind="block" />
+        {onApply && partStyle(block, BLOCK_PART) && (
+          <div className="space-y-2">
+            <ApplyTo label={t('Give this look to other blocks')} selectedCount={selectedCount} onApply={(scope) => onApply(scope, withLookOf(partStyle(block, BLOCK_PART)))} />
+            <ApplyTo label={t('Give only the font to other blocks')} selectedCount={selectedCount} onApply={(scope) => onApply(scope, withFontOf(partStyle(block, BLOCK_PART)))} />
+          </div>
+        )}
       </details>
     </div>
   );

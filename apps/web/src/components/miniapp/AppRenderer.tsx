@@ -31,7 +31,10 @@ interface Props {
   selectedId?: string | null;
   /** The part of the selected block being styled (a title, a button...), when it is not the block as a whole */
   selectedPart?: string | null;
-  onSelect?: (id: string, part?: string) => void;
+  /** `additive` is true when the click should add the block to the selection (Shift, Ctrl or Cmd held) */
+  onSelect?: (id: string, part?: string, additive?: boolean) => void;
+  /** Builder preview: the other blocks selected along with `selectedId` */
+  alsoSelected?: string[];
   /** Builder preview: play a block's animation (or, for REPLAY_PAGE, the page transition) once more; `n` goes up each time */
   replay?: { id: string; n: number } | null;
   /** Builder preview: drag blocks by their grip to reorder */
@@ -44,6 +47,8 @@ interface Props {
     remove: (id: string) => void;
     /** Resize: drag the block's left or right edge (width, and where it starts) or its bottom edge (height) */
     resize: (id: string, patch: SizePatch) => void;
+    /** Drag a block's grip onto a page tab (the ones above the preview, or the app's own menu and tabs) to move it there */
+    moveToPage?: (id: string, pageId: string) => void;
   };
 }
 
@@ -83,7 +88,7 @@ const T = {
   card: 'var(--tg-theme-secondary-bg-color, #f3f4f6)',
 };
 
-export default function AppRenderer({ app, stats, handlers, selectedId, selectedPart, onSelect, replay, onReorder, controls, pageId, onPage, className }: Props) {
+export default function AppRenderer({ app, stats, handlers, selectedId, selectedPart, onSelect, alsoSelected, replay, onReorder, controls, pageId, onPage, className }: Props) {
   const preview = !!onSelect;
   const { t } = useT();
 
@@ -170,20 +175,21 @@ export default function AppRenderer({ app, stats, handlers, selectedId, selected
               if ((e.target as HTMLElement).closest('[data-builder-control]')) return;
               e.preventDefault();
               e.stopPropagation();
-              onSelect!(block.id, (e.target as HTMLElement).closest('[data-part]')?.getAttribute('data-part') ?? undefined);
+              const additive = e.shiftKey || e.metaKey || e.ctrlKey;
+              onSelect!(block.id, additive ? undefined : (e.target as HTMLElement).closest('[data-part]')?.getAttribute('data-part') ?? undefined, additive);
             }
           : undefined
       }
       className={
         preview
-          ? `group relative rounded-xl cursor-pointer outline-offset-4 h-full ${selectedId === block.id ? 'outline outline-2 outline-sky-500' : 'hover:outline hover:outline-1 hover:outline-sky-300'}`
+          ? `group relative rounded-xl cursor-pointer outline-offset-4 h-full ${selectedId === block.id || alsoSelected?.includes(block.id) ? 'outline outline-2 outline-sky-500' : 'hover:outline hover:outline-1 hover:outline-sky-300'}`
           : 'h-full'
       }
     >
       {handle && (
         <div
           className={`absolute -top-3 -left-3 z-10 rounded-md bg-white shadow border border-gray-200 ${
-            selectedId === block.id ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+            selectedId === block.id || alsoSelected?.includes(block.id) ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
           }`}
         >
           {handle}
@@ -201,7 +207,7 @@ export default function AppRenderer({ app, stats, handlers, selectedId, selected
           <Plus className="w-4 h-4" />
         </button>
       )}
-      {preview && controls && selectedId === block.id && (
+      {preview && controls && selectedId === block.id && !alsoSelected?.length && (
         <div data-builder-control className="absolute -top-3 right-0 z-20 hidden lg:flex items-center rounded-md bg-white shadow border border-gray-200 text-gray-500">
           <ToolButton label={t('Move up')} onClick={() => controls.move(block.id, -1)}><ChevronUp className="w-4 h-4" /></ToolButton>
           <ToolButton label={t('Move down')} onClick={() => controls.move(block.id, 1)}><ChevronDown className="w-4 h-4" /></ToolButton>
@@ -220,7 +226,7 @@ export default function AppRenderer({ app, stats, handlers, selectedId, selected
           )}
         </PartContext.Provider>
       </Reveal>
-      {preview && controls && selectedId === block.id && (
+      {preview && controls && selectedId === block.id && !alsoSelected?.length && (
         <>
           {(['left', 'right'] as const).map((side) => (
             <div
@@ -270,6 +276,7 @@ export default function AppRenderer({ app, stats, handlers, selectedId, selected
                   <li key={p.id}>
                     <button
                       type="button"
+                      data-drop-page={preview ? p.id : undefined}
                       onClick={() => go(p.id)}
                       className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-black/5"
                       style={p.id === page.id ? { color: app.accent, fontWeight: 600 } : undefined}
@@ -293,6 +300,7 @@ export default function AppRenderer({ app, stats, handlers, selectedId, selected
           getId={(b) => b.id}
           onReorder={onReorder}
           itemStyle={cellStyle}
+          onDropTarget={controls?.moveToPage ? (id, el) => controls.moveToPage!(id, el.dataset.dropPage!) : undefined}
           renderItem={(block, i, handle) => wrap(block, i, handle)}
         />
       ) : (
@@ -320,6 +328,7 @@ export default function AppRenderer({ app, stats, handlers, selectedId, selected
             <button
               key={p.id}
               type="button"
+              data-drop-page={preview ? p.id : undefined}
               onClick={() => go(p.id)}
               aria-current={p.id === page.id ? 'page' : undefined}
               className="flex-1 min-w-[4.5rem] px-2 py-2 flex flex-col items-center gap-0.5 text-[11px] leading-tight"

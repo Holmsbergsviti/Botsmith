@@ -1,9 +1,11 @@
 import React from 'react';
 import ImageField from '../ImageField';
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Play, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Copy, Play, Plus, Trash2 } from 'lucide-react';
 import { GRID_COLUMNS, HOME_PAGE, MIN_HEIGHT_PX, MIN_SPAN, animDelays, animSpeeds, appFieldTypes, blockAnimations, blockHeightPx, blockHeights, blockSpan, blockStart, blockWidths, centeredStart, dropRowField, heightPresetPx, MAX_LIST_FIELDS, reindexRows, resizeBlock, widthSpans, type AppBlock, type BlockHeight, type BlockWidth, type SizePatch } from '@hob/flow';
 import Input from '../ui/Input';
 import StyleControls, { PartPanel } from './StyleControls';
+import ApplyTo from './ApplyTo';
+import { withAnimationOf, type ApplyScope } from './applyScope';
 import { partInfo } from './parts';
 import Textarea from '../ui/Textarea';
 import Button from '../ui/Button';
@@ -24,6 +26,12 @@ interface Props {
   onPart?: (part: string | null) => void;
   /** Plays the block's animation in the preview */
   onPlay?: () => void;
+  /** Gives other blocks (all, the same kind, the selected ones) a setting of this one; `selectedCount` is how many are selected */
+  onApply?: (scope: ApplyScope, change: (block: AppBlock) => AppBlock) => void;
+  selectedCount?: number;
+  /** Move this block to another page, and copy it so it can be pasted (on this page, another page or another app) */
+  onMoveToPage?: (pageId: string) => void;
+  onCopy?: () => void;
 }
 
 const selectClass =
@@ -52,7 +60,7 @@ const slug = (label: string) =>
     .replace(/^(\d)/, '_$1')
     .slice(0, 32) || 'field';
 
-export default function AppBlockInspector({ block, onChange, onDelete, onMove, pages, part, onPart, onPlay }: Props) {
+export default function AppBlockInspector({ block, onChange, onDelete, onMove, pages, part, onPart, onPlay, onApply, selectedCount = 1, onMoveToPage, onCopy }: Props) {
   const { t } = useT();
   const meta = APP_BLOCKS[block.type];
   const optionalUrl = (v: string) => v.trim() || undefined;
@@ -94,6 +102,24 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
           </Button>
         </div>
       </div>
+
+      {(pages.length > 1 && onMoveToPage) || onCopy ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {onCopy && (
+            <Button size="sm" variant="ghost" onClick={onCopy}>
+              <Copy className="w-3.5 h-3.5" /> {t('Copy')}
+            </Button>
+          )}
+          {pages.length > 1 && onMoveToPage && (
+            <select aria-label={t('Move to page')} className={`${selectClass} !w-auto`} value="" onChange={(e) => e.target.value && onMoveToPage(e.target.value)}>
+              <option value="">{t('Move to page…')}</option>
+              {pages.map((p) => (
+                <option key={p.id} value={p.id}>{p.title}</option>
+              ))}
+            </select>
+          )}
+        </div>
+      ) : null}
 
       {block.type === 'header' && (
         <>
@@ -452,9 +478,9 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
           max={30}
         />
       )}
-      <StyleControls block={block} onChange={onChange} onPart={onPart} />
+      <StyleControls block={block} onChange={onChange} onPart={onPart} onApply={onApply} selectedCount={selectedCount} />
       <SizeControls block={block} onChange={onChange} />
-      <AnimationControls block={block} onChange={onChange} onPlay={onPlay} />
+      <AnimationControls block={block} onChange={onChange} onPlay={onPlay} onApply={onApply} selectedCount={selectedCount} />
     </div>
   );
 }
@@ -530,7 +556,19 @@ const SPEED_LABEL = { fast: 'Fast', normal: 'Normal', slow: 'Slow' } as const;
 const DELAY_LABEL = { none: 'None', short: 'Short', long: 'Long' } as const;
 
 /** How the block shows up when someone scrolls to it. Edit view keeps blocks still; Try it plays them. */
-function AnimationControls({ block, onChange, onPlay }: { block: AppBlock; onChange: (block: AppBlock) => void; onPlay?: () => void }) {
+export function AnimationControls({
+  block,
+  onChange,
+  onPlay,
+  onApply,
+  selectedCount = 1,
+}: {
+  block: AppBlock;
+  onChange: (block: AppBlock) => void;
+  onPlay?: () => void;
+  onApply?: (scope: ApplyScope, change: (block: AppBlock) => AppBlock) => void;
+  selectedCount?: number;
+}) {
   const { t } = useT();
   // Whatever is changed, show the result: the block plays its animation in the preview
   const change = (next: AppBlock) => {
@@ -584,6 +622,7 @@ function AnimationControls({ block, onChange, onPlay }: { block: AppBlock; onCha
           <Play className="w-3.5 h-3.5" /> {t('Play again')}
         </Button>
       )}
+      {onApply && block.anim && <ApplyTo label={t('Give this animation to other blocks')} selectedCount={selectedCount} onApply={(scope) => onApply(scope, withAnimationOf(block))} />}
     </div>
   );
 }

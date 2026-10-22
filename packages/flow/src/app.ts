@@ -372,6 +372,44 @@ export function withPageBlocks<A extends Pick<MiniApp, 'blocks' | 'pages'>>(app:
   return { ...app, pages: app.pages.map((p) => (p.id === pageId ? { ...p, blocks: fn(p.blocks) } : p)) };
 }
 
+/** A copy of the app with every block (on every page) run through `fn`; blocks it returns unchanged stay as they were */
+export function mapBlocks<A extends Pick<MiniApp, 'blocks' | 'pages'>>(app: A, fn: (block: AppBlock) => AppBlock): A {
+  return { ...app, blocks: app.blocks.map(fn), pages: app.pages?.map((p) => ({ ...p, blocks: p.blocks.map(fn) })) };
+}
+
+/** Moves blocks (found on whichever page they are on) to the end of a page. Nothing changes if the page does not exist. */
+export function moveBlocksToPage<A extends Pick<MiniApp, 'blocks' | 'pages'>>(app: A, ids: string[], pageId: string): A {
+  const wanted = new Set(ids);
+  const target = pageId === HOME_PAGE ? app.blocks : app.pages?.find((p) => p.id === pageId)?.blocks;
+  if (!target) return app;
+  // Blocks that are already there stay where they are; the rest leave their page in the order they had
+  const moving = allBlocks(app).filter((b) => wanted.has(b.id) && !target.includes(b));
+  if (!moving.length) return app;
+  const gone = new Set(moving.map((b) => b.id));
+  const keep = (blocks: AppBlock[]) => blocks.filter((b) => !gone.has(b.id));
+  return withPageBlocks(
+    { ...app, blocks: keep(app.blocks), pages: app.pages?.map((p) => ({ ...p, blocks: keep(p.blocks) })) },
+    pageId,
+    (blocks) => [...blocks, ...moving],
+  );
+}
+
+/**
+ * Copies of blocks ready to paste into `app` (maybe another app): each gets a new id that no block of `app` has,
+ * and a button that goes to a page `app` does not have goes home instead.
+ */
+export function copyBlocks(blocks: AppBlock[], app: Pick<MiniApp, 'blocks' | 'pages'>, newId: () => string): AppBlock[] {
+  const taken = new Set(allBlocks(app).map((b) => b.id));
+  const pages = new Set((app.pages ?? []).map((p) => p.id));
+  return blocks.map((block) => {
+    let id = newId();
+    while (taken.has(id)) id = newId();
+    taken.add(id);
+    const copy: AppBlock = { ...structuredClone(block), id };
+    return copy.type === 'button' && copy.action === 'page' && copy.page && !pages.has(copy.page) ? { ...copy, page: HOME_PAGE } : copy;
+  });
+}
+
 export type AppBlock = z.infer<typeof appBlockSchema>;
 export type AppBlockType = AppBlock['type'];
 export type MiniApp = z.infer<typeof appSchema>;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME_PAGE, allBlocks, appPages, appSchema, blockHeightPx, blockSpan, blockStart, centeredStart, heightPresetPx, dropRowField, parseRowPart, partStyle, reindexRows, resizeBlock, rowGroup, rowPart, stylePart, videoEmbedUrl, withPageBlocks } from './app';
+import { HOME_PAGE, type AppBlock, allBlocks, appPages, appSchema, blockHeightPx, blockSpan, blockStart, centeredStart, heightPresetPx, copyBlocks, dropRowField, mapBlocks, moveBlocksToPage, parseRowPart, partStyle, reindexRows, resizeBlock, rowGroup, rowPart, stylePart, videoEmbedUrl, withPageBlocks } from './app';
 
 describe('video links', () => {
   it('turns YouTube and Vimeo links into players', () => {
@@ -233,5 +233,53 @@ describe('extra fields of a list', () => {
     expect(Object.keys(dropRowField(block, 'items', 'f1').styles ?? {}).sort()).toEqual(['items.0.f2', 'items.0.title']);
     expect(dropRowField(block, 'items', 'f9')).toBe(block);
     expect(dropRowField({ styles: { 'items.f1': { size: 1 } } }, 'items', 'f1').styles).toBeUndefined();
+  });
+});
+
+describe('working with blocks across pages', () => {
+  const text = (id: string): AppBlock => ({ id, type: 'text', text: id });
+  const app = {
+    blocks: [text('a'), text('b')],
+    pages: [{ id: 'p1', title: 'One', blocks: [text('c')] }, { id: 'p2', title: 'Two', blocks: [] }],
+  };
+  const ids = (blocks: AppBlock[]) => blocks.map((b) => b.id);
+  it('runs every block of every page through a function', () => {
+    const seen: string[] = [];
+    mapBlocks(app, (b) => (seen.push(b.id), b));
+    expect(seen).toEqual(['a', 'b', 'c']);
+    const styled = mapBlocks(app, (b) => ({ ...b, anim: 'fade' as const }));
+    expect(styled.pages?.[0]?.blocks[0]?.anim).toBe('fade');
+    expect(app.blocks[0]?.anim).toBeUndefined();
+  });
+  it('moves a block to the end of another page, from any page', () => {
+    const moved = moveBlocksToPage(app, ['a'], 'p1');
+    expect(ids(moved.blocks)).toEqual(['b']);
+    expect(ids(moved.pages![0]!.blocks)).toEqual(['c', 'a']);
+    const home = moveBlocksToPage(app, ['c'], 'home');
+    expect(ids(home.blocks)).toEqual(['a', 'b', 'c']);
+    expect(ids(home.pages![0]!.blocks)).toEqual([]);
+  });
+  it('moves several at once, in the order they had', () => {
+    const moved = moveBlocksToPage(app, ['c', 'b', 'a'], 'p2');
+    expect(ids(moved.pages![1]!.blocks)).toEqual(['a', 'b', 'c']);
+    expect(ids(moved.blocks)).toEqual([]);
+  });
+  it('leaves things alone when there is nothing to move or nowhere to move to', () => {
+    expect(moveBlocksToPage(app, ['a'], 'nope')).toBe(app);
+    expect(moveBlocksToPage(app, ['a'], 'home')).toBe(app);
+    expect(moveBlocksToPage(app, ['zzz'], 'p1')).toBe(app);
+  });
+  it('copies blocks with new ids that clash with nothing', () => {
+    let n = 0;
+    const copies = copyBlocks([text('a'), text('b')], app, () => (n++ < 2 ? 'a' : `new${n}`));
+    expect(ids(copies)).toEqual(['new3', 'new4']);
+    expect(copies[0]).not.toBe(app.blocks[0]);
+  });
+  it('sends a pasted button home when its page is not in the app', () => {
+    const go: AppBlock = { id: 'g', type: 'button', label: 'Go', action: 'page', page: 'missing' };
+    const stay: AppBlock = { id: 'h', type: 'button', label: 'Go', action: 'page', page: 'p1' };
+    const [a, b] = copyBlocks([go, stay], app, (() => { let i = 0; return () => `x${i++}`; })());
+    expect(a).toMatchObject({ page: 'home' });
+    expect(b).toMatchObject({ page: 'p1' });
   });
 });

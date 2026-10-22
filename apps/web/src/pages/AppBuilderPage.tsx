@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ChevronLeft, ChevronUp, ChevronDown, Undo2, Redo2, Plus, Pencil, Copy, LayoutTemplate, Rocket, Save, Settings, Smartphone, Trash2 } from 'lucide-react';
-import { HOME_PAGE, allBlocks, appPages, appSchema, resizeBlock, withPageBlocks, type AppBlock, type AppStats, type MiniApp } from '@hob/flow';
+import { HOME_PAGE, allBlocks, appPages, appSchema, copyBlocks, mapBlocks, moveBlocksToPage, resizeBlock, withPageBlocks, type AppBlock, type AppStats, type MiniApp } from '@hob/flow';
 import { appsApi, botsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
@@ -21,6 +21,9 @@ import Input from '../components/ui/Input';
 import Spinner from '../components/ui/Spinner';
 import AppRenderer, { REPLAY_PAGE } from '../components/miniapp/AppRenderer';
 import AppBlockInspector from '../components/miniapp/AppBlockInspector';
+import MultiInspector from '../components/miniapp/MultiInspector';
+import { applyTargets, type ApplyScope } from '../components/miniapp/applyScope';
+import { copyToClipboard, readClipboard } from '../lib/blockClipboard';
 import PagesPanel, { MAX_PAGES } from '../components/miniapp/PagesPanel';
 import { APP_BLOCKS, APP_CATEGORIES, APP_PALETTE_GROUPS, APP_TEMPLATES, createAppBlock, type AppTemplate } from '../components/miniapp/appBlocks';
 import { useT } from '../i18n';
@@ -71,6 +74,11 @@ export default function AppBuilderPage() {
   // Picking an animation plays it in the preview: a block's id (or REPLAY_PAGE for the page transition) and a counter
   const [replay, setReplay] = useState<{ id: string; n: number } | null>(null);
   const play = (id: string) => setReplay((r) => ({ id, n: (r?.id === id ? r.n : 0) + 1 }));
+  // Several blocks can be selected (Shift-click, or the Select several button): `selectedId` is the main one, these the rest
+  const [others, setOthers] = useState<string[]>([]);
+  const [several, setSeveral] = useState(false);
+  // Blocks copied earlier (here, on another page or in another app), waiting to be pasted
+  const [copied, setCopied] = useState<AppBlock[]>(() => readClipboard());
   // The part of the selected block being styled; it only counts while its block is still the selected one
   const [partOf, setPartOf] = useState<{ id: string; part: string } | null>(null);
   const selectedPart = partOf && partOf.id === selectedId ? partOf.part : null;
@@ -126,6 +134,7 @@ export default function AppBuilderPage() {
   const goToPage = (id: string) => {
     setPageId(id);
     setSelectedId(null);
+    setOthers([]);
   };
   const addPage = () => {
     if (!app || pages.length >= MAX_PAGES) return;
@@ -144,8 +153,10 @@ export default function AppBuilderPage() {
 
   const removeSelected = () => {
     if (!selectedId) return;
-    setBlocks((blocks) => blocks.filter((b) => b.id !== selectedId));
+    const gone = new Set(groupIds);
+    setBlocks((blocks) => blocks.filter((b) => !gone.has(b.id)));
     setSelectedId(null);
+    setOthers([]);
     setMobileSheet(null);
   };
 
@@ -164,6 +175,76 @@ export default function AppBuilderPage() {
   const problem = validation && !validation.success ? validation.error.issues[0] : null;
   const stats = useMemo(() => (app ? PREVIEW_STATS(app) : null), [app]);
   const selected = pageBlocks.find((b) => b.id === selectedId) ?? null;
+  // The selected blocks on this page, the main one first, in the order they are on the page for the rest
+  const groupIds = selected ? [selected.id, ...pageBlocks.filter((b) => others.includes(b.id) && b.id !== selected.id).map((b) => b.id)] : [];
+  const groupBlocks = groupIds.map((id) => pageBlocks.find((b) => b.id === id)!);
+  const multi = groupIds.length > 1;
+
+  const pick = (id: string, part?: string, additive?: boolean) => {
+    if (!additive && !several) {
+      setSelectedId(id);
+      setOthers([]);
+      setPartOf(part ? { id, part } : null);
+      return;
+    }
+    setPartOf(null);
+    if (id === selectedId) {
+      // Taking the main one out: the next one becomes the main one
+      setSelectedId(others[0] ?? null);
+      setOthers(others.slice(1));
+    } else if (others.includes(id)) {
+      setOthers(others.filter((o) => o !== id));
+    } else {
+      if (selectedId) setOthers([selectedId, ...others]);
+      setSelectedId(id);
+    }
+  };
+  const selectAll = () => {
+    const all = pageBlocks.map((b) => b.id);
+    setSelectedId(all[0] ?? null);
+    setOthers(all.slice(1));
+    setPartOf(null);
+  };
+
+  /** Changes blocks on any page: the ones a scope reaches (all, the same kind as the selected block, the selected ones) */
+  const applyTo = (scope: ApplyScope, change: (block: AppBlock) => AppBlock) => {
+    if (!selected) return;
+    const targets = applyTargets(app!, scope, groupIds, selected);
+    update((a) => mapBlocks(a, (b) => (targets.has(b.id) ? change(b) : b)));
+  };
+  const changeSelected = (change: (block: AppBlock) => AppBlock) => applyTo('selected', change);
+
+  const moveToPage = (id: string, target: string) => {
+    // Dragging one of several selected blocks takes all of them along
+    const ids = groupIds.includes(id) ? groupIds : [id];
+    if (!app || !pages.some((p) => p.id === target) || target === currentId) return;
+    update((a) => moveBlocksToPage(a, ids, target));
+    setSelectedId(null);
+    setOthers([]);
+    toast(t('Moved to {page}', { page: pages.find((p) => p.id === target)!.title }), 'success');
+  };
+
+  const copySelected = () => {
+    if (!groupBlocks.length) return;
+    const blocks = pageBlocks.filter((b) => groupIds.includes(b.id));
+    copyToClipboard(blocks);
+    setCopied(blocks);
+    toast(blocks.length === 1 ? t('Copied. Paste it on any page.') : t('Copied {n} blocks. Paste them on any page.', { n: blocks.length }), 'success');
+  };
+  const paste = () => {
+    const source = readClipboard();
+    if (!app || !source.length) return;
+    const copies = copyBlocks(source, app, () => Math.random().toString(36).slice(2, 8));
+    // After the last selected block, else at the end of the page
+    setBlocks((blocks) => {
+      const last = Math.max(-1, ...groupIds.map((id) => blocks.findIndex((b) => b.id === id)));
+      const at = last < 0 ? blocks.length : last + 1;
+      return [...blocks.slice(0, at), ...copies, ...blocks.slice(at)];
+    });
+    setSelectedId(copies[0]!.id);
+    setOthers(copies.slice(1).map((c) => c.id));
+    setPartOf(null);
+  };
 
   const addBlock = (type: AppBlock['type'], index?: number) => {
     const block = createAppBlock(type, t);
@@ -247,6 +328,15 @@ export default function AppBuilderPage() {
         e.preventDefault();
         history.redo();
         setDirty(true);
+      } else if (mod && key === 'c' && selectedId) {
+        e.preventDefault();
+        copySelected();
+      } else if (mod && key === 'v') {
+        e.preventDefault();
+        paste();
+      } else if (mod && key === 'a' && !tryIt) {
+        e.preventDefault();
+        selectAll();
       } else if (mod && key === 'd' && selectedId) {
         e.preventDefault();
         duplicateSelected();
@@ -258,6 +348,7 @@ export default function AppBuilderPage() {
         move(selectedId, key === 'arrowup' ? -1 : 1);
       } else if (key === 'escape') {
         setSelectedId(null);
+        setOthers([]);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -302,7 +393,19 @@ export default function AppBuilderPage() {
   );
   const panelContent = (
     <>
-          {selected ? (
+          {selected && multi ? (
+            <MultiInspector
+              blocks={groupBlocks}
+              pages={pages.map((p) => ({ id: p.id, title: p.title }))}
+              onEach={changeSelected}
+              onCopy={copySelected}
+              onDelete={removeSelected}
+              onMoveToPage={(target) => moveToPage(selected.id, target)}
+              onSelectAll={selectAll}
+              onClear={() => { setSelectedId(null); setOthers([]); }}
+              onPlay={() => play(selected.id)}
+            />
+          ) : selected ? (
             <AppBlockInspector
               key={selected.id}
               block={selected}
@@ -313,6 +416,10 @@ export default function AppBuilderPage() {
               part={selectedPart}
               onPart={(part) => setPartOf(part ? { id: selected.id, part } : null)}
               onPlay={() => play(selected.id)}
+              onApply={applyTo}
+              selectedCount={groupIds.length}
+              onMoveToPage={(target) => moveToPage(selected.id, target)}
+              onCopy={copySelected}
             />
           ) : (
             <AppSettings
@@ -434,6 +541,7 @@ export default function AppBuilderPage() {
                   type="button"
                   role="tab"
                   aria-selected={p.id === currentId}
+                  data-drop-page={p.id}
                   onClick={() => goToPage(p.id)}
                   className={`shrink-0 max-w-[10rem] truncate px-3 py-1.5 rounded-full text-sm border ${p.id === currentId ? 'bg-hob-indigo text-white border-hob-indigo' : 'bg-white border-gray-200 text-gray-600 hover:border-hob-indigo'}`}
                 >
@@ -464,6 +572,24 @@ export default function AppBuilderPage() {
                   </button>
                 ))}
               </div>
+              {!tryIt && (
+                <div className="ml-2 inline-flex gap-1 text-sm">
+                  <button
+                    type="button"
+                    aria-pressed={several}
+                    onClick={(e) => { e.stopPropagation(); setSeveral((on) => !on); }}
+                    className={`rounded-xl border px-3 py-1.5 ${several ? 'bg-hob-indigo text-white border-hob-indigo' : 'bg-white border-gray-200 text-gray-600 hover:text-hob-indigo'}`}
+                    title={t('Tap blocks to select several. On a computer, Shift-click does the same.')}
+                  >
+                    {t('Select several')}
+                  </button>
+                  {copied.length > 0 && (
+                    <button type="button" onClick={(e) => { e.stopPropagation(); paste(); }} className="rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-gray-600 hover:text-hob-indigo">
+                      {copied.length === 1 ? t('Paste') : t('Paste {n} blocks', { n: copied.length })}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
             <div className="rounded-[2rem] sm:rounded-[2.5rem] border-[6px] sm:border-[10px] border-hob-charcoal bg-white shadow-2xl overflow-hidden">
               <div className="flex items-center gap-2 px-4 py-2.5 border-b border-gray-100 text-sm" style={{ background: app.accent, color: 'white' }}>
@@ -480,7 +606,8 @@ export default function AppBuilderPage() {
                   selectedId={tryIt ? null : selectedId}
                   selectedPart={selectedPart}
                   replay={replay}
-                  onSelect={tryIt ? undefined : (id, part) => { setSelectedId(id); setPartOf(part ? { id, part } : null); }}
+                  alsoSelected={tryIt ? undefined : groupIds.slice(1)}
+                  onSelect={tryIt ? undefined : pick}
                   onReorder={tryIt ? undefined : (blocks) => setBlocks(() => blocks)}
                   controls={tryIt ? undefined : {
                     insert: setInsertAt,
@@ -493,6 +620,7 @@ export default function AppBuilderPage() {
                       setBlocks((blocks) => blocks.filter((b) => b.id !== id));
                       setSelectedId(null);
                     },
+                    moveToPage,
                     // Dragging the handles resizes continuously, so a whole drag is one undo step
                     resize: (id, patch) => setBlocks((blocks) => blocks.map((b) => (b.id === id ? resizeBlock(b, patch) : b)), { coalesce: `resize-${id}` }),
                   }}
