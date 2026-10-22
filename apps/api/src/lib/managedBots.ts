@@ -45,12 +45,18 @@ export async function managerInfo(): Promise<{ username: string | null; managed:
   if (managerCache && Date.now() - managerCache.at < (managerCache.value.managed ? MANAGER_TTL_MS : MANAGER_NO_TTL_MS)) return managerCache.value;
   try {
     const me = await botApi<{ username?: string; can_manage_bots?: boolean }>(token, 'getMe');
+    lastMe = { fields: Object.keys(me), can_manage_bots: me.can_manage_bots ?? null };
     managerCache = { at: Date.now(), value: { username: me.username ?? null, managed: !!me.username && !!me.can_manage_bots } };
     return managerCache.value;
-  } catch {
+  } catch (err) {
+    lastMe = { error: err instanceof Error ? err.message : 'failed' };
     return { username: null, managed: false };
   }
 }
+
+// What Telegram last said, field names only (never the token), so "why is it off?" can be answered
+let lastMe: { fields?: string[]; can_manage_bots?: boolean | null; error?: string } | undefined;
+export const managerDiagnosis = () => lastMe ?? null;
 
 type Db = FastifyInstance['prisma'];
 
