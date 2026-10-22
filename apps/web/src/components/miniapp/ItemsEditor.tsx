@@ -14,6 +14,10 @@ export interface ItemField<T> {
   kind?: 'text' | 'longtext' | 'url' | 'rating';
   placeholder?: string;
   optional?: boolean;
+  /** For a field that is not a plain property of the item (a list's extra fields): how to read and change it */
+  id?: string;
+  read?: (item: T) => string;
+  write?: (item: T, value: string) => Partial<T>;
 }
 
 /**
@@ -46,6 +50,8 @@ export default function ItemsEditor<T extends object>({
 
   const set = (index: number, patch: Partial<T>) => onChange(items.map((it, j) => (j === index ? { ...it, ...patch } : it)));
   const value = (raw: string, field: ItemField<T>) => (field.optional && !raw.trim() ? undefined : raw);
+  const change = (index: number, field: ItemField<T>, raw: string) =>
+    field.write ? onChange(items.map((it, j) => (j === index ? { ...it, ...field.write!(it, raw) } : it))) : set(index, { [field.key]: value(raw, field) } as Partial<T>);
 
   return (
     <div className="space-y-2">
@@ -76,10 +82,10 @@ export default function ItemsEditor<T extends object>({
               </button>
             </div>
             {fields.map((field) => {
-              const current = (item[field.key] as unknown as string | number | undefined) ?? '';
+              const current = (field.read ? field.read(item) : (item[field.key] as unknown as string | number | undefined)) ?? '';
               if (field.kind === 'rating') {
                 return (
-                  <label key={field.key} className="flex items-center gap-2 text-sm text-gray-600">
+                  <label key={field.id ?? field.key} className="flex items-center gap-2 text-sm text-gray-600">
                     {field.label}
                     <select
                       value={Number(current) || 5}
@@ -95,21 +101,21 @@ export default function ItemsEditor<T extends object>({
               }
               return field.kind === 'longtext' ? (
                 <Textarea
-                  key={field.key}
+                  key={field.id ?? field.key}
                   aria-label={field.label}
                   placeholder={field.placeholder ?? field.label}
                   rows={2}
                   value={String(current)}
-                  onChange={(e) => set(i, { [field.key]: value(e.target.value, field) } as Partial<T>)}
+                  onChange={(e) => change(i, field, e.target.value)}
                 />
               ) : (
                 <Input
-                  key={field.key}
+                  key={field.id ?? field.key}
                   aria-label={field.label}
                   type={field.kind === 'url' ? 'url' : 'text'}
                   placeholder={field.placeholder ?? field.label}
                   value={String(current)}
-                  onChange={(e) => set(i, { [field.key]: value(e.target.value, field) } as Partial<T>)}
+                  onChange={(e) => change(i, field, e.target.value)}
                 />
               );
             })}

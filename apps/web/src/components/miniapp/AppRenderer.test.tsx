@@ -182,3 +182,40 @@ describe('the rows the inspector offers', () => {
     for (const key of ['phone', 'email', 'address', 'hours']) expect(html).toContain(`data-part="${key}"`);
   });
 });
+
+describe('extra fields of a list', () => {
+  const list = (styles?: Record<string, object>): MiniApp['blocks'] => [
+    {
+      id: 'l',
+      type: 'list',
+      fields: [{ key: 'f1', label: 'Price' }, { key: 'f2', label: 'Duration' }],
+      items: [
+        { title: 'Haircut', values: { f1: '25 €', f2: '45 min' } },
+        { title: 'Beard', values: { f1: '12 €' } },
+        { title: 'Shave' },
+      ],
+      styles: styles as never,
+    },
+  ];
+  it('shows each point its own values, and nothing for an empty one', () => {
+    const html = render(list());
+    expect(html).toContain('25 €');
+    expect(html).toContain('45 min');
+    expect(html).toContain('12 €');
+    expect(html.match(/Price/g)).toHaveLength(2);
+    expect(html.match(/Duration/g)).toHaveLength(1);
+  });
+  it('styles an extra field in one point or in all of them', () => {
+    const html = render(list({ 'items.f1': { color: '#aa0000' }, 'items.0.f1': { color: '#00aa00' } }));
+    expect(html.match(/color:#aa0000/g)).toHaveLength(1);
+    expect(html.match(/color:#00aa00/g)).toHaveLength(1);
+  });
+  it('can click an extra field in the preview', () => {
+    const html = renderToStaticMarkup(
+      <AppRenderer app={{ version: 1, buttonText: 'Open', accent: '#112233', blocks: list() }} stats={stats} handlers={handlers} onSelect={() => {}} />,
+    );
+    expect(html).toContain('data-part="items.0.f1"');
+    expect(html).toContain('data-part="items.1.f1"');
+    expect(html).not.toContain('data-part="items.1.f2"');
+  });
+});

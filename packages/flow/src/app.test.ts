@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME_PAGE, allBlocks, appPages, appSchema, blockHeightPx, blockSpan, blockStart, centeredStart, heightPresetPx, parseRowPart, partStyle, reindexRows, resizeBlock, rowGroup, rowPart, stylePart, videoEmbedUrl, withPageBlocks } from './app';
+import { HOME_PAGE, allBlocks, appPages, appSchema, blockHeightPx, blockSpan, blockStart, centeredStart, heightPresetPx, dropRowField, parseRowPart, partStyle, reindexRows, resizeBlock, rowGroup, rowPart, stylePart, videoEmbedUrl, withPageBlocks } from './app';
 
 describe('video links', () => {
   it('turns YouTube and Vimeo links into players', () => {
@@ -208,5 +208,30 @@ describe('styles of rows', () => {
   });
   it('clears styles when the last row style goes', () => {
     expect(reindexRows({ styles: { 'items.0.q': { size: 20 } } }, 'items', () => null).styles).toBeUndefined();
+  });
+});
+
+describe('extra fields of a list', () => {
+  const base = { version: 1, buttonText: 'Open', accent: '#112233' };
+  const list = (extra: object) => appSchema.safeParse({ ...base, blocks: [{ id: 'l', type: 'list', items: [{ title: 'Haircut' }], ...extra }] });
+  it('accepts fields and the values points give them', () => {
+    expect(list({ fields: [{ key: 'f1', label: 'Price' }, { key: 'f2', label: 'Duration' }], items: [{ title: 'Haircut', values: { f1: '25 €', f2: '45 min' } }] }).success).toBe(true);
+  });
+  it('rejects bad keys, too many fields, empty labels and repeated keys', () => {
+    expect(list({ fields: [{ key: 'price', label: 'Price' }] }).success).toBe(false);
+    expect(list({ fields: [{ key: 'f1', label: '' }] }).success).toBe(false);
+    expect(list({ fields: Array.from({ length: 9 }, (_, i) => ({ key: `f${i + 1}`, label: 'X' })) }).success).toBe(false);
+    expect(list({ items: [{ title: 'A', values: { oops: 'x' } }] }).success).toBe(false);
+    expect(list({ fields: [{ key: 'f1', label: 'A' }, { key: 'f1', label: 'B' }] }).success).toBe(false);
+  });
+  it('names the styles of a custom field like any other row field', () => {
+    expect(parseRowPart('items.1.f2')).toEqual({ array: 'items', index: 1, field: 'f2' });
+    expect(parseRowPart('items.f2')).toEqual({ array: 'items', field: 'f2' });
+  });
+  it('drops the styles of a removed field and no others', () => {
+    const block = { styles: { 'items.0.f1': { size: 12 }, 'items.1.f1': { size: 14 }, 'items.f1': { size: 16 }, 'items.0.f2': { size: 18 }, 'items.0.title': { size: 20 } } };
+    expect(Object.keys(dropRowField(block, 'items', 'f1').styles ?? {}).sort()).toEqual(['items.0.f2', 'items.0.title']);
+    expect(dropRowField(block, 'items', 'f9')).toBe(block);
+    expect(dropRowField({ styles: { 'items.f1': { size: 1 } } }, 'items', 'f1').styles).toBeUndefined();
   });
 });

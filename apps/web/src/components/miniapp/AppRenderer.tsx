@@ -652,6 +652,18 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
               <div>
                 <Part as="p" block={block} {...rowProps('items', i, 'title')} className="font-medium">{item.title}</Part>
                 {item.text && <Part as="p" block={block} {...rowProps('items', i, 'text')} className="text-sm" style={{ color: T.hint }}>{item.text}</Part>}
+                {block.fields?.some((f) => item.values?.[f.key]) && (
+                  <p className="text-sm flex flex-wrap gap-x-3 gap-y-0.5">
+                    {block.fields.map((f) =>
+                      item.values?.[f.key] ? (
+                        <span key={f.key}>
+                          <span style={{ color: T.hint }}>{f.label} </span>
+                          <Part block={block} {...rowProps('items', i, f.key)} className="font-medium">{item.values[f.key]}</Part>
+                        </span>
+                      ) : null,
+                    )}
+                  </p>
+                )}
               </div>
             </div>
           ))}

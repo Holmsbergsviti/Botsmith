@@ -1,7 +1,7 @@
 import React from 'react';
 import ImageField from '../ImageField';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Play, Plus, Trash2 } from 'lucide-react';
-import { GRID_COLUMNS, HOME_PAGE, MIN_HEIGHT_PX, MIN_SPAN, animDelays, animSpeeds, appFieldTypes, blockAnimations, blockHeightPx, blockHeights, blockSpan, blockStart, blockWidths, centeredStart, heightPresetPx, reindexRows, resizeBlock, widthSpans, type AppBlock, type BlockHeight, type BlockWidth, type SizePatch } from '@hob/flow';
+import { GRID_COLUMNS, HOME_PAGE, MIN_HEIGHT_PX, MIN_SPAN, animDelays, animSpeeds, appFieldTypes, blockAnimations, blockHeightPx, blockHeights, blockSpan, blockStart, blockWidths, centeredStart, dropRowField, heightPresetPx, MAX_LIST_FIELDS, reindexRows, resizeBlock, widthSpans, type AppBlock, type BlockHeight, type BlockWidth, type SizePatch } from '@hob/flow';
 import Input from '../ui/Input';
 import StyleControls, { PartPanel } from './StyleControls';
 import { partInfo } from './parts';
@@ -71,7 +71,7 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
     return candidate;
   };
 
-  if (part && partInfo(block.type, part)) {
+  if (part && partInfo(block, part)) {
     return <PartPanel block={block} part={part} onChange={onChange} onBack={() => onPart?.(null)} onPart={(next) => onPart?.(next)} />;
   }
 
@@ -391,19 +391,35 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
       )}
 
       {block.type === 'list' && (
-        <ItemsEditor
-          label={t('Points')}
-          items={block.items}
-          fields={[
-            { key: 'emoji', label: t('Emoji'), placeholder: t('Emoji, e.g. ⚡'), optional: true },
-            { key: 'title', label: t('Title') },
-            { key: 'text', label: t('Details (optional)'), optional: true },
-          ]}
-          onChange={(items, remap) => onChange(reindexRows({ ...block, items }, 'items', remap))}
-          newItem={(): (typeof block.items)[number] => ({ emoji: '✅', title: t('Another point') })}
-          addLabel={t('Point')}
-          max={20}
-        />
+        <>
+          <ListFieldsEditor block={block} onChange={onChange} />
+          <ItemsEditor
+            label={t('Points')}
+            items={block.items}
+            fields={[
+              { key: 'emoji', label: t('Emoji'), placeholder: t('Emoji, e.g. ⚡'), optional: true },
+              { key: 'title', label: t('Title') },
+              { key: 'text', label: t('Details (optional)'), optional: true },
+              // The extra fields: their values sit under the field's key, and an empty one is not kept
+              ...(block.fields ?? []).map((f) => ({
+                key: 'values' as const,
+                id: f.key,
+                label: f.label,
+                optional: true,
+                read: (item: (typeof block.items)[number]) => item.values?.[f.key] ?? '',
+                write: (item: (typeof block.items)[number], raw: string) => {
+                  const values = { ...item.values, [f.key]: raw };
+                  if (!raw.trim()) delete values[f.key];
+                  return { values: Object.keys(values).length ? values : undefined };
+                },
+              })),
+            ]}
+            onChange={(items, remap) => onChange(reindexRows({ ...block, items }, 'items', remap))}
+            newItem={(): (typeof block.items)[number] => ({ emoji: '✅', title: t('Another point') })}
+            addLabel={t('Point')}
+            max={20}
+          />
+        </>
       )}
 
       {block.type === 'reviews' && (
@@ -439,6 +455,58 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
       <StyleControls block={block} onChange={onChange} onPart={onPart} />
       <SizeControls block={block} onChange={onChange} />
       <AnimationControls block={block} onChange={onChange} onPlay={onPlay} />
+    </div>
+  );
+}
+
+const FIELD_SUGGESTIONS = ['Price', 'Duration', 'Specification', 'Notes'];
+
+/** The extra fields of a list (a price, a duration, a specification...): every point gets a box for each */
+function ListFieldsEditor({ block, onChange }: { block: Extract<AppBlock, { type: 'list' }>; onChange: (block: AppBlock) => void }) {
+  const { t } = useT();
+  const fields = block.fields ?? [];
+  const setFields = (next: typeof fields) => onChange({ ...block, fields: next.length ? next : undefined });
+  const add = () => {
+    // The first key not in use, so a removed field's key is free again (its values are dropped with it)
+    let n = 1;
+    while (fields.some((f) => f.key === `f${n}`)) n++;
+    const unused = FIELD_SUGGESTIONS.find((label) => !fields.some((f) => f.label === t(label))) ?? 'Field';
+    setFields([...fields, { key: `f${n}`, label: t(unused) }]);
+  };
+  const remove = (key: string) => {
+    const items = block.items.map((item) => {
+      if (!item.values || !(key in item.values)) return item;
+      const { [key]: _gone, ...rest } = item.values;
+      return { ...item, values: Object.keys(rest).length ? rest : undefined };
+    });
+    onChange(dropRowField({ ...block, fields: fields.filter((f) => f.key !== key).length ? fields.filter((f) => f.key !== key) : undefined, items }, 'items', key));
+  };
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-medium text-hob-charcoal">{t('Extra fields')}</p>
+      <p className="text-xs text-gray-500">{t('Add a box to every point, for example a price, a duration or a specification.')}</p>
+      {fields.map((f) => (
+        <div key={f.key} className="flex items-center gap-1">
+          {/* An empty name is not allowed: it is ignored while typing and put back when the box is left */}
+          <Input
+            aria-label={t('Field name')}
+            defaultValue={f.label}
+            maxLength={30}
+            onChange={(e) => e.target.value.trim() && setFields(fields.map((x) => (x.key === f.key ? { ...x, label: e.target.value } : x)))}
+            onBlur={(e) => {
+              if (!e.target.value.trim()) e.target.value = f.label;
+            }}
+          />
+          <button type="button" className="p-2 text-gray-400 hover:text-red-600" title={t('Remove field')} aria-label={t('Remove field')} onClick={() => remove(f.key)}>
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </div>
+      ))}
+      {fields.length < MAX_LIST_FIELDS && (
+        <Button size="sm" variant="ghost" onClick={add}>
+          <Plus className="w-3.5 h-3.5" /> {t('Field')}
+        </Button>
+      )}
     </div>
   );
 }

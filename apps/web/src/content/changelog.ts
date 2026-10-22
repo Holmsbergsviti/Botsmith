@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'Extra fields in lists',
+    tag: 'New',
+    items: [
+      'The list block can now have extra fields on every point, such as a price, a duration or a specification: add them under Extra fields, then fill them in for each point',
+      'Each extra field can be styled on its own, in one point or in all of them',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'Style every row in your Mini App',
     tag: 'New',
     items: [
