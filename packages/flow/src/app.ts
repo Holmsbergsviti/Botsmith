@@ -299,8 +299,8 @@ const video = z.object({
   caption: z.string().max(200).optional(),
 });
 
-// Extra fields the owner adds to every point of a list (a price, a duration, a specification...). Each has a
-// key (f1, f2...) that points keep their values under, so renaming or reordering a field loses nothing.
+// Extra fields the owner adds to every point of a list or row of a price list (a price, a duration, a short
+// description...). Each has a key (f1, f2...) that rows keep their values under, so renaming or reordering a field loses nothing.
 export const MAX_LIST_FIELDS = 8;
 const listFieldKey = z.string().regex(/^f[0-9]{1,2}$/);
 const listField = z.object({ key: listFieldKey, label: z.string().min(1).max(30) });
@@ -334,13 +334,23 @@ const reviews = z.object({
   items: z.array(z.object({ name: z.string().min(1).max(60), text: z.string().min(1).max(500), rating: z.number().int().min(1).max(5) })).min(1).max(12),
 });
 
-// Two columns: a price list, opening hours, a schedule
+// Two columns: a price list, opening hours, a schedule. Extra fields (a short description...) show under the left side.
 const rows = z.object({
   id,
   ...layout,
   type: z.literal('rows'),
   title: z.string().max(80).optional(),
-  rows: z.array(z.object({ label: z.string().min(1).max(80), value: z.string().min(1).max(80) })).min(1).max(30),
+  fields: z.array(listField).max(MAX_LIST_FIELDS).optional(),
+  rows: z
+    .array(
+      z.object({
+        label: z.string().min(1).max(80),
+        value: z.string().min(1).max(80),
+        values: z.record(listFieldKey, z.string().max(120)).optional(),
+      }),
+    )
+    .min(1)
+    .max(30),
 });
 
 export const appBlockSchema = z.discriminatedUnion('type', [

@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Extra fields in price lists': 'Дополнительные поля в прайс-листах',
+  'A price list can now have extra fields for every row, such as a short description: add them under Extra fields, then fill in a box per row': 'В прайс-листе теперь можно добавить к каждой строке дополнительные поля, например короткое описание: добавьте их в разделе «Дополнительные поля» и заполните поле в каждой строке',
+  'The extras show in small text under the name; empty ones are left out': 'Дополнения показываются мелким текстом под названием; пустые не отображаются',
+  'A Duration field tells a booking block how long each service takes': 'Поле «Длительность» сообщает блоку записи, сколько длится каждая услуга',
   'Bold, italic and more in your messages and app texts': 'Жирный, курсив и другое в сообщениях и текстах приложения',
   'Select words in a chat message, a question or an app text block and press Bold, Italic, Underline, Strikethrough, Spoiler, Code or Link (or Ctrl/Cmd+B, I, U)': 'Выделите слова в сообщении чата, вопросе или текстовом блоке приложения и нажмите «Жирный», «Курсив», «Подчёркнутый», «Зачёркнутый», «Спойлер», «Код» или «Ссылка» (или Ctrl/Cmd+B, I, U)',
   'A small preview under the box shows how it will look. In Telegram it is sent as real formatting; in the test chat and the Mini App it looks the same': 'Небольшой предпросмотр под полем показывает, как это будет выглядеть. В Telegram текст уходит с настоящим форматированием, а в тестовом чате и Mini App выглядит так же',
