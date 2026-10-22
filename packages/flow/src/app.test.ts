@@ -113,6 +113,8 @@ describe('app pages', () => {
     expect(parsed.menuPos).toBe('bottom-right');
     expect(parsed.menuStyle).toEqual({ bg: '#ff0000', emoji: '🍔', iconSize: 28 });
     for (const pos of menuPositions) expect(appSchema.safeParse({ ...multi, menuPos: pos }).success).toBe(true);
+    expect(appSchema.parse({ ...multi, menuListStyle: { bg: '#fafafa', radius: 20, font: 'serif' } }).menuListStyle).toEqual({ bg: '#fafafa', radius: 20, font: 'serif' });
+    expect(appSchema.safeParse({ ...multi, menuListStyle: { radius: 99 } }).success).toBe(false);
     expect(appSchema.safeParse({ ...multi, menuPos: 'middle' }).success).toBe(false);
     expect(appSchema.safeParse({ ...multi, menuStyle: { bg: 'red' } }).success).toBe(false);
   });

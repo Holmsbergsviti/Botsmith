@@ -3,6 +3,7 @@ const ru: Record<string, string> = {
   'Move and restyle the Mini App menu button': 'Перемещайте и оформляйте кнопку меню в Mini App',
   'Put the ☰ menu button on the left, in the middle or on the right of the top bar, or let it float in any corner': 'Поставьте кнопку меню ☰ слева, посередине или справа в верхней панели или пусть она плавает в любом углу',
   'Change its colours, corners, border, shadow and size, or give it your own emoji or picture': 'Меняйте её цвета, углы, рамку, тень и размер или задайте свой эмодзи или картинку',
+  'Style the list of pages that opens from it too: background, text colour, font, corners, border and shadow': 'Оформите и список страниц, который открывается из неё: фон, цвет текста, шрифт, углы, рамку и тень',
   'Work with several Mini App blocks at once': 'Работайте сразу с несколькими блоками Mini App',
   'Select several blocks (Shift-click, or the Select several button) and change their look and animation together': 'Выберите несколько блоков (Shift-клик или кнопка «Выбрать несколько») и меняйте их оформление и анимацию вместе',
   "Give one block's animation, look or font to all blocks, to blocks of the same kind, or to the selected ones": 'Передайте анимацию, оформление или шрифт одного блока всем блокам, блокам того же вида или выбранным',

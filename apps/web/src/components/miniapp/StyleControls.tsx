@@ -81,7 +81,7 @@ function Choice<V extends string>({ label, value, options, onValue }: { label: s
  * The controls for one style. A picture only gets corners, border and shadow; text and buttons also get an icon;
  * a block or a box gets everything but the icon.
  */
-export function StyleFields({ style = {}, onChange, kind }: { style?: PartStyle; onChange: (patch: Partial<PartStyle>) => void; kind: PartKind | 'block' | 'menu' }) {
+export function StyleFields({ style = {}, onChange, kind }: { style?: PartStyle; onChange: (patch: Partial<PartStyle>) => void; kind: PartKind | 'block' | 'menu' | 'panel' }) {
   const { t } = useT();
   const picture = kind === 'picture';
   // The menu button (☰) has an icon and a box but no text
@@ -127,7 +127,7 @@ export function StyleFields({ style = {}, onChange, kind }: { style?: PartStyle;
       </Field>
       </>}
       <Slider label={t('Corner radius')} value={style.radius} min={0} max={40} unit="px" onValue={(radius) => onChange({ radius })} />
-      {!picture && <Slider label={t('Space inside')} value={style.pad} min={0} max={48} unit="px" onValue={(pad) => onChange({ pad })} />}
+      {!picture && kind !== 'panel' && <Slider label={t('Space inside')} value={style.pad} min={0} max={48} unit="px" onValue={(pad) => onChange({ pad })} />}
       <Slider label={t('Border')} value={style.borderWidth} min={0} max={8} unit="px" onValue={(borderWidth) => onChange({ borderWidth })} />
       {!!style.borderWidth && <ColorField label={t('Border colour')} value={style.borderColor} fallback="#000000" onValue={(borderColor) => onChange({ borderColor })} />}
       <Choice label={t('Shadow')} value={style.shadow} options={shadows.map((s) => [s, t(SHADOW_LABEL[s])])} onValue={(shadow) => onChange({ shadow })} />

@@ -277,7 +277,7 @@ export default function AppRenderer({ app, stats, handlers, selectedId, selected
   );
   const pageTitle = <span className="font-semibold truncate">{page.icon ? `${page.icon} ` : ''}{page.title}</span>;
   const pageList = (className: string) => (
-    <ul className={`${className} rounded-xl border shadow-lg overflow-hidden py-1`} style={{ background: T.bg, borderColor: 'rgba(127,127,127,0.25)' }}>
+    <ul className={`${className} rounded-xl border shadow-lg overflow-hidden py-1`} style={{ background: T.bg, borderColor: 'rgba(127,127,127,0.25)', ...partCss(app.menuListStyle) }}>
       {pages.map((p) => (
         <li key={p.id}>
           <button
@@ -285,7 +285,10 @@ export default function AppRenderer({ app, stats, handlers, selectedId, selected
             data-drop-page={preview ? p.id : undefined}
             onClick={() => go(p.id)}
             className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-black/5"
-            style={p.id === page.id ? { color: app.accent, fontWeight: 600 } : undefined}
+            style={{
+              ...(app.menuListStyle?.align ? { justifyContent: app.menuListStyle.align === 'left' ? 'flex-start' : app.menuListStyle.align === 'right' ? 'flex-end' : 'center' } : null),
+              ...(p.id === page.id ? { color: app.accent, fontWeight: 600 } : null),
+            }}
           >
             <span className="w-6 text-center">{p.icon ?? '•'}</span>
             {p.title}
