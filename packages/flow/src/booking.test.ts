@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { appSchema, type MiniApp } from './app';
-import { bookingDates, bookingRecord, bookingSlots, busyFrom, fromMinutes, toMinutes, type BookingBlock } from './booking';
+import { bookingDates, bookingRecord, bookingSlots, busyFrom, fromMinutes, isBookingRecord, toMinutes, type BookingBlock } from './booking';
 
 const block: BookingBlock = {
   id: 'b',
@@ -77,6 +77,15 @@ describe('busyFrom and bookingRecord', () => {
   it('writes the columns a booking has under Submissions', () => {
     expect(bookingRecord(block, 0, '2026-10-20', '09:30', 'Ana', '')).toEqual({ service: 'Haircut', price: '20 €', date: '2026-10-20', time: '09:30', minutes: '45', name: 'Ana' });
     expect(bookingRecord(block, 1, '2026-10-20', '09:30', 'Ana', '+381 1')).toEqual({ service: 'Beard', date: '2026-10-20', time: '09:30', minutes: '15', name: 'Ana', phone: '+381 1' });
+  });
+});
+
+describe('isBookingRecord', () => {
+  it('recognises what bookingRecord writes, and nothing else', () => {
+    expect(isBookingRecord(bookingRecord(block, 0, '2026-10-20', '09:30', 'Ana', ''))).toBe(true);
+    expect(isBookingRecord({ name: 'Ana', phone: '+381 1' })).toBe(false);
+    expect(isBookingRecord({ date: '2026-10-20', time: 'soon', minutes: '30' })).toBe(false);
+    expect(isBookingRecord({ date: '2026-10-20', time: '09:30' })).toBe(false);
   });
 });
 
