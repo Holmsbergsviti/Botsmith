@@ -74,3 +74,17 @@
   outline-offset: 2px;
   background-color: rgba(14, 165, 233, 0.15);
 }
+
+/* An app theme's corner style: squares or rounds the cards, buttons and fields inside the app (soft is the default look).
+   Styles set on one block or part use inline rules, so they still win. */
+.app-corners-sharp .rounded-xl,
+.app-corners-sharp .rounded-lg,
+.app-corners-sharp .rounded-2xl {
+  border-radius: 2px;
+}
+.app-corners-round .rounded-xl {
+  border-radius: 1.5rem;
+}
+.app-corners-round .rounded-lg {
+  border-radius: 1.125rem;
+}

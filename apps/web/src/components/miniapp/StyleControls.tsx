@@ -28,7 +28,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function ColorField({ label, value, fallback, onValue }: { label: string; value?: string; fallback: string; onValue: (value: string | undefined) => void }) {
+export function ColorField({ label, value, fallback, onValue }: { label: string; value?: string; fallback: string; onValue: (value: string | undefined) => void }) {
   const { t } = useT();
   return (
     <Field label={label}>

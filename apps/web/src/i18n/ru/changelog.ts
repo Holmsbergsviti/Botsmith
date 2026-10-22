@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Give your whole Mini App a theme': 'Задайте тему для всего Mini App',
+  'Pick a ready-made look (Midnight, Café, Garden, Poster, Blush or Clean blue) and the whole app changes at once': 'Выберите готовый стиль (Полночь, Кафе, Сад, Постер, Румянец или Чистый синий), и всё приложение изменится сразу',
+  'Fine-tune the page, text, card and hint colours, one font for everything, and square, soft or round corners': 'Настройте цвета страницы, текста, карточек и подсказок, один шрифт для всего и прямые, мягкие или круглые углы',
+  'What you set on a single block still wins over the theme': 'То, что вы задали для отдельного блока, по-прежнему главнее темы',
   'Links work in the test chat': 'Ссылки работают в тестовом чате',
   'Link buttons and web addresses in a message now open when you click them while trying your bot': 'Кнопки-ссылки и веб-адреса в сообщении теперь открываются по клику, пока вы пробуете бота',
   'A link that cannot be followed there, like a Telegram-only one, says it will work on the bot': 'Если ссылку там не открыть, например ссылку только для Telegram, чат сообщит, что в боте она сработает',
