@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { appSchema, type AppBlock, type MiniApp } from './app';
 import {
+  ALL_PRODUCTS,
   DEFAULT_SERVICE_MINUTES,
   bookingDates,
   bookingFrom,
@@ -11,6 +12,7 @@ import {
   isBookingRecord,
   isServiceSource,
   isUpcoming,
+  productService,
   minutesIn,
   resolveBooking,
   servicesFrom,
@@ -271,6 +273,46 @@ describe('resolveBooking', () => {
     // A 45 minute haircut and a 15 minute beard, from the price list
     expect(bookingSlots(resolved, 0, '2026-10-20', [], monday)).toEqual(['09:00', '09:30', '10:00', '10:30', '11:00']);
     expect(bookingSlots(resolved, 1, '2026-10-20', [], monday)).toContain('11:30');
+  });
+});
+
+describe('products as services', () => {
+  const oil = { id: 'o', type: 'product', title: 'Hair oil', price: 250, description: 'Treatment, 1 h 30 min' } as AppBlock;
+  const gel = { id: 'g', type: 'product', title: 'Gel', price: 100 } as AppBlock;
+  const text: AppBlock = { id: 't', type: 'text', text: 'Hi' };
+
+  it('makes a service from a product: its title, its price in Stars, and a length read from its text', () => {
+    expect(productService(oil as never)).toEqual({ name: 'Hair oil', price: '250 ⭐', minutes: 90 });
+    expect(productService(gel as never, 20)).toEqual({ name: 'Gel', price: '100 ⭐', minutes: 20 });
+    expect(productService(gel as never).minutes).toBe(30);
+  });
+
+  it('offers one product, or every product of the app, as the services', () => {
+    expect(resolveBooking({ ...block, servicesFrom: 'g' }, [oil, gel, text]).services).toEqual([{ name: 'Gel', price: '100 ⭐', minutes: 30 }]);
+    expect(resolveBooking({ ...block, servicesFrom: ALL_PRODUCTS }, [text, oil, gel]).services.map((s) => s.name)).toEqual(['Hair oil', 'Gel']);
+  });
+
+  it('follows a product when its price or text changes', () => {
+    const dearer = { ...gel, price: 120, description: '45 min' } as AppBlock;
+    expect(resolveBooking({ ...block, servicesFrom: 'g' }, [dearer]).services).toEqual([{ name: 'Gel', price: '120 ⭐', minutes: 45 }]);
+  });
+
+  it('keeps its own list when the product is gone, or the app sells nothing', () => {
+    const linked = { ...block, servicesFrom: 'g' };
+    expect(resolveBooking(linked, [text])).toBe(linked);
+    const all = { ...block, servicesFrom: ALL_PRODUCTS };
+    expect(resolveBooking(all, [text])).toBe(all);
+  });
+
+  it('makes free times from a product\'s own length', () => {
+    const resolved = resolveBooking({ ...block, servicesFrom: 'o' }, [oil]);
+    // 90 minutes from 09:00 to 12:00 leaves the starts up to 10:30
+    expect(bookingSlots(resolved, 0, '2026-10-20', [], monday)).toEqual(['09:00', '09:30', '10:00', '10:30']);
+  });
+
+  it('takes at most twelve products', () => {
+    const many = Array.from({ length: 15 }, (_, i) => ({ id: `p${i}`, type: 'product', title: `P${i}`, price: 5 }) as AppBlock);
+    expect(resolveBooking({ ...block, servicesFrom: ALL_PRODUCTS }, many).services).toHaveLength(12);
   });
 });
 

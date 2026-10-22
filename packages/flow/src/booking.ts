@@ -161,10 +161,35 @@ export function servicesFrom(source: ServiceSource, defaultMinutes = DEFAULT_SER
   });
 }
 
-/** The booking block as it works: when it takes its services from another block, that block's entries replace its own list (a missing or empty source falls back to the block's own services) */
+type ProductBlock = Extract<AppBlock, { type: 'product' }>;
+/** `servicesFrom` set to this means every product the app sells (see sourceServices) */
+export const ALL_PRODUCTS = 'products';
+
+/** A product the app sells as a service: its title, its price in Stars, and a length read from its text ("45 min"), else the default */
+export function productService(product: ProductBlock, defaultMinutes = DEFAULT_SERVICE_MINUTES): BookingService {
+  return {
+    name: product.title.slice(0, 60),
+    price: `${product.price} ⭐`,
+    minutes: minutesIn(product.description ?? '') ?? minutesIn(product.title) ?? defaultMinutes,
+  };
+}
+
+/**
+ * The services a choice of source stands for: a Price list or Feature list (one per entry), a single product, or
+ * every product of the app (`ALL_PRODUCTS`). Nothing when the source is gone, so the booking falls back to its own list.
+ */
+export function sourceServices(pick: string | undefined, blocks: AppBlock[], defaultMinutes = DEFAULT_SERVICE_MINUTES): BookingService[] {
+  if (!pick) return [];
+  if (pick === ALL_PRODUCTS) return blocks.flatMap((b) => (b.type === 'product' ? [productService(b, defaultMinutes)] : [])).slice(0, MAX_SERVICES);
+  const source = blocks.find((b) => b.id === pick);
+  if (!source) return [];
+  if (source.type === 'product') return [productService(source, defaultMinutes)];
+  return isServiceSource(source) ? servicesFrom(source, defaultMinutes).slice(0, MAX_SERVICES) : [];
+}
+
+/** The booking block as it works: when it takes its services from other blocks (a list, a product, all products), those entries replace its own list (a missing or empty source falls back to the block's own services) */
 export function resolveBooking(block: BookingBlock, blocks: AppBlock[]): BookingBlock {
-  const source = block.servicesFrom ? blocks.find((b) => b.id === block.servicesFrom) : undefined;
-  const services = source && isServiceSource(source) ? servicesFrom(source, block.defaultMinutes).slice(0, MAX_SERVICES) : [];
+  const services = sourceServices(block.servicesFrom, blocks, block.defaultMinutes);
   return services.length ? { ...block, services } : block;
 }
 

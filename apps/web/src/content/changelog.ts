@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'Offer your products as bookable services',
+    tag: 'New',
+    items: [
+      'In a booking block, "Services come from" can now be one of your products, or all of them',
+      'The service takes the product\'s title and price in Stars; write its length in the description, like "45 min"',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'The builders now show the whole error',
     tag: 'Fixed',
     items: [
