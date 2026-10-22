@@ -11,6 +11,24 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-10-22',
+    title: 'Any size for Mini App blocks',
+    tag: 'Improved',
+    items: [
+      'Drag a block’s side or bottom handles to any width and height you like, not just a half or a third. It snaps to the usual sizes when you get close',
+      'In the block’s Size settings, sliders set the exact width, position and height',
+    ],
+  },
+  {
+    date: '2026-10-22',
+    title: 'A personal list in your Mini App',
+    tag: 'New',
+    items: [
+      'The new My list block lets every person keep their own list in your app, like films to watch. They add, tick off and remove items, and it is saved to their account',
+      'It uses the same storage as the bot’s Save to list and Show list blocks, so a list with the same name shows up in both. Forms keep collecting answers for you in Submissions',
+    ],
+  },
+  {
     date: '2026-10-21',
     title: 'Animations in your Mini App',
     tag: 'New',

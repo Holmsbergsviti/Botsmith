@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { activeLanguage, translateServerError } from '../i18n';
 import { queryClient } from './queryClient';
-import type { AppStats, Bill, Flow, GroupSettings, InlineItem, MiniApp, PlanId } from '@hob/flow';
+import type { AppListOp, AppStats, Bill, Flow, GroupSettings, InlineItem, ListItemView, MiniApp, PlanId } from '@hob/flow';
 
 const api = axios.create({
   // VITE_API_URL points at the API when the frontend is hosted separately (e.g. Vercel)
@@ -141,6 +141,8 @@ export const publicAppApi = {
     publicApi.get<{ app: MiniApp; stats: AppStats; botName: string; botUsername?: string }>(`/${botId}`),
   submit: (botId: string, initData: string, blockId: string, values: Record<string, string>) =>
     publicApi.post(`/${botId}/submit`, { initData, blockId, values }),
+  list: (botId: string, initData: string, blockId: string, op: AppListOp) =>
+    publicApi.post<{ items: ListItemView[] }>(`/${botId}/list`, { initData, blockId, ...op }),
   invoice: (botId: string, initData: string, productId: string) =>
     publicApi.post<{ link: string }>(`/${botId}/invoice`, { initData, productId }),
 };

@@ -6,15 +6,22 @@ import { z } from 'zod';
 const id = z.string().min(1).max(24);
 const url = z.string().url();
 
-// Every block can be resized. Width: the share of the row it takes, so blocks can sit side by side.
+// Every block can be resized to any size. Width: how much of the row it takes, so blocks can sit side by side.
 // Height: a minimum height; pictures and videos become that tall (cropped to fit).
+// The page is a grid of 120 columns, so `w` (how many a block takes) and `x` (the column it starts at) are
+// fine enough to feel free: 1 column is under 1% of the width. Without `x` the block follows the one before.
+// `width`, `height` and `col` are the older preset sizes (a twelfth of the row per column); they still work.
 export const blockWidths = ['full', 'twothirds', 'half', 'third'] as const;
 export const blockHeights = ['small', 'medium', 'large'] as const;
-// The page is a grid of 12 columns: a block takes 12 (full), 8 (two thirds), 6 (half) or 4 (a third) of them.
-// `col` is the column it starts at, so a narrow block can sit left, centred, right or anywhere between.
-// Without it the block simply follows the one before.
-export const GRID_COLUMNS = 12;
-export const widthSpans: Record<(typeof blockWidths)[number], number> = { full: 12, twothirds: 8, half: 6, third: 4 };
+export const GRID_COLUMNS = 120;
+/** The narrowest a block can be, a tenth of the row */
+export const MIN_SPAN = 12;
+export const MIN_HEIGHT_PX = 24;
+export const MAX_HEIGHT_PX = 1200;
+export const widthSpans: Record<(typeof blockWidths)[number], number> = { full: 120, twothirds: 80, half: 60, third: 40 };
+/** The pixel height a preset stands for */
+export const heightPixels: Record<(typeof blockHeights)[number], number> = { small: 112, medium: 176, large: 288 };
+const LEGACY_COLUMN = GRID_COLUMNS / 12;
 // Animations: how a block appears when it scrolls into view (or, for pulse, keeps drawing the eye),
 // how fast, and after how long. Page transitions animate the switch between pages.
 export const blockAnimations = ['fade', 'up', 'down', 'left', 'right', 'zoom', 'pulse'] as const;
@@ -25,9 +32,12 @@ const layout = {
   anim: z.enum(blockAnimations).optional(),
   animSpeed: z.enum(animSpeeds).optional(),
   animDelay: z.enum(animDelays).optional(),
+  w: z.number().int().min(MIN_SPAN).max(GRID_COLUMNS).optional(),
+  x: z.number().int().min(1).max(GRID_COLUMNS).optional(),
+  h: z.number().int().min(MIN_HEIGHT_PX).max(MAX_HEIGHT_PX).optional(),
   width: z.enum(blockWidths).optional(),
   height: z.enum(blockHeights).optional(),
-  col: z.number().int().min(1).max(GRID_COLUMNS).optional(),
+  col: z.number().int().min(1).max(12).optional(),
 };
 
 export const appFieldTypes = ['text', 'number', 'email', 'phone', 'longtext'] as const;
@@ -159,6 +169,18 @@ const contact = z.object({
   hours: z.string().max(200).optional(),
 });
 
+// The visitor's own list (films to watch, wishes, notes), saved to their account in this bot.
+// Same storage as the bot's "Save to list" and "Show list" blocks: a list with the same name is the same list.
+const mylist = z.object({
+  id,
+  ...layout,
+  type: z.literal('mylist'),
+  title: z.string().max(80).optional(),
+  list: z.string().trim().min(1).max(40),
+  placeholder: z.string().max(80).optional(),
+  emptyText: z.string().max(200).optional(),
+});
+
 // A YouTube or Vimeo video, or a direct .mp4 link
 const video = z.object({
   id,
@@ -213,6 +235,7 @@ export const appBlockSchema = z.discriminatedUnion('type', [
   list,
   reviews,
   rows,
+  mylist,
 ]);
 
 // An app can have several pages. The first one ("home") is `blocks`; the others are `pages`.
@@ -298,15 +321,27 @@ export type PageTransition = (typeof pageTransitions)[number];
 export type AppNavStyle = (typeof appNavStyles)[number];
 export type BlockWidth = (typeof blockWidths)[number];
 export type BlockHeight = (typeof blockHeights)[number];
+type Sized = { w?: number; x?: number; h?: number; width?: BlockWidth; height?: BlockHeight; col?: number };
+
+/** How many of the 120 columns a block takes */
+export const blockSpan = (block: Sized): number => block.w ?? widthSpans[block.width ?? 'full'];
+
 /** The column a block starts at, kept inside the page: undefined means "follow the previous block" */
-export function blockStart(block: { width?: BlockWidth; col?: number }): number | undefined {
-  const span = widthSpans[block.width ?? 'full'];
-  if (block.col === undefined || span >= GRID_COLUMNS) return undefined;
-  return Math.min(Math.max(block.col, 1), GRID_COLUMNS - span + 1);
+export function blockStart(block: Sized): number | undefined {
+  const span = blockSpan(block);
+  const start = block.x ?? (block.col === undefined ? undefined : (block.col - 1) * LEGACY_COLUMN + 1);
+  if (start === undefined || span >= GRID_COLUMNS) return undefined;
+  return Math.min(Math.max(start, 1), GRID_COLUMNS - span + 1);
 }
 
-/** The first column that centres a block of this width */
-export const centeredStart = (width: BlockWidth | undefined): number => (GRID_COLUMNS - widthSpans[width ?? 'full']) / 2 + 1;
+/** The first column that centres a block of this many columns */
+export const centeredStart = (span: number): number => Math.round((GRID_COLUMNS - span) / 2) + 1;
+
+/** A block's height in pixels, or undefined when it sizes itself */
+export const blockHeightPx = (block: Sized): number | undefined => block.h ?? (block.height ? heightPixels[block.height] : undefined);
+
+/** What a visitor can do with their list in a Mini App */
+export type AppListOp = { op: 'list' } | { op: 'add'; text: string } | { op: 'toggle'; itemId: string } | { op: 'remove'; itemId: string };
 
 export type AppFieldType = (typeof appFieldTypes)[number];
 

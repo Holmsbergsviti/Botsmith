@@ -27,6 +27,8 @@ interface Props<T> {
   onReorder: (items: T[]) => void;
   renderItem: (item: T, index: number, handle: React.ReactNode) => React.ReactNode;
   className?: string;
+  /** Style of the list itself, e.g. its grid columns */
+  style?: React.CSSProperties;
   /** Items sit in a grid (not a single column): sort by position on the grid */
   grid?: boolean;
   /** Extra classes for each item's wrapper */
@@ -39,7 +41,7 @@ interface Props<T> {
  * A vertical list you can reorder by dragging the grip handle (or with the
  * keyboard: focus the handle, Space, arrow keys, Space).
  */
-export default function SortableList<T>({ items, getId, onReorder, renderItem, className, grid, itemClassName, itemStyle }: Props<T>) {
+export default function SortableList<T>({ items, getId, onReorder, renderItem, className, style, grid, itemClassName, itemStyle }: Props<T>) {
   const sensors = useSensors(
     // A small distance keeps plain clicks on the handle from starting a drag
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -56,7 +58,7 @@ export default function SortableList<T>({ items, getId, onReorder, renderItem, c
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
       <SortableContext items={items.map(getId)} strategy={grid ? rectSortingStrategy : verticalListSortingStrategy}>
-        <div className={className}>
+        <div className={className} style={style}>
           {items.map((item, index) => (
             <SortableRow key={getId(item)} id={getId(item)} className={itemClassName?.(item, index)} style={itemStyle?.(item, index)}>
               {(handle) => renderItem(item, index, handle)}
