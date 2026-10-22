@@ -13,7 +13,7 @@ import { aiAnswersThisMonth } from '../lib/ai.js';
 import { passwordProblem } from '../lib/passwordPolicy.js';
 import { forgetSession, revokeSessions } from '../lib/sessions.js';
 import { adoptGuest, createGuest } from '../lib/guests.js';
-import { managerInfo } from '../lib/managedBots.js';
+import { managerDiagnosis, managerInfo } from '../lib/managedBots.js';
 import { LIMITS, blockedFor, clearAttempts, clientIp, recordAttempt, tooMany } from '../lib/throttle.js';
 
 const registerSchema = z.object({
@@ -217,7 +217,9 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get('/telegram/bot', async (_request, reply) => {
     // managed: the bot may create bots for people (Publish then offers "Create my bot in Telegram")
     const { managed } = await managerInfo();
-    return reply.send({ username: await botUsername(), managed });
+    // ?why=1 also says what Telegram answered (field names only), for finding out why it is off
+    const why = (_request.query as { why?: string }).why ? { why: managerDiagnosis() } : {};
+    return reply.send({ username: await botUsername(), managed, ...why });
   });
 
   // "Connect Telegram" on the account page: a link into the Botsmith bot that carries a short-lived code for this
