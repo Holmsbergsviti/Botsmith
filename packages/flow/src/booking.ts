@@ -79,3 +79,7 @@ export function bookingRecord(block: BookingBlock, serviceIndex: number, date: s
     ...(phone ? { phone } : null),
   };
 }
+
+/** Whether a Submissions row is a booking (so deleting it gives the time back) */
+export const isBookingRecord = (data: Record<string, unknown>): boolean =>
+  typeof data.date === 'string' && /^\d{2}:\d{2}$/.test(String(data.time)) && Number(data.minutes) > 0;

@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Delete a single submission or booking': 'Удаляйте отдельную заявку или запись',
+  'Each row under Submissions now has a delete button, so you can remove one answer or cancel one booking': 'У каждой строки в «Заявках» теперь есть кнопка удаления: можно убрать один ответ или отменить одну запись',
+  'Deleting a booking gives that time back, so someone else can book it': 'Удалённая запись освобождает время, и его может занять кто-то другой',
   'Give your whole Mini App a theme': 'Задайте тему для всего Mini App',
   'Pick a ready-made look (Midnight, Café, Garden, Poster, Blush or Clean blue) and the whole app changes at once': 'Выберите готовый стиль (Полночь, Кафе, Сад, Постер, Румянец или Чистый синий), и всё приложение изменится сразу',
   'Fine-tune the page, text, card and hint colours, one font for everything, and square, soft or round corners': 'Настройте цвета страницы, текста, карточек и подсказок, один шрифт для всего и прямые, мягкие или круглые углы',
