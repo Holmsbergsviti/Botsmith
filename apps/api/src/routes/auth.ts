@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt';
 import { decryptToken } from '../lib/crypto.js';
 import { deleteWebhook, getMe } from '../lib/telegram.js';
 import { makeLinkCode, readLoginCode } from '../lib/loginCode.js';
+import { unlinkTelegram } from '../lib/accountLink.js';
 import { verifyInitData } from '../lib/webapp.js';
 import { upsertTelegramUser } from '../lib/telegramAccounts.js';
 import { z } from 'zod';
@@ -187,6 +188,19 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
     const username = await botUsername();
     if (!username) return reply.status(503).send({ error: 'Connecting Telegram is not set up yet' });
     return reply.send({ url: `https://t.me/${username}?start=link_${makeLinkCode(user.id)}` });
+  });
+
+  // Take Telegram off the account again (not when Telegram is the only way in)
+  fastify.delete('/telegram/link', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const result = await unlinkTelegram(fastify, request.user.userId);
+    if (result.ok) return reply.send({ ok: true });
+    const problem = {
+      'not-found': [404, 'User not found'],
+      'not-linked': [409, 'No Telegram account is connected'],
+      'only-sign-in': [400, 'Telegram is the only way you sign in. Add an email and password first, or you could not get back in.'],
+    } as const;
+    const [status, error] = problem[result.reason];
+    return reply.status(status).send({ error });
   });
 
   fastify.post('/telegram/code', async (request, reply) => {

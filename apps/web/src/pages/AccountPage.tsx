@@ -176,7 +176,7 @@ export default function AccountPage() {
           </Card>
         </div>
 
-        <TelegramCard connected={!!user.viaTelegram} name={user.telegramName} />
+        <TelegramCard connected={!!user.viaTelegram} name={user.telegramName} canDisconnect={!!user.email} />
         <ChangePassword hasPassword={!!user.hasPassword} hasEmail={!!user.email} />
         <SignOutEverywhere />
         <DeleteAccount
@@ -189,9 +189,10 @@ export default function AccountPage() {
 }
 
 /** Connect the Telegram account that gets the bot's messages to this account, so one account works on the website and in Telegram */
-export function TelegramCard({ connected, name }: { connected: boolean; name?: string | null }) {
+export function TelegramCard({ connected, name, canDisconnect }: { connected: boolean; name?: string | null; /** Another sign-in exists, so Telegram can go without locking the person out */ canDisconnect?: boolean }) {
   const { t } = useT();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [waiting, setWaiting] = useState(false);
@@ -229,6 +230,26 @@ export function TelegramCard({ connected, name }: { connected: boolean; name?: s
     }
   };
 
+  const disconnect = async () => {
+    const ok = await confirm({
+      title: t('Disconnect Telegram?'),
+      message: t('Your bots stay in this account. Botsmith will stop messaging you in Telegram about leads and payments, and signing in with Telegram will start a new, empty account. You can connect again any time.'),
+      confirmLabel: t('Disconnect'),
+      danger: true,
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await authApi.telegramUnlink();
+      await qc.invalidateQueries({ queryKey: ['me'] });
+      toast(t('Telegram disconnected'), 'success');
+    } catch (err) {
+      toast(errorMessage(err, t('Could not disconnect Telegram. Try again.')), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <Card icon={<Send className="w-5 h-5" />} title={t('Telegram')}>
       {connected ? (
@@ -237,6 +258,11 @@ export function TelegramCard({ connected, name }: { connected: boolean; name?: s
             <Check className="w-4 h-4 text-green-600" /> {name ? t('Connected: {name}', { name }) : t('Connected')}
           </p>
           <p>{t('You can sign in with Telegram or with your other sign-in. It is the same account, with the same bots.')}</p>
+          {canDisconnect && (
+            <Button size="sm" variant="ghost" className="mt-2" onClick={() => void disconnect()} loading={busy}>
+              {t('Disconnect Telegram')}
+            </Button>
+          )}
         </div>
       ) : (
         <div className="space-y-3 text-sm text-gray-600">

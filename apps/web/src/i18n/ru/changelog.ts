@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Disconnect Telegram from your account': 'Отключайте Telegram от аккаунта',
+  'On Your account, tap Disconnect Telegram to take it off again. Your bots stay with the account': 'В «Вашем аккаунте» нажмите «Отключить Telegram», чтобы убрать его. Боты остаются в аккаунте',
+  'It is only offered when you have another way to sign in, so you can never lock yourself out': 'Это доступно только при наличии другого способа входа, поэтому вы не потеряете доступ',
   'Connect Telegram to your Google account': 'Подключите Telegram к аккаунту Google',
   'On Your account, tap Connect Telegram: Botsmith opens in Telegram and asks you to confirm': 'В «Вашем аккаунте» нажмите «Подключить Telegram»: Botsmith откроется в Telegram и попросит подтвердить',
   'After that, Google and Telegram are the same account: sign in with either and see the same bots': 'После этого Google и Telegram — один аккаунт: входите любым способом и видите тех же ботов',

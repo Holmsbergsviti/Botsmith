@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'Disconnect Telegram from your account',
+    tag: 'New',
+    items: [
+      'On Your account, tap Disconnect Telegram to take it off again. Your bots stay with the account',
+      'It is only offered when you have another way to sign in, so you can never lock yourself out',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'Connect Telegram to your Google account',
     tag: 'New',
     items: [
