@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'A heads-up when your Mini App button is slow to show',
+    tag: 'Improved',
+    items: [
+      'After you publish, Botsmith now says the button can take a few moments to appear in Telegram',
+      'If it does not show, close and reopen Telegram: that is the quickest fix',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'Customers can cancel or move their own booking',
     tag: 'New',
     items: [

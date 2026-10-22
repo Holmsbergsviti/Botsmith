@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'A heads-up when your Mini App button is slow to show': 'Подсказка, если кнопка Mini App появляется не сразу',
+  'After you publish, Botsmith now says the button can take a few moments to appear in Telegram': 'После публикации Botsmith теперь сообщает, что кнопка может появиться в Telegram не сразу',
+  'If it does not show, close and reopen Telegram: that is the quickest fix': 'Если кнопки нет, закройте и снова откройте Telegram: это самый быстрый способ',
   'Customers can cancel or move their own booking': 'Клиенты могут сами отменить или перенести запись',
   'Under the booking block, a customer sees "Your bookings" with every booking still ahead': 'Под блоком записи клиент видит «Ваши записи» — все предстоящие записи',
   'They can cancel one, with a reason if they like, and you get a message in Telegram': 'Запись можно отменить, при желании указав причину, и вам придёт сообщение в Telegram',

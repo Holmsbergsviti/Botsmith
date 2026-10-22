@@ -322,7 +322,7 @@ export default function AppBuilderPage() {
       const { data } = await appsApi.publish(botId!);
       qc.invalidateQueries({ queryKey: ['app', botId] });
       toast(
-        data.warning ? tMessage(data.warning) : t('Published! Open your bot in Telegram and tap the button next to the message box.'),
+        data.warning ? tMessage(data.warning) : t('Published! The button can take a few moments to appear in Telegram. The quickest way is to close and reopen Telegram, then open your bot.'),
         data.warning ? 'info' : 'success',
       );
     } catch (err) {
@@ -847,6 +847,8 @@ function AppSettings({
         <h2 className="font-serif text-lg font-bold text-hob-indigo">{t('Your Mini App')}</h2>
         <p className="text-xs text-gray-500">
           {t("A page that opens inside Telegram, like an app. After you publish, a button next to your bot's message box opens it.")}
+          {' '}
+          {t('It can take a few moments to show up. If it does not, close and reopen Telegram.')}
         </p>
       </div>
       <Input
