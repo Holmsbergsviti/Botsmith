@@ -84,8 +84,8 @@ export const botsApi = {
   /** Connect a practice bot to a real Telegram bot and put it live */
   connect: (id: string, token: string, startFresh?: boolean) =>
     api.post<{ bot: { id: string; username?: string; isActive: boolean } }>(`/bots/${id}/connect`, { token, startFresh }),
-  update: (id: string, data: Partial<Pick<Bot, 'name' | 'welcomeMessage' | 'avatarUrl'>>) =>
-    api.patch<{ bot: Bot }>(`/bots/${id}`, data),
+  update: (id: string, data: Partial<Pick<Bot, 'name' | 'welcomeMessage' | 'avatarUrl'>> & { description?: string; shortDescription?: string }) =>
+    api.patch<{ bot: Bot; warning?: string }>(`/bots/${id}`, data),
   delete: (id: string) => api.delete(`/bots/${id}`),
   activate: (id: string) => api.post<{ bot: Pick<Bot, 'id' | 'isActive'> }>(`/bots/${id}/activate`),
   pause: (id: string) => api.post<{ bot: Pick<Bot, 'id' | 'isActive'> }>(`/bots/${id}/pause`),
@@ -386,6 +386,9 @@ export interface Bot {
   username?: string;
   avatarUrl?: string;
   welcomeMessage: string;
+  /** What Telegram shows in an empty chat before Start, and on the bot's profile; empty means Telegram's own text */
+  description?: string | null;
+  shortDescription?: string | null;
   isActive: boolean;
   templateId?: string;
   createdAt: string;

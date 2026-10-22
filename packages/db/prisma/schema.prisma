@@ -92,6 +92,10 @@ model Bot {
   // Owner's own Telegram chat, linked with /admin <code>, for "Notify me" alerts
   adminChatId    String?
   templateId     String?
+  // What Telegram shows in an empty chat before Start (up to 512 characters), and on the bot's profile (up to 120).
+  // Null leaves Telegram's own text. Sent to Telegram when the bot is live, and again when it goes live.
+  description      String?
+  shortDescription String?
   // A draft waiting for its Telegram bot to be created through Managed Bots: the username Botsmith suggested (lowercase),
   // until when it counts, and whether to clear the practice data when the bot goes live
   pendingUsername String?

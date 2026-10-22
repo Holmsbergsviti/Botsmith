@@ -25,7 +25,7 @@ export default function BotEditorPage() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
   const confirm = useConfirm();
-  const { t } = useT();
+  const { t, tMessage } = useT();
   const navigate = useNavigate();
   const qc = useQueryClient();
 
@@ -51,7 +51,7 @@ export default function BotEditorPage() {
   const [searchParams] = useSearchParams();
   const [publishing, setPublishing] = useState(searchParams.get('publish') === '1');
   const [editSettings, setEditSettings] = useState(false);
-  const [settingsForm, setSettingsForm] = useState({ name: '', welcomeMessage: '' });
+  const [settingsForm, setSettingsForm] = useState({ name: '', welcomeMessage: '', description: '', shortDescription: '' });
   const [savingSettings, setSavingSettings] = useState(false);
   const [toggling, setToggling] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -78,6 +78,8 @@ export default function BotEditorPage() {
     setSettingsForm({
       name: botData.name,
       welcomeMessage: botData.welcomeMessage,
+      description: botData.description ?? '',
+      shortDescription: botData.shortDescription ?? '',
     });
     setEditSettings(true);
   };
@@ -85,14 +87,18 @@ export default function BotEditorPage() {
   const saveSettings = async () => {
     setSavingSettings(true);
     try {
-      await botsApi.update(id!, {
+      const { data } = await botsApi.update(id!, {
         name: settingsForm.name,
         welcomeMessage: settingsForm.welcomeMessage,
+        description: settingsForm.description,
+        shortDescription: settingsForm.shortDescription,
       });
       qc.invalidateQueries({ queryKey: ['bot', id] });
       qc.invalidateQueries({ queryKey: ['bots'] });
       setEditSettings(false);
-      toast(t('Settings saved!'), 'success');
+      // Telegram can refuse a change (a name can only change so often): the rest is saved, and this says what was not
+      if (data.warning) toast(tMessage(data.warning), 'info');
+      else toast(t('Settings saved!'), 'success');
     } catch {
       toast(t('Failed to save settings'), 'error');
     } finally {
@@ -282,6 +288,44 @@ export default function BotEditorPage() {
                 onChange={(e) => setSettingsForm((s) => ({ ...s, welcomeMessage: e.target.value }))}
                 rows={3}
               />
+              <div className="space-y-3 rounded-2xl border border-gray-100 bg-gray-50/60 p-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-hob-charcoal">{t('Start screen')}</h3>
+                  <p className="text-xs text-gray-500">
+                    {botData.practice
+                      ? t('What people see in Telegram before they press Start. It is sent to Telegram when you publish.')
+                      : t('What people see in Telegram before they press Start. Saving updates it in Telegram.')}
+                  </p>
+                </div>
+                <Textarea
+                  label={t('Text in the empty chat')}
+                  value={settingsForm.description}
+                  maxLength={512}
+                  rows={4}
+                  placeholder={t('What can this bot do? For example: Book a haircut, see prices and opening hours.')}
+                  hint={t('{count} of 512. Leave empty to keep the text Telegram shows.', { count: settingsForm.description.length })}
+                  onChange={(e) => setSettingsForm((s) => ({ ...s, description: e.target.value }))}
+                />
+                <Textarea
+                  label={t('Short line on the bot profile')}
+                  value={settingsForm.shortDescription}
+                  maxLength={120}
+                  rows={2}
+                  hint={t('{count} of 120. Shown on the bot\'s profile and when it is shared.', { count: settingsForm.shortDescription.length })}
+                  onChange={(e) => setSettingsForm((s) => ({ ...s, shortDescription: e.target.value }))}
+                />
+                {/* How it looks in Telegram */}
+                <div className="mx-auto max-w-xs rounded-2xl bg-[#17212b] p-3 text-white" aria-hidden>
+                  <div className="overflow-hidden rounded-xl bg-[#1f2c3a]">
+                    <div className="flex h-16 items-center justify-center bg-gradient-to-br from-green-200 to-green-500 text-2xl font-bold text-white/90">&lt;/&gt;</div>
+                    <div className="space-y-1 p-3 text-sm">
+                      <p className="font-semibold">{t('What can this bot do?')}</p>
+                      <p className="whitespace-pre-wrap text-white/80">{settingsForm.description.trim() || t("Telegram's own text")}</p>
+                    </div>
+                  </div>
+                  <div className="mt-2 rounded-full bg-sky-500 py-1.5 text-center text-sm font-semibold">{t('Start')}</div>
+                </div>
+              </div>
               <div className="flex gap-3">
                 <Button variant="ghost" onClick={() => setEditSettings(false)}>{t('Cancel')}</Button>
                 <Button onClick={saveSettings} loading={savingSettings}>{t('Save changes')}</Button>

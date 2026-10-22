@@ -6,6 +6,7 @@ import { loadPublishedFlow } from './runtime.js';
 import { loadPublishedApp, miniAppUrl } from './app.js';
 import { RESET_PARTS, resetData } from './resetData.js';
 import { setMenuButtonWebApp, setMyCommands } from './telegram.js';
+import { syncProfile } from './botProfile.js';
 
 /**
  * Turns a practice bot into a live one: connects the Telegram bot token, optionally drops what testing collected,
@@ -24,5 +25,11 @@ export async function goLive(fastify: FastifyInstance, bot: Bot, token: string, 
   if (app && url?.startsWith('https://')) {
     await setMenuButtonWebApp(token, app.buttonText, url).catch((err) => fastify.log.warn({ err }, 'setChatMenuButton failed'));
   }
+  // The start screen and profile texts written while it was a draft
+  const problems = await syncProfile(token, {
+    ...(connected.description ? { description: connected.description } : null),
+    ...(connected.shortDescription ? { shortDescription: connected.shortDescription } : null),
+  });
+  if (problems.length) fastify.log.warn({ problems }, 'Bot profile texts were not set');
   return connected;
 }
