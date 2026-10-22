@@ -1,4 +1,7 @@
 const ru: Record<string, string> = {
+  'The chats and sign-ups from your testing are still counted. To clear them, use Reset in': 'Чаты и заявки от ваших проверок всё ещё учитываются. Чтобы очистить их, нажмите «Сбросить данные» в разделе',
+  'Clear the chats, sign-ups and numbers, for example after testing': 'Очистить чаты, заявки и цифры, например после проверок',
+  'Reset data…': 'Сбросить данные…',
   'Settings saved!': 'Настройки сохранены!',
   'Failed to save settings': 'Не удалось сохранить настройки',
   'Command deleted': 'Команда удалена',
@@ -94,8 +97,6 @@ const ru: Record<string, string> = {
   'See Grow': 'Узнать про Grow',
 
   // Start fresh: clear test data
-  'Start fresh': 'Начать с чистого листа',
-  'Clear the chats, submissions and statistics from my testing when it goes live.': 'Очистить чаты, заявки и статистику от моих проверок, когда бот запустится.',
   '{count} form answers and orders': '{count} ответ из форм и заказов|{count} ответа из форм и заказов|{count} ответов из форм и заказов',
   'People and chats': 'Люди и чаты',
   '{people} people, {messages} messages (also clears the inbox and the audience counts)': 'Людей: {people}, сообщений: {messages} (очистит также входящие и счётчики аудитории)',

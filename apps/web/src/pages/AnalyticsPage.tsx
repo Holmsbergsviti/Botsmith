@@ -39,7 +39,7 @@ export default function AnalyticsPage() {
   return (
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
-      {resetting && <ResetDataDialog botId={botId!} preselect={['chats', 'stats']} onClose={() => setResetting(false)} />}
+      {resetting && <ResetDataDialog botId={botId!} preselect={['submissions', 'chats', 'stats']} onClose={() => setResetting(false)} />}
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
         <Link to={`/bots/${botId}`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-hob-indigo">
           <ChevronLeft className="w-4 h-4" /> {bot?.name ?? t('Bot')}
@@ -52,8 +52,8 @@ export default function AnalyticsPage() {
           </div>
           <div className="flex items-center gap-3">
           {bot && !bot.shared && (
-            <button onClick={() => setResetting(true)} className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-red-600">
-              <Eraser className="w-3.5 h-3.5" /> {t('Reset…')}
+            <button onClick={() => setResetting(true)} title={t('Clear the chats, sign-ups and numbers, for example after testing')} className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-600 hover:border-red-200 hover:text-red-600">
+              <Eraser className="w-4 h-4" /> {t('Reset data…')}
             </button>
           )}
           <div className="inline-flex rounded-xl border border-gray-200 bg-white p-0.5" role="group" aria-label={t('Time range')}>

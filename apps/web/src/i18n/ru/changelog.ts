@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Reset your testing data from Analytics': 'Сбрасывайте данные проверок в «Аналитике»',
+  'The "Start fresh" tick box is gone from publishing: going live never deletes anything': 'Галочки «Начать с чистого листа» при публикации больше нет: запуск ничего не удаляет',
+  'To clear the chats, sign-ups and numbers from your testing, press Reset data at the top of Analytics': 'Чтобы очистить чаты, заявки и цифры от проверок, нажмите «Сбросить данные» вверху «Аналитики»',
   'Signing up with Telegram keeps your draft and your page': 'Регистрация через Telegram сохраняет черновик и страницу',
   'Telegram opens its sign-in link in a new tab. Your draft now moves into your new account anyway, and the tab you came from carries on by itself instead of showing "Bot not found"': 'Telegram открывает ссылку для входа в новой вкладке. Черновик всё равно переносится в новый аккаунт, а вкладка, с которой вы пришли, продолжает работу сама, а не показывает «Бот не найден»',
   'No more "draft is no longer available" message when the draft was already moved': 'Больше нет сообщения «черновик недоступен», когда черновик уже перенесён',

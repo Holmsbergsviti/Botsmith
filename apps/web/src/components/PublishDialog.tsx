@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Check, Copy, ExternalLink, Rocket, Send, X } from 'lucide-react';
 import { authApi, botsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
@@ -23,8 +23,6 @@ export default function PublishDialog({ botId, onClose }: { botId: string; onClo
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const [liveAs, setLiveAs] = useState<string | null>(null);
-  // What was collected while trying the bot out (test chat, test sign-ups) is cleared as it goes live, unless unticked
-  const [startFresh, setStartFresh] = useState(true);
 
   // Botsmith can create the bot for them: one tap, they confirm in Telegram and own the bot
   const { data: info } = useQuery({ queryKey: ['telegram-bot-info'], queryFn: () => authApi.telegramBotInfo().then((r) => r.data), staleTime: 60_000, retry: false });
@@ -65,7 +63,7 @@ export default function PublishDialog({ botId, onClose }: { botId: string; onClo
     // Opened now, while the tap still counts, and pointed at Telegram once the link is ready
     const tab = window.open('', '_blank');
     try {
-      const { data } = await botsApi.managedLink(botId, { startFresh });
+      const { data } = await botsApi.managedLink(botId, {});
       setCreating({ url: data.url, username: data.username, since: Date.now() });
       if (tab) tab.location.href = data.url;
     } catch (err) {
@@ -91,7 +89,7 @@ export default function PublishDialog({ botId, onClose }: { botId: string; onClo
     setBusy(true);
     setError('');
     try {
-      const { data } = await botsApi.connect(botId, token.trim(), startFresh);
+      const { data } = await botsApi.connect(botId, token.trim());
       qc.invalidateQueries({ queryKey: ['bot', botId] });
       qc.invalidateQueries({ queryKey: ['bots'] });
       setLiveAs(data.bot.username ?? '');
@@ -142,6 +140,10 @@ export default function PublishDialog({ botId, onClose }: { botId: string; onClo
         {liveAs !== null ? (
           <div className="space-y-4">
             <p className="text-sm text-gray-600">{t('Everything you built is now live. Share the link and people can start chatting.')}</p>
+            <p className="text-sm text-gray-500">
+              {t('The chats and sign-ups from your testing are still counted. To clear them, use Reset in')}{' '}
+              <Link to={`/bots/${botId}/analytics`} onClick={onClose} className="font-semibold text-hob-indigo underline">{t('Analytics')}</Link>.
+            </p>
             {liveAs && (
               <a href={`https://t.me/${liveAs}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 font-semibold text-hob-indigo underline">
                 t.me/{liveAs} <ExternalLink className="w-4 h-4" />
@@ -174,14 +176,6 @@ export default function PublishDialog({ botId, onClose }: { botId: string; onClo
                 ) : (
                   <>
                     <p className="text-sm text-gray-600">{t('Botsmith creates your bot in Telegram for you. You confirm one screen and the bot is yours, with everything you built on it.')}</p>
-                    <label className="flex items-start gap-2.5 text-sm text-gray-600 cursor-pointer">
-                      <input type="checkbox" className="mt-0.5" checked={startFresh} onChange={(e) => setStartFresh(e.target.checked)} />
-                      <span>
-                        <span className="font-medium text-hob-charcoal">{t('Start fresh')}</span>
-                        {' · '}
-                        {t('Clear the chats, submissions and statistics from my testing when it goes live.')}
-                      </span>
-                    </label>
                     {error && <p className="text-sm text-red-600">{error}</p>}
                     <Button type="button" className="w-full" loading={starting} onClick={createInTelegram}>
                       <Send className="w-4 h-4" /> {t('Create my bot in Telegram')}
@@ -219,14 +213,6 @@ export default function PublishDialog({ botId, onClose }: { botId: string; onClo
                 />
                 {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
               </Step>
-              {!managed && <label className="flex items-start gap-2.5 text-sm text-gray-600 cursor-pointer">
-                <input type="checkbox" className="mt-0.5" checked={startFresh} onChange={(e) => setStartFresh(e.target.checked)} />
-                <span>
-                  <span className="font-medium text-hob-charcoal">{t('Start fresh')}</span>
-                  {' · '}
-                  {t('Clear the chats, submissions and statistics from my testing when it goes live.')}
-                </span>
-              </label>}
               <Button type="submit" className="w-full" loading={busy} disabled={!token.trim()}>
                 <Rocket className="w-4 h-4" /> {t('Check and publish')}
               </Button>
