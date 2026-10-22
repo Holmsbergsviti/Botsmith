@@ -1,5 +1,7 @@
 // Messages that come back from the API in English (shown through translateServerError)
 const ru: Record<string, string> = {
+  'Creating the bot for you is not available right now. Use the BotFather steps instead.': 'Создать бота за вас сейчас нельзя. Воспользуйтесь шагами через BotFather.',
+  'A bot username has 5 to 32 letters, digits or underscores, starts with a letter and ends in "bot".': 'Имя пользователя бота: от 5 до 32 букв, цифр или подчёркиваний, начинается с буквы и заканчивается на «bot».',
   'Sign up to do that. Your draft comes with you.': 'Зарегистрируйтесь, чтобы сделать это. Ваш черновик перенесётся с вами.',
   'That draft is no longer available': 'Этот черновик больше недоступен',
   'Your draft could not be added: your plan has no room for another bot. Delete one, or upgrade on your Account page, then sign in again.': 'Не удалось добавить черновик: на вашем тарифе нет места ещё для одного бота. Удалите бота или перейдите на другой тариф на странице аккаунта, затем войдите снова.',

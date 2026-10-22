@@ -92,6 +92,11 @@ model Bot {
   // Owner's own Telegram chat, linked with /admin <code>, for "Notify me" alerts
   adminChatId    String?
   templateId     String?
+  // A draft waiting for its Telegram bot to be created through Managed Bots: the username Botsmith suggested (lowercase),
+  // until when it counts, and whether to clear the practice data when the bot goes live
+  pendingUsername String?
+  pendingUntil    DateTime?
+  pendingFresh    Boolean        @default(true)
   // AI answers: reply to messages the flow doesn't handle, using what the owner wrote about their business
   aiEnabled      Boolean        @default(false)
   aiInstructions String         @default("")
@@ -118,6 +123,8 @@ model Bot {
   payments       Payment[]
   seen           BotSeen[]
   listItems      ListItem[]
+
+  @@index([pendingUsername])
 }
 
 // When a person last looked at a bot's Inbox or Submissions, so what arrived since can be counted as new

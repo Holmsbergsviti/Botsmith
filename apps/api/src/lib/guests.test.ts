@@ -27,6 +27,7 @@ describe('guestDenied', () => {
       ['POST', '/api/bots/'],
       ['POST', '/api/bots'],
       ['POST', '/api/bots/:id/connect'],
+      ['POST', '/api/bots/:id/managed-link'],
       ['POST', '/api/bots/:id/key'],
       ['POST', '/api/bots/:id/activate'],
       ['POST', '/api/bots/:id/merge'],

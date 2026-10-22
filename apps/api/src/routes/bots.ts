@@ -1,16 +1,15 @@
 import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { deleteWebhook, setMenuButtonWebApp, setMyCommands } from '../lib/telegram.js';
+import { deleteWebhook } from '../lib/telegram.js';
 import { decryptToken, adminLinkCode } from '../lib/crypto.js';
-import { BotError, activateBot, connectToken, createBotForUser, createPracticeBot, liveCopyOf, pauseBot, replaceKey } from '../lib/botService.js';
+import { BotError, activateBot, createBotForUser, createPracticeBot, liveCopyOf, pauseBot, replaceKey } from '../lib/botService.js';
 import { accessibleBot, accessibleBots } from '../lib/access.js';
-import { commandMenu } from '@hob/flow';
-import { loadPublishedFlow } from '../lib/runtime.js';
-import { loadPublishedApp, miniAppUrl } from '../lib/app.js';
 import { botsWithBadKey, forgetKeyStatus } from '../lib/tokenHealth.js';
 import { idleState, lastActivity } from '../lib/idle.js';
 import { SEEN_AREAS, markSeen, newCounts } from '../lib/seen.js';
 import { RESET_PARTS, dataSummary, resetData } from '../lib/resetData.js';
+import { goLive } from '../lib/goLive.js';
+import { managerInfo, newBotLink, startPending, suggestUsername, validUsername } from '../lib/managedBots.js';
 
 const createBotSchema = z.object({
   token: z.string().trim().min(1, 'Bot token is required'),
@@ -301,24 +300,34 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
     const bot = await fastify.prisma.bot.findFirst({ where: accessibleBot(id, request.user.userId) });
     if (!bot) return reply.status(404).send({ error: 'Bot not found' });
     try {
-      let connected = await connectToken(fastify, bot, body.data.token);
-      // Going live for real: drop what the practice run collected, if the owner chose to
-      if (body.data.startFresh) await resetData(fastify, bot.id, [...RESET_PARTS]);
-      connected = await activateBot(fastify, connected);
-      // What was published while practising goes live too: the "/" menu and the Mini App button
-      const token = body.data.token;
-      const flow = await loadPublishedFlow(fastify, connected.id);
-      if (flow) await setMyCommands(token, commandMenu(flow)).catch((err) => fastify.log.warn({ err }, 'setMyCommands failed'));
-      const app = await loadPublishedApp(fastify, connected.id);
-      const url = miniAppUrl(connected.id);
-      if (app && url?.startsWith('https://')) {
-        await setMenuButtonWebApp(token, app.buttonText, url).catch((err) => fastify.log.warn({ err }, 'setChatMenuButton failed'));
-      }
+      const connected = await goLive(fastify, bot, body.data.token, !!body.data.startFresh);
       return reply.send({ bot: { id: connected.id, username: connected.username, isActive: connected.isActive } });
     } catch (err) {
       if (err instanceof BotError) return reply.status(err.status).send({ error: err.message });
       throw err;
     }
+  });
+
+  // "Create my bot in Telegram": a link that asks the Botsmith bot to create a bot for this person. The bot is
+  // theirs; it goes live on this draft once they confirm in Telegram (see claimManagedBot).
+  fastify.post('/:id/managed-link', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const body = z.object({ username: z.string().trim().max(40).optional(), startFresh: z.boolean().optional() }).safeParse(request.body ?? {});
+    if (!body.success) return reply.status(400).send({ error: 'Invalid request' });
+    const bot = await fastify.prisma.bot.findFirst({ where: accessibleBot(id, request.user.userId) });
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    if (!bot.isDemo) return reply.status(400).send({ error: 'This bot is already connected to Telegram.' });
+    const manager = await managerInfo();
+    if (!manager.managed || !manager.username) {
+      return reply.status(503).send({ error: 'Creating the bot for you is not available right now. Use the BotFather steps instead.' });
+    }
+    const wanted = body.data.username?.replace(/^@/, '');
+    if (wanted && !validUsername(wanted)) {
+      return reply.status(400).send({ error: 'A bot username has 5 to 32 letters, digits or underscores, starts with a letter and ends in "bot".' });
+    }
+    const username = wanted || suggestUsername(bot.name);
+    await startPending(fastify.prisma, bot.id, username, body.data.startFresh ?? true);
+    return reply.send({ url: newBotLink(manager.username, username, bot.name), username, name: bot.name });
   });
 
   // A duplicate copy: join the live copy of the same Telegram bot and delete this one

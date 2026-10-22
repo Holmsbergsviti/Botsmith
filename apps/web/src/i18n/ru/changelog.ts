@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Create your Telegram bot without BotFather': 'Создайте бота в Telegram без BotFather',
+  'When you publish, tap Create my bot in Telegram: Botsmith asks Telegram to make the bot, you confirm one screen, and it goes live on its own': 'При публикации нажмите «Создать моего бота в Telegram»: Botsmith попросит Telegram создать бота, вы подтвердите один экран, и бот запустится сам',
+  'The bot is yours: you own it and can still manage it in BotFather': 'Бот ваш: вы его владелец и по-прежнему можете управлять им в BotFather',
+  'No bot key to copy. Already have a key? "I already have a bot key" is still there': 'Копировать ключ бота не нужно. Уже есть ключ? Пункт «У меня уже есть ключ бота» остался',
   'Publish always asks for the bot key when it is missing': 'Публикация всегда спрашивает ключ бота, если его нет',
   'Pressing Publish in the app builder or the chat builder now opens the Publish to Telegram steps whenever the bot has no bot key yet, not only on the bot page': 'Нажатие «Опубликовать» в конструкторе приложения или чата теперь открывает шаги публикации в Telegram, если у бота ещё нет ключа, а не только на странице бота',
   'The Save draft button is gone: drafts save by themselves': 'Кнопки «Сохранить черновик» больше нет: черновики сохраняются сами',

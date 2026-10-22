@@ -55,6 +55,8 @@ export const authApi = {
   google: (credential: string) =>
     api.post<{ token: string; user: User; isNew: boolean }>('/auth/google', { credential }),
   telegramBot: () => api.get<{ username: string | null }>('/auth/telegram/bot'),
+  /** The Botsmith bot, and whether it can create bots for people ("Create my bot in Telegram") */
+  telegramBotInfo: () => api.get<{ username: string | null; managed: boolean }>('/auth/telegram/bot'),
   /** A link into the Botsmith bot that attaches the opener's Telegram to this account, after they confirm in the chat */
   telegramLink: () => api.post<{ url: string }>('/auth/telegram/link'),
   telegramUnlink: () => api.delete('/auth/telegram/link'),
@@ -74,6 +76,9 @@ export const botsApi = {
   create: (data: { token: string; name?: string }) =>
     api.post<{ bot: Bot; joined: boolean }>('/bots', data),
   merge: (id: string) => api.post<{ bot: { id: string } }>(`/bots/${id}/merge`),
+  /** A link that asks the Botsmith bot to create a Telegram bot for this person; the draft goes live on it once they confirm */
+  managedLink: (id: string, data: { username?: string; startFresh?: boolean }) =>
+    api.post<{ url: string; username: string; name: string }>(`/bots/${id}/managed-link`, data),
   /** A practice bot: build and test without a Telegram bot */
   practice: (name?: string) => api.post<{ bot: { id: string; name: string } }>('/bots/practice', name ? { name } : {}),
   /** Connect a practice bot to a real Telegram bot and put it live */

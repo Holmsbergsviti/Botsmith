@@ -2,6 +2,8 @@ import crypto from 'crypto';
 import { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import type { Bot } from '@hob/db';
 import { BotError, activateBot, createBotForUser, pauseBot } from '../lib/botService.js';
+import { goLive } from '../lib/goLive.js';
+import { claimManagedBot } from '../lib/managedBots.js';
 import { upsertTelegramUser, type TelegramIdentity } from '../lib/telegramAccounts.js';
 import { botApi } from '../lib/telegram.js';
 import { makeLoginCode, readLinkCode } from '../lib/loginCode.js';
@@ -26,6 +28,8 @@ interface CallbackQuery {
 interface Update {
   message?: Message;
   callback_query?: CallbackQuery;
+  /** Someone created a bot through the Botsmith bot (Managed Bots): `user` made it, `bot_user` is the new bot */
+  managed_bot?: { user: TelegramIdentity; bot_user: TelegramIdentity };
 }
 
 type Button = { text: string; callback_data?: string; web_app?: { url: string }; url?: string };
@@ -137,6 +141,30 @@ async function handleUpdate(fastify: FastifyInstance, token: string, update: Upd
       disable_web_page_preview: true,
       ...(keyboard ? { reply_markup: { inline_keyboard: keyboard } } : {}),
     });
+
+  // A bot was created for someone through "Create my bot in Telegram": connect it to the draft that was waiting
+  if (update.managed_bot) {
+    const { user: creator, bot_user: created } = update.managed_bot;
+    const claimed = await claimManagedBot(
+      fastify.prisma,
+      { creatorId: creator.id, botUser: { id: created.id, username: created.username } },
+      {
+        getToken: (botUserId) => botApi<string>(token, 'getManagedBotToken', { user_id: botUserId }),
+        goLive: (draft, botToken, startFresh) => goLive(fastify, draft, botToken, startFresh),
+      },
+    );
+    if (claimed.ok) {
+      const handle = claimed.bot.username ? `@${claimed.bot.username}` : claimed.bot.name;
+      // Only reachable if the person has talked to the Botsmith bot; the website shows it going live either way
+      await send(creator.id, `🎉 <b>${escapeHtml(handle)}</b> is live! It is your bot, and everything you built is on it.`, [
+        [openApp('🛠 Open builder', `/bots/${claimed.bot.id}/flow`)],
+      ]).catch(() => undefined);
+    } else if (claimed.reason === 'failed') {
+      fastify.log.warn({ message: claimed.message }, 'Builder bot: managed bot could not be connected');
+      await send(creator.id, `❌ I could not connect your new bot${claimed.message ? `: ${escapeHtml(claimed.message)}` : ''}. Open Botsmith and paste its key instead.`, [[openApp('Open Botsmith')]]).catch(() => undefined);
+    }
+    return;
+  }
 
   if (update.callback_query) {
     const cb = update.callback_query;
@@ -297,7 +325,7 @@ export async function setupBuilderBot(fastify: FastifyInstance): Promise<void> {
     await botApi(token, 'setWebhook', {
       url: `${api.replace(/\/$/, '')}/webhook/builder`,
       secret_token: builderWebhookSecret(),
-      allowed_updates: ['message', 'callback_query'],
+      allowed_updates: ['message', 'callback_query', 'managed_bot'],
     });
     await botApi(token, 'setMyCommands', {
       commands: [
