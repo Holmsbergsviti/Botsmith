@@ -83,3 +83,95 @@ export function bookingRecord(block: BookingBlock, serviceIndex: number, date: s
 /** Whether a Submissions row is a booking (so deleting it gives the time back) */
 export const isBookingRecord = (data: Record<string, unknown>): boolean =>
   typeof data.date === 'string' && /^\d{2}:\d{2}$/.test(String(data.time)) && Number(data.minutes) > 0;
+
+// ---- Services taken from a Price list or a Feature list ----
+//
+// A booking block can use the entries of a block the owner already has, so the services are written once. The
+// length of a service is read from its text ("45 min", "1 h 30"); the price is what is left of it.
+
+export type BookingService = BookingBlock['services'][number];
+type RowsBlock = Extract<AppBlock, { type: 'rows' }>;
+type ListBlock = Extract<AppBlock, { type: 'list' }>;
+export type ServiceSource = RowsBlock | ListBlock;
+
+export const DEFAULT_SERVICE_MINUTES = 30;
+export const MAX_SERVICES = 12;
+
+/** Blocks whose entries can become the services of a booking */
+export const isServiceSource = (block: AppBlock): block is ServiceSource => block.type === 'rows' || block.type === 'list';
+
+const HOURS = '(\\d+(?:[.,]\\d+)?)\\s*(?:hours?|hrs?|h|часа?|часов|ч)(?![\\p{L}])';
+const MINUTES = '(\\d+)\\s*(?:minutes?|mins?|m|минуты?|минут|мин)(?![\\p{L}])';
+const clampMinutes = (n: number) => Math.min(480, Math.max(5, Math.round(n / 5) * 5));
+
+/** How long a text says something takes: "45 min", "1h", "1 h 30 min". `bare` also takes a lone number as minutes. */
+export function minutesIn(text: string, bare = false): number | undefined {
+  const hours = new RegExp(HOURS, 'iu').exec(text);
+  const minutes = new RegExp(MINUTES, 'iu').exec(text);
+  if (hours || minutes) return clampMinutes(Number(hours?.[1]?.replace(',', '.') ?? 0) * 60 + Number(minutes?.[1] ?? 0));
+  return bare && /^\s*\d{1,3}\s*$/.test(text) ? clampMinutes(Number(text)) : undefined;
+}
+
+/** A text without the length in it, and without the separators it leaves behind: "20 € · 45 min" is "20 €" */
+export const withoutDuration = (text: string): string =>
+  text
+    .replace(new RegExp(HOURS, 'giu'), '')
+    .replace(new RegExp(MINUTES, 'giu'), '')
+    .replace(/^[\s·|/,;:–—-]+|[\s·|/,;:–—-]+$/g, '')
+    .replace(/\s{2,}/g, ' ');
+
+const PRICE_FIELD = /price|cost|цен|стоим|€|\$/i;
+const LENGTH_FIELD = /durat|length|how long|time|min|длит|врем|мин/i;
+
+/** One service per entry of the block. Rows: label is the name and value the price and length. Feature list: the title is the name, and its price and duration fields (found by their label) the rest. */
+export function servicesFrom(source: ServiceSource, defaultMinutes = DEFAULT_SERVICE_MINUTES): BookingService[] {
+  if (source.type === 'rows') {
+    return source.rows.map((row) => ({
+      name: row.label,
+      ...(withoutDuration(row.value) ? { price: withoutDuration(row.value).slice(0, 30) } : null),
+      minutes: minutesIn(row.value) ?? minutesIn(row.label) ?? defaultMinutes,
+    }));
+  }
+  const field = (re: RegExp) => source.fields?.find((f) => re.test(f.label))?.key;
+  const priceKey = field(PRICE_FIELD);
+  const lengthKey = field(LENGTH_FIELD);
+  return source.items.map((item) => {
+    const price = priceKey ? item.values?.[priceKey]?.trim() : undefined;
+    const length = lengthKey ? item.values?.[lengthKey] : undefined;
+    return {
+      name: item.title.slice(0, 60),
+      ...(price ? { price: price.slice(0, 30) } : null),
+      minutes: (length ? minutesIn(length, true) : undefined) ?? minutesIn(item.text ?? '') ?? defaultMinutes,
+    };
+  });
+}
+
+/** The booking block as it works: when it takes its services from another block, that block's entries replace its own list (a missing or empty source falls back to the block's own services) */
+export function resolveBooking(block: BookingBlock, blocks: AppBlock[]): BookingBlock {
+  const source = block.servicesFrom ? blocks.find((b) => b.id === block.servicesFrom) : undefined;
+  const services = source && isServiceSource(source) ? servicesFrom(source, block.defaultMinutes).slice(0, MAX_SERVICES) : [];
+  return services.length ? { ...block, services } : block;
+}
+
+/** A new booking block that takes its services from `source`, with ordinary opening hours (the owner sets them next) */
+export function bookingFrom(source: ServiceSource, id: string, texts: { title: string; formName: string; button: string; success: string }, utcOffset: number): BookingBlock {
+  const services = servicesFrom(source).slice(0, MAX_SERVICES);
+  return {
+    id,
+    type: 'booking',
+    title: texts.title,
+    formName: texts.formName,
+    // Kept as the block's own list, which is what shows if the source block is deleted later
+    services: services.length ? services : [{ name: texts.title, minutes: DEFAULT_SERVICE_MINUTES }],
+    servicesFrom: source.id,
+    days: [1, 2, 3, 4, 5],
+    opens: '09:00',
+    closes: '17:00',
+    stepMinutes: 30,
+    daysAhead: 14,
+    utcOffset,
+    askPhone: true,
+    submitLabel: texts.button,
+    successText: texts.success,
+  };
+}

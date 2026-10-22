@@ -1,6 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { appSchema, type MiniApp } from './app';
-import { bookingDates, bookingRecord, bookingSlots, busyFrom, fromMinutes, isBookingRecord, toMinutes, type BookingBlock } from './booking';
+import { appSchema, type AppBlock, type MiniApp } from './app';
+import {
+  DEFAULT_SERVICE_MINUTES,
+  bookingDates,
+  bookingFrom,
+  bookingRecord,
+  bookingSlots,
+  busyFrom,
+  fromMinutes,
+  isBookingRecord,
+  isServiceSource,
+  minutesIn,
+  resolveBooking,
+  servicesFrom,
+  toMinutes,
+  withoutDuration,
+  type BookingBlock,
+  type ServiceSource,
+} from './booking';
 
 const block: BookingBlock = {
   id: 'b',
@@ -95,6 +112,14 @@ describe('the booking block in an app', () => {
     const parsed = appSchema.parse(app(block));
     expect(parsed.blocks[0]).toMatchObject({ type: 'booking', days: [1, 2, 3, 4, 5], utcOffset: 120 });
   });
+  it('keeps the button after booking, and wants a link for it', () => {
+    const afterLink = { label: 'Leave a comment', action: 'link', url: 'https://example.com/review' };
+    expect(appSchema.parse(app({ ...block, afterLink })).blocks[0]).toMatchObject({ afterLink });
+    expect(appSchema.safeParse(app({ ...block, afterLink: { label: 'Leave a comment', action: 'link' } })).success).toBe(false);
+    expect(appSchema.safeParse(app({ ...block, afterLink: { label: 'Back', action: 'page' } })).success).toBe(true);
+    expect(appSchema.safeParse(app({ ...block, afterLink: { label: '', action: 'link', url: 'https://example.com' } })).success).toBe(false);
+    expect(appSchema.safeParse(app({ ...block, afterLink: { label: 'Close', action: 'close' } })).success).toBe(false);
+  });
   it('rejects hours that do not make sense', () => {
     expect(appSchema.safeParse(app({ ...block, opens: '12:00', closes: '09:00' })).success).toBe(false);
     expect(appSchema.safeParse(app({ ...block, opens: '9:00' })).success).toBe(false);
@@ -106,5 +131,140 @@ describe('the booking block in an app', () => {
     expect(appSchema.safeParse(app({ ...block, services: [{ name: 'X', minutes: 2 }] })).success).toBe(false);
     expect(appSchema.safeParse(app({ ...block, daysAhead: 0 })).success).toBe(false);
     expect(appSchema.safeParse(app({ ...block, utcOffset: 900 })).success).toBe(false);
+  });
+});
+
+// ---- Services taken from another block ----
+describe('minutesIn and withoutDuration', () => {
+  it('reads how long something takes', () => {
+    expect(minutesIn('45 min')).toBe(45);
+    expect(minutesIn('20 € · 45 min')).toBe(45);
+    expect(minutesIn('1h')).toBe(60);
+    expect(minutesIn('1 h 30 min')).toBe(90);
+    expect(minutesIn('1.5 hours')).toBe(90);
+    expect(minutesIn('2 hrs')).toBe(120);
+    expect(minutesIn('45 мин')).toBe(45);
+    expect(minutesIn('1 час 15 мин')).toBe(75);
+  });
+  it('rounds to five minutes and keeps within what a booking can be', () => {
+    expect(minutesIn('47 min')).toBe(45);
+    expect(minutesIn('1 min')).toBe(5);
+    expect(minutesIn('12 hours')).toBe(480);
+  });
+  it('finds nothing in text that is not a length, and takes a lone number only when asked', () => {
+    expect(minutesIn('Haircut')).toBeUndefined();
+    expect(minutesIn('20 €')).toBeUndefined();
+    expect(minutesIn('3 months')).toBeUndefined();
+    expect(minutesIn('45')).toBeUndefined();
+    expect(minutesIn('45', true)).toBe(45);
+    expect(minutesIn('forty', true)).toBeUndefined();
+  });
+  it('leaves the price when the length is taken out', () => {
+    expect(withoutDuration('20 € · 45 min')).toBe('20 €');
+    expect(withoutDuration('45 min - 20 €')).toBe('20 €');
+    expect(withoutDuration('20 €')).toBe('20 €');
+    expect(withoutDuration('1 h 30 min')).toBe('');
+  });
+});
+
+describe('servicesFrom', () => {
+  const prices: ServiceSource = {
+    id: 'p',
+    type: 'rows',
+    title: 'Prices',
+    rows: [
+      { label: 'Haircut', value: '20 € · 45 min' },
+      { label: 'Beard', value: '10 €' },
+      { label: 'Colour 2 h', value: '60 €' },
+    ],
+  };
+  it('turns price list rows into services: name, price and length', () => {
+    expect(servicesFrom(prices)).toEqual([
+      { name: 'Haircut', price: '20 €', minutes: 45 },
+      { name: 'Beard', price: '10 €', minutes: DEFAULT_SERVICE_MINUTES },
+      { name: 'Colour 2 h', price: '60 €', minutes: 120 },
+    ]);
+    expect(servicesFrom(prices, 20)[1]!.minutes).toBe(20);
+  });
+
+  const features: ServiceSource = {
+    id: 'f',
+    type: 'list',
+    fields: [
+      { key: 'f1', label: 'Price' },
+      { key: 'f2', label: 'Duration' },
+      { key: 'f3', label: 'Specification' },
+    ],
+    items: [
+      { title: 'Haircut', text: 'Wash and style', values: { f1: '20 €', f2: '45 min', f3: 'Scissors' } },
+      { title: 'Fade', values: { f1: '25 €', f2: '60' } },
+      { title: 'Shave', text: 'Hot towel, 30 min' },
+    ],
+  };
+  it('reads a feature list by the labels of its fields', () => {
+    expect(servicesFrom(features)).toEqual([
+      { name: 'Haircut', price: '20 €', minutes: 45 },
+      { name: 'Fade', price: '25 €', minutes: 60 },
+      { name: 'Shave', minutes: 30 },
+    ]);
+  });
+  it('also finds fields labelled in Russian', () => {
+    const ru: ServiceSource = { id: 'r', type: 'list', fields: [{ key: 'f1', label: 'Цена' }, { key: 'f2', label: 'Длительность' }], items: [{ title: 'Стрижка', values: { f1: '1500 ₽', f2: '1 час' } }] };
+    expect(servicesFrom(ru)).toEqual([{ name: 'Стрижка', price: '1500 ₽', minutes: 60 }]);
+  });
+  it('knows which blocks can be a source', () => {
+    expect(isServiceSource(prices)).toBe(true);
+    expect(isServiceSource(features)).toBe(true);
+    expect(isServiceSource({ id: 't', type: 'text', text: 'Hi' })).toBe(false);
+  });
+});
+
+describe('resolveBooking', () => {
+  const prices: AppBlock = { id: 'p', type: 'rows', rows: [{ label: 'Haircut', value: '20 € · 45 min' }, { label: 'Beard', value: '10 € · 15 min' }] };
+  const linked = { ...block, servicesFrom: 'p' };
+
+  it('takes the services from the linked block, and follows it when it changes', () => {
+    expect(resolveBooking(linked, [prices]).services).toEqual([
+      { name: 'Haircut', price: '20 €', minutes: 45 },
+      { name: 'Beard', price: '10 €', minutes: 15 },
+    ]);
+    const edited = { ...prices, rows: [{ label: 'Haircut', value: '25 € · 50 min' }] } as AppBlock;
+    expect(resolveBooking(linked, [edited]).services).toEqual([{ name: 'Haircut', price: '25 €', minutes: 50 }]);
+  });
+  it('keeps the rest of the block, and its own list when it is not linked', () => {
+    expect(resolveBooking(linked, [prices])).toMatchObject({ id: 'b', opens: '09:00', formName: 'Bookings' });
+    expect(resolveBooking(block, [prices])).toBe(block);
+  });
+  it('uses its own services when the source is gone, is not a list, or has no entries', () => {
+    expect(resolveBooking(linked, [])).toBe(linked);
+    expect(resolveBooking(linked, [{ id: 'p', type: 'text', text: 'Hi' }])).toBe(linked);
+  });
+  it('uses the length given for entries that do not say one', () => {
+    const plain: AppBlock = { id: 'p', type: 'rows', rows: [{ label: 'Haircut', value: '20 €' }] };
+    expect(resolveBooking({ ...linked, defaultMinutes: 40 }, [plain]).services[0]!.minutes).toBe(40);
+  });
+  it('takes at most twelve services', () => {
+    const many: AppBlock = { id: 'p', type: 'rows', rows: Array.from({ length: 20 }, (_, i) => ({ label: `S${i}`, value: '5 €' })) };
+    expect(resolveBooking(linked, [many]).services).toHaveLength(12);
+  });
+  it('makes free times from the linked services', () => {
+    const resolved = resolveBooking(linked, [prices]);
+    // A 45 minute haircut and a 15 minute beard, from the price list
+    expect(bookingSlots(resolved, 0, '2026-10-20', [], monday)).toEqual(['09:00', '09:30', '10:00', '10:30', '11:00']);
+    expect(bookingSlots(resolved, 1, '2026-10-20', [], monday)).toContain('11:30');
+  });
+});
+
+describe('bookingFrom', () => {
+  const prices: ServiceSource = { id: 'p', type: 'rows', rows: [{ label: 'Haircut', value: '20 € · 45 min' }] };
+  const texts = { title: 'Book a visit', formName: 'Bookings', button: 'Book', success: 'Booked!' };
+  it('makes a valid booking block linked to the source, with its entries as the fallback list', () => {
+    const made = bookingFrom(prices, 'new', texts, 120);
+    expect(made).toMatchObject({ type: 'booking', servicesFrom: 'p', utcOffset: 120, services: [{ name: 'Haircut', price: '20 €', minutes: 45 }] });
+    expect(appSchema.safeParse({ version: 1, buttonText: 'Open', accent: '#112233', blocks: [prices as AppBlock, made] }).success).toBe(true);
+  });
+  it('still makes a valid block from a source with nothing in it', () => {
+    const empty = { id: 'p', type: 'list', items: [] } as unknown as ServiceSource;
+    expect(appSchema.safeParse({ version: 1, buttonText: 'Open', accent: '#112233', blocks: [bookingFrom(empty, 'new', texts, 0)] }).success).toBe(true);
   });
 });

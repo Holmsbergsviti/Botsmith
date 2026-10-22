@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Bookings that use the services you already listed': 'Запись, которая берёт уже добавленные услуги',
+  'A booking block can take its services from a Price list or Feature list, so you write them once and a change shows in both': 'Блок записи может брать услуги из «Прайс-листа» или «Списка»: пишете один раз, и изменение видно в обоих',
+  'Right-click a block in the builder (or press and hold on a phone) for a menu: Make a booking from this, Duplicate, Copy and Delete': 'Нажмите правой кнопкой на блок в конструкторе (или удерживайте палец на телефоне), чтобы открыть меню: «Сделать запись из этого», «Дублировать», «Копировать» и «Удалить»',
+  'Show a button after someone books, to open a website or a page of your app, for example to leave a comment': 'Показывайте кнопку после записи, чтобы открыть сайт или страницу приложения, например чтобы оставить отзыв',
   'Disconnect Telegram from your account': 'Отключайте Telegram от аккаунта',
   'On Your account, tap Disconnect Telegram to take it off again. Your bots stay with the account': 'В «Вашем аккаунте» нажмите «Отключить Telegram», чтобы убрать его. Боты остаются в аккаунте',
   'It is only offered when you have another way to sign in, so you can never lock yourself out': 'Это доступно только при наличии другого способа входа, поэтому вы не потеряете доступ',

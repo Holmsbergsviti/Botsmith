@@ -259,6 +259,20 @@ const booking = z.object({
   /** How many days from today people can book */
   daysAhead: z.number().int().min(1).max(90),
   utcOffset: z.number().int().min(-720).max(840),
+  /** The id of a Price list or Feature list whose entries are the services, instead of `services` (see resolveBooking) */
+  servicesFrom: z.string().max(40).optional(),
+  /** A button shown once a booking is made: open a website or a page of the app (to leave a comment, say) */
+  afterLink: z
+    .object({
+      label: z.string().min(1).max(40),
+      action: z.enum(['link', 'page']),
+      url: url.optional(),
+      /** The page to go to; empty means the home page */
+      page: z.string().max(40).optional(),
+    })
+    .optional(),
+  /** How long a service takes when its entry does not say (30 when left out) */
+  defaultMinutes: z.number().int().min(5).max(480).optional(),
   askPhone: z.boolean().optional(),
   submitLabel: z.string().max(30).optional(),
   successText: z.string().max(300).optional(),
@@ -405,6 +419,9 @@ export const appSchema = z
       }
       if (b.type === 'list' && new Set(b.fields?.map((f) => f.key)).size !== (b.fields?.length ?? 0)) {
         ctx.addIssue({ code: 'custom', message: 'Two fields of a list have the same key' });
+      }
+      if (b.type === 'booking' && b.afterLink?.action === 'link' && !b.afterLink.url) {
+        ctx.addIssue({ code: 'custom', message: `The button after booking "${b.afterLink.label}" needs a link` });
       }
       if (b.type === 'booking') {
         if (b.opens >= b.closes) ctx.addIssue({ code: 'custom', message: 'The booking block must open before it closes' });
