@@ -17,6 +17,7 @@ import {
   Star,
   Rows3,
   Bookmark,
+  CalendarClock,
   type LucideIcon,
 } from 'lucide-react';
 import type { AppBlock, AppBlockType, AppNavStyle, MiniApp } from '@hob/flow';
@@ -41,12 +42,13 @@ export const APP_BLOCKS: Record<AppBlockType, { label: string; hint: string; ico
   reviews: { label: 'Reviews', hint: 'What customers say, with stars', icon: Star },
   mylist: { label: 'My list', hint: 'Each person saves their own items, like films to watch', icon: Bookmark },
   rows: { label: 'Price list', hint: 'Two columns: prices, hours, a schedule', icon: Rows3 },
+  booking: { label: 'Booking', hint: 'People pick a service, a day and a free time', icon: CalendarClock },
 };
 
 /** The builder's Add menu, in groups. */
 export const APP_PALETTE_GROUPS: { title: string; types: AppBlockType[] }[] = [
   { title: 'Content', types: ['header', 'text', 'image', 'gallery', 'video', 'list', 'faq', 'divider'] },
-  { title: 'Business', types: ['product', 'form', 'rows', 'contact', 'reviews', 'button'] },
+  { title: 'Business', types: ['booking', 'product', 'form', 'rows', 'contact', 'reviews', 'button'] },
   { title: 'Live', types: ['countdown', 'progress', 'leaderboard', 'mylist'] },
 ];
 
@@ -125,6 +127,27 @@ export function createAppBlock(type: AppBlockType, t: TFn = english): AppBlock {
       return { id, type, title: t('What people say'), items: [{ name: t('Ana'), text: t('Loved it, would recommend!'), rating: 5 }] };
     case 'mylist':
       return { id, type, title: t('My watchlist'), list: t('Films'), placeholder: t('A film to watch…') };
+    case 'booking':
+      return {
+        id,
+        type,
+        title: t('Book a visit'),
+        formName: t('Bookings'),
+        services: [
+          { name: t('Haircut'), price: '20 €', minutes: 45 },
+          { name: t('Beard trim'), price: '10 €', minutes: 15 },
+        ],
+        days: [1, 2, 3, 4, 5],
+        opens: '09:00',
+        closes: '17:00',
+        stepMinutes: 30,
+        daysAhead: 14,
+        // The owner's own clock, so times mean the same to everyone who books
+        utcOffset: Math.round(-new Date().getTimezoneOffset()),
+        askPhone: true,
+        submitLabel: t('Book'),
+        successText: t('Booked! See you then.'),
+      };
     case 'rows':
       return {
         id,

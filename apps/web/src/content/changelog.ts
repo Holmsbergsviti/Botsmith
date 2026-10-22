@@ -22,6 +22,17 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-10-22',
+    title: 'Let people book a time in your Mini App',
+    tag: 'New',
+    items: [
+      'New Booking block: people pick a service, a day and a free time, then leave their name',
+      'Set your services with a price and length, your open days and hours, and how far ahead people can book',
+      'A booked time is taken for as long as the service lasts, so nobody can double-book it',
+      'Bookings land in Submissions, and you get a message in the chat',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'Links work in the test chat',
     tag: 'Improved',
     items: [

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Copy, Menu, Plus, Trash2, X } from 'lucide-react';
-import { BLOCK_PART, GRID_COLUMNS, HOME_PAGE, MAX_HEIGHT_PX, MIN_HEIGHT_PX, appPages, blockHeightPx, blockSpan, blockStart, heightPresetPx, partStyle, rowGroup, rowPart, videoEmbedUrl, type AnimDelay, type AnimSpeed, type AppBlock, type AppListOp, type ListItemView, type AppStats, type BlockAnimation, type MiniApp, type PartStyle, type SizePatch } from '@hob/flow';
+import { BLOCK_PART, GRID_COLUMNS, HOME_PAGE, MAX_HEIGHT_PX, MIN_HEIGHT_PX, appPages, blockHeightPx, blockSpan, blockStart, bookingDates, bookingSlots, heightPresetPx, partStyle, rowGroup, rowPart, videoEmbedUrl, type AnimDelay, type AnimSpeed, type AppBlock, type AppListOp, type ListItemView, type AppStats, type BlockAnimation, type MiniApp, type PartStyle, type SizePatch } from '@hob/flow';
 import SortableList from '../ui/SortableList';
 import { SNAP_PIXELS, clamp, dragEdge, snap } from './resize';
 import { fontsUrl, partCss, usedFonts } from './partStyle';
@@ -16,6 +16,10 @@ export interface AppHandlers {
   onBuy: (productId: string) => Promise<void>;
   /** Read or change the visitor's own list. Without it (the builder's preview) the list lives in memory. */
   onList?: (blockId: string, op: AppListOp) => Promise<ListItemView[]>;
+  /** The free times of a service on a day. Without it (the builder's preview) every time in opening hours shows as free. */
+  onSlots?: (blockId: string, service: number, date: string) => Promise<string[]>;
+  /** Save a booking; rejects with a readable message when the time was just taken. Without it the preview only pretends. */
+  onBook?: (blockId: string, booking: { service: number; date: string; time: string; name: string; phone: string }) => Promise<void>;
   onLink: (url: string) => void;
   onClose: () => void;
 }
@@ -661,6 +665,8 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
       );
     case 'countdown':
       return <Countdown block={block} accent={accent} />;
+    case 'booking':
+      return <Booking block={block} accent={accent} handlers={handlers} />;
     case 'contact':
       return (
         <div className="rounded-xl p-4 space-y-2 text-sm" style={{ background: T.card }}>
@@ -935,6 +941,131 @@ function Product({
         </Part>
       </div>
     </div>
+  );
+}
+
+/** Pick a service, a day and a free time, leave a name, and the booking goes to the owner's Submissions */
+function Booking({ block, accent, handlers }: { block: Extract<AppBlock, { type: 'booking' }>; accent: string; handlers: AppHandlers }) {
+  const { t, locale } = useT();
+  const [service, setService] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [time, setTime] = useState<string | null>(null);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [times, setTimes] = useState<string[] | null>(null);
+  const [reload, setReload] = useState(0);
+  const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
+  const [error, setError] = useState<string | null>(null);
+
+  const dates = bookingDates(block, Date.now());
+  // The block can change under the visitor in the builder: forget a day or service that no longer exists
+  const day = picked && dates.includes(picked) ? picked : null;
+  const chosen = Math.min(service, block.services.length - 1);
+  const { onSlots } = handlers;
+  const rules = JSON.stringify([block.opens, block.closes, block.stepMinutes, block.days, block.services.map((s) => s.minutes)]);
+
+  useEffect(() => {
+    setTime(null);
+    if (!day) return setTimes(null);
+    let current = true;
+    setTimes(null);
+    const load = onSlots ? onSlots(block.id, chosen, day) : Promise.resolve(bookingSlots(block, chosen, day, [], Date.now()));
+    load.then((list) => current && setTimes(list)).catch(() => current && setTimes([]));
+    return () => {
+      current = false;
+    };
+    // `block` itself changes on every edit in the builder, so watch only what decides the times
+  }, [day, chosen, reload, onSlots, block.id, rules]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const service_ = block.services[chosen]!;
+  if (state === 'done') {
+    return (
+      <div className="rounded-xl p-4 text-center space-y-1" style={{ background: T.card }}>
+        <p>✅ {block.successText || t('Booked! See you then.')}</p>
+        <p className="text-sm" style={{ color: T.hint }}>{service_.name} · {day} · {time}</p>
+      </div>
+    );
+  }
+
+  const weekday = (date: string, style: 'short' | 'long') => new Date(`${date}T00:00:00Z`).toLocaleDateString(locale, { weekday: style, timeZone: 'UTC' });
+  const chip = (selected: boolean): React.CSSProperties => (selected ? { background: accent, color: '#ffffff' } : { background: T.bg, color: T.text, boxShadow: 'inset 0 0 0 1px rgba(127,127,127,0.3)' });
+  const label = 'text-xs font-medium';
+  const ready = !!day && !!time && !!name.trim() && (!block.askPhone || !!phone.trim());
+
+  return (
+    <form
+      className="rounded-xl p-4 space-y-4"
+      style={{ background: T.card }}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!day || !time) return;
+        setState('sending');
+        setError(null);
+        try {
+          await handlers.onBook?.(block.id, { service: chosen, date: day, time, name: name.trim(), phone: phone.trim() });
+          setState('done');
+        } catch (err) {
+          setError(err instanceof Error ? err.message : t('Could not book. Try again.'));
+          setState('idle');
+          setReload((n) => n + 1);
+        }
+      }}
+    >
+      {block.title && <Part as="h3" block={block} part="title" className="block font-semibold text-lg">{block.title}</Part>}
+      <div className="space-y-1.5">
+        <p className={label} style={{ color: T.hint }}>{t('Service')}</p>
+        <div className="flex flex-wrap gap-2">
+          {block.services.map((s, i) => (
+            <Part as="button" type="button" block={block} part="chip" key={i} aria-pressed={i === chosen} onClick={() => setService(i)} className="rounded-lg px-3 py-2 text-sm text-left" style={chip(i === chosen)}>
+              <span className="font-semibold">{s.name}</span>
+              <span className="block text-xs opacity-80">{[s.price, t('{n} min', { n: s.minutes })].filter(Boolean).join(' · ')}</span>
+            </Part>
+          ))}
+        </div>
+      </div>
+      <div className="space-y-1.5">
+        <p className={label} style={{ color: T.hint }}>{t('Day')}</p>
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {dates.map((date) => (
+            <Part as="button" type="button" block={block} part="chip" key={date} aria-pressed={date === day} onClick={() => setPicked(date)} className="shrink-0 rounded-lg px-3 py-2 text-center text-sm min-w-[3.5rem]" style={chip(date === day)}>
+              <span className="block text-[11px] uppercase opacity-80">{weekday(date, 'short')}</span>
+              <span className="block font-semibold">{Number(date.slice(8))}</span>
+            </Part>
+          ))}
+          {!dates.length && <p className="text-sm" style={{ color: T.hint }}>{t('No days to book right now.')}</p>}
+        </div>
+      </div>
+      {day && (
+        <div className="space-y-1.5">
+          <p className={label} style={{ color: T.hint }}>{t('Time')}</p>
+          {times === null ? (
+            <p className="text-sm" style={{ color: T.hint }}>{t('Loading…')}</p>
+          ) : times.length ? (
+            <div className="grid grid-cols-4 gap-2">
+              {times.map((slot) => (
+                <Part as="button" type="button" block={block} part="chip" key={slot} aria-pressed={slot === time} onClick={() => setTime(slot)} className="rounded-lg py-2 text-sm font-semibold" style={chip(slot === time)}>
+                  {slot}
+                </Part>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm" style={{ color: T.hint }}>{t('Nothing free on {day}. Pick another day.', { day: weekday(day, 'long') })}</p>
+          )}
+        </div>
+      )}
+      {day && time && (
+        <div className="space-y-2">
+          <input aria-label={t('Your name')} placeholder={t('Your name')} required value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className="w-full rounded-lg px-3 py-2 text-sm outline-none" style={{ background: T.bg, color: T.text }} />
+          {block.askPhone && (
+            <input aria-label={t('Phone')} placeholder={t('Phone')} type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={40} className="w-full rounded-lg px-3 py-2 text-sm outline-none" style={{ background: T.bg, color: T.text }} />
+          )}
+        </div>
+      )}
+      {error && <p className="text-sm text-red-500">{error}</p>}
+      <Part as="button" block={block} part="submit" disabled={!ready || state === 'sending'} className={`w-full ${partStyle(block, 'submit')?.pad === undefined ? 'py-2.5' : ''} rounded-xl font-semibold text-white disabled:opacity-50 inline-flex items-center justify-center gap-2`} style={{ background: accent }}>
+        {state === 'sending' ? t('Booking…') : block.submitLabel || t('Book')}
+      </Part>
+    </form>
   );
 }
 

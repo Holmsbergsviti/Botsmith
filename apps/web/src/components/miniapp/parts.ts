@@ -50,6 +50,11 @@ export const BLOCK_PARTS: Partial<Record<AppBlockType, PartInfo[]>> = {
     { key: 'add', label: 'Add button', kind: 'button' },
   ],
   rows: [{ key: 'title', label: 'Title', kind: 'text' }],
+  booking: [
+    { key: 'title', label: 'Title', kind: 'text' },
+    { key: 'chip', label: 'Service, day and time buttons', kind: 'button' },
+    { key: 'submit', label: 'Book button', kind: 'button' },
+  ],
   contact: [
     { key: 'phone', label: 'Phone', kind: 'text' },
     { key: 'email', label: 'Email', kind: 'text' },

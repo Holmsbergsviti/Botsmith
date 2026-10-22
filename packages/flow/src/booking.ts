@@ -1,0 +1,81 @@
+import type { AppBlock } from './app';
+
+// The booking block's maths, shared by the Mini App (to show free times) and the server (to refuse a time that is taken).
+// Dates are "YYYY-MM-DD" and times "HH:MM", both on the business's own clock: the block's `utcOffset` says how far
+// that clock is from UTC, so a booking means the same moment for the owner and for every visitor.
+
+export type BookingBlock = Extract<AppBlock, { type: 'booking' }>;
+/** A stretch of the day that is already booked, in minutes since midnight */
+export interface Busy {
+  start: number;
+  end: number;
+}
+
+export const DEFAULT_BOOKING_STEP = 30;
+const DAY_MS = 86_400_000;
+
+export const toMinutes = (time: string): number => {
+  const [h = 0, m = 0] = time.split(':').map(Number);
+  return h * 60 + m;
+};
+export const fromMinutes = (minutes: number): string => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+
+/** The business's clock right now, as a Date whose UTC fields read like the wall clock */
+const wallClock = (nowMs: number, utcOffset: number) => new Date(nowMs + utcOffset * 60_000);
+const dateKey = (d: Date) => d.toISOString().slice(0, 10);
+
+/** The days people can book: from today for `daysAhead` days, on the days the business is open */
+export function bookingDates(block: BookingBlock, nowMs: number): string[] {
+  const today = wallClock(nowMs, block.utcOffset);
+  today.setUTCHours(0, 0, 0, 0);
+  const dates: string[] = [];
+  for (let i = 0; i < block.daysAhead; i++) {
+    const day = new Date(today.getTime() + i * DAY_MS);
+    if (block.days.includes(day.getUTCDay())) dates.push(dateKey(day));
+  }
+  return dates;
+}
+
+/** The start times that are free for a service on a day: inside opening hours, not in the past, not overlapping a booking */
+export function bookingSlots(block: BookingBlock, serviceIndex: number, date: string, busy: Busy[], nowMs: number): string[] {
+  const service = block.services[serviceIndex];
+  if (!service || !bookingDates(block, nowMs).includes(date)) return [];
+  const clock = wallClock(nowMs, block.utcOffset);
+  const nowMinutes = dateKey(clock) === date ? clock.getUTCHours() * 60 + clock.getUTCMinutes() : -1;
+  const opens = toMinutes(block.opens);
+  const closes = toMinutes(block.closes);
+  const step = block.stepMinutes ?? DEFAULT_BOOKING_STEP;
+  const times: string[] = [];
+  for (let start = opens; start + service.minutes <= closes; start += step) {
+    const end = start + service.minutes;
+    if (start <= nowMinutes) continue;
+    if (busy.some((b) => start < b.end && b.start < end)) continue;
+    times.push(fromMinutes(start));
+  }
+  return times;
+}
+
+/** What a saved booking occupies, read back from its Submissions row (rows without a valid time are ignored) */
+export function busyFrom(rows: { time?: unknown; minutes?: unknown }[]): Busy[] {
+  const busy: Busy[] = [];
+  for (const row of rows) {
+    const time = typeof row.time === 'string' && /^\d{2}:\d{2}$/.test(row.time) ? row.time : null;
+    const minutes = Number(row.minutes);
+    if (time && minutes > 0) busy.push({ start: toMinutes(time), end: toMinutes(time) + minutes });
+  }
+  return busy;
+}
+
+/** The columns a booking has under Submissions */
+export function bookingRecord(block: BookingBlock, serviceIndex: number, date: string, time: string, name: string, phone: string): Record<string, string> {
+  const service = block.services[serviceIndex]!;
+  return {
+    service: service.name,
+    ...(service.price ? { price: service.price } : null),
+    date,
+    time,
+    minutes: String(service.minutes),
+    name,
+    ...(phone ? { phone } : null),
+  };
+}
