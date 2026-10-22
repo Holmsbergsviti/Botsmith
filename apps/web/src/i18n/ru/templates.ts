@@ -839,6 +839,8 @@ const ru: Record<string, string> = {
   'Chat': 'Чат',
   'Opens this bot\'s Mini App inside Telegram. Publish the app so the button shows.': 'Открывает Mini App этого бота внутри Telegram. Опубликуйте приложение, чтобы кнопка появилась.',
   'This opens your Mini App inside Telegram once the bot is published.': 'Это откроет ваше Mini App внутри Telegram, когда бот будет опубликован.',
+  'This link ({scheme}) cannot be followed here, but it will work on the bot in Telegram.': 'Эту ссылку ({scheme}) здесь открыть нельзя, но в боте в Telegram она сработает.',
+  'The browser blocked this link, so it cannot be followed here. It will work on the bot in Telegram.': 'Браузер заблокировал эту ссылку, поэтому здесь её не открыть. В боте в Telegram она сработает.',
   'A chat bot and a Mini App together': 'Чат-бот и Mini App вместе',
   'The chat answers and takes quick requests, with a button that opens the app for the full experience. Both are made to match.': 'Чат отвечает и принимает быстрые заявки, а кнопка открывает приложение для полного знакомства. Обе части подобраны друг к другу.',
   'Just a chat bot': 'Только чат-бот',

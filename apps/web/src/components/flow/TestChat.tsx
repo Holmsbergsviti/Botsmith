@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { RotateCcw, Send } from 'lucide-react';
 import { LIST_DEFAULTS, MAX_ITEMS, cleanText, newSession, renderList, step, type Action, type Flow, type FlowEvent, type OutButton, type Session } from '@hob/flow';
 import { useT, type TFn } from '../../i18n';
+import { linkTarget, splitLinks } from './links';
 
 // Runs the flow in the browser with the same engine the live bot uses, so people
 // can try their bot without Telegram. Payments and saved answers are simulated.
@@ -142,13 +143,26 @@ export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
     setInput('');
   };
 
+  // Follow a link in a new tab; if the browser or the address won't allow it here, say it will work on the bot
+  const note = (text: string) => setBubbles((all) => [...all, { from: 'system', text }]);
+  const openLink = (url: string) => {
+    const target = linkTarget(url);
+    if (target.kind === 'other') {
+      note(t('This link ({scheme}) cannot be followed here, but it will work on the bot in Telegram.', { scheme: target.scheme }));
+      return;
+    }
+    const tab = window.open(target.href, '_blank');
+    if (tab) tab.opener = null;
+    else note(t('The browser blocked this link, so it cannot be followed here. It will work on the bot in Telegram.'));
+  };
+
   const press = (b: OutButton) => {
     if (b.ownApp) {
       setBubbles((all) => [...all, { from: 'system', text: t("This opens your Mini App inside Telegram once the bot is published.") }]);
       return;
     }
     if (b.url) {
-      window.open(b.url, '_blank', 'noopener');
+      openLink(b.url);
       return;
     }
     if (b.data?.startsWith('joined:') || b.data?.startsWith('notjoined:')) {
@@ -209,7 +223,17 @@ export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
             <div key={i} className="max-w-[85%] space-y-1">
               <div className="rounded-2xl rounded-bl-sm bg-white shadow-sm overflow-hidden">
                 {b.imageUrl && <img src={b.imageUrl} alt="" className="w-full max-h-48 object-cover" />}
-                <p className="px-3 py-1.5 text-sm whitespace-pre-wrap">{b.text}</p>
+                <p className="px-3 py-1.5 text-sm whitespace-pre-wrap break-words">
+                  {splitLinks(b.text).map((part, k) =>
+                    part.href ? (
+                      <a key={k} href={part.href} target="_blank" rel="noopener noreferrer" className="text-sky-700 underline">
+                        {part.text}
+                      </a>
+                    ) : (
+                      part.text
+                    ),
+                  )}
+                </p>
               </div>
               {b.inline &&
                 b.buttons?.map((btn, j) => (

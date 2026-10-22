@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Links work in the test chat': 'Ссылки работают в тестовом чате',
+  'Link buttons and web addresses in a message now open when you click them while trying your bot': 'Кнопки-ссылки и веб-адреса в сообщении теперь открываются по клику, пока вы пробуете бота',
+  'A link that cannot be followed there, like a Telegram-only one, says it will work on the bot': 'Если ссылку там не открыть, например ссылку только для Telegram, чат сообщит, что в боте она сработает',
   'Work with several Mini App blocks at once': 'Работайте сразу с несколькими блоками Mini App',
   'Select several blocks (Shift-click, or the Select several button) and change their look and animation together': 'Выберите несколько блоков (Shift-клик или кнопка «Выбрать несколько») и меняйте их оформление и анимацию вместе',
   "Give one block's animation, look or font to all blocks, to blocks of the same kind, or to the selected ones": 'Передайте анимацию, оформление или шрифт одного блока всем блокам, блокам того же вида или выбранным',
