@@ -118,6 +118,14 @@ describe('app pages', () => {
     expect(appSchema.safeParse({ ...multi, menuPos: 'middle' }).success).toBe(false);
     expect(appSchema.safeParse({ ...multi, menuStyle: { bg: 'red' } }).success).toBe(false);
   });
+  it('keeps the app theme, and rejects colours and corners it does not know', () => {
+    const theme = { bg: '#111111', text: '#fafafa', hint: '#a3a3a3', card: '#1f1f1f', font: 'serif', corners: 'round' };
+    expect(appSchema.parse({ ...multi, theme }).theme).toEqual(theme);
+    expect(appSchema.parse({ ...multi }).theme).toBeUndefined();
+    expect(appSchema.safeParse({ ...multi, theme: { bg: 'black' } }).success).toBe(false);
+    expect(appSchema.safeParse({ ...multi, theme: { corners: 'pointy' } }).success).toBe(false);
+    expect(appSchema.safeParse({ ...multi, theme: { font: 'comic' } }).success).toBe(false);
+  });
   it('rejects an unknown menu style, too many pages and clashing ids', () => {
     expect(appSchema.safeParse({ ...multi, nav: 'drawer' }).success).toBe(false);
     const many = Array.from({ length: 10 }, (_, i) => ({ id: `p${i}`, title: 'P', blocks: [] }));

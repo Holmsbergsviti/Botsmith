@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Give your whole Mini App a theme': 'Задайте тему для всего Mini App',
+  'Pick a ready-made look (Midnight, Café, Garden, Poster, Blush or Clean blue) and the whole app changes at once': 'Выберите готовый стиль (Полночь, Кафе, Сад, Постер, Румянец или Чистый синий), и всё приложение изменится сразу',
+  'Fine-tune the page, text, card and hint colours, one font for everything, and square, soft or round corners': 'Настройте цвета страницы, текста, карточек и подсказок, один шрифт для всего и прямые, мягкие или круглые углы',
+  'What you set on a single block still wins over the theme': 'То, что вы задали для отдельного блока, по-прежнему главнее темы',
   'Let people book a time in your Mini App': 'Дайте людям записываться на время в вашем Mini App',
   'New Booking block: people pick a service, a day and a free time, then leave their name': 'Новый блок «Запись»: люди выбирают услугу, день и свободное время и оставляют имя',
   'Set your services with a price and length, your open days and hours, and how far ahead people can book': 'Задайте услуги с ценой и длительностью, рабочие дни и часы и на сколько дней вперёд можно записаться',

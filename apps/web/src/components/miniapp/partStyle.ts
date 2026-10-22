@@ -42,8 +42,9 @@ export function partCss(style: PartStyle | undefined): React.CSSProperties {
 }
 
 /** The fonts an app uses anywhere, in a stable order */
-export function usedFonts(app: Pick<MiniApp, 'blocks' | 'pages'>): Font[] {
+export function usedFonts(app: Pick<MiniApp, 'blocks' | 'pages' | 'theme'>): Font[] {
   const used = new Set<Font>();
+  if (app.theme?.font) used.add(app.theme.font);
   for (const block of allBlocks(app)) for (const style of Object.values(block.styles ?? {})) if (style.font) used.add(style.font);
   return appFonts.filter((font) => used.has(font));
 }

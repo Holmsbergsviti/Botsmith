@@ -297,6 +297,35 @@ describe('the menu button', () => {
   });
 });
 
+describe('the app theme', () => {
+  const base: MiniApp = { version: 1, buttonText: 'Open', accent: '#112233', blocks: [{ id: 't', type: 'text', text: 'Hello' }] };
+  const html = (theme: MiniApp['theme']) => renderToStaticMarkup(<AppRenderer app={{ ...base, theme }} stats={stats} handlers={handlers} />);
+
+  it('looks the same as before without a theme', () => {
+    const plain = html(undefined);
+    // The app reads Telegram's colours, but sets none of them itself
+    expect(plain).not.toContain('--tg-theme-bg-color:');
+    expect(plain).not.toContain('--tg-theme-text-color:');
+    expect(plain).not.toContain('app-corners');
+  });
+  it("sets the page's colours, font and corners for everything inside", () => {
+    const themed = html({ bg: '#111111', text: '#fafafa', card: '#1f1f1f', hint: '#a3a3a3', font: 'mono', corners: 'sharp' });
+    expect(themed).toContain('--tg-theme-bg-color:#111111');
+    expect(themed).toContain('--tg-theme-text-color:#fafafa');
+    expect(themed).toContain('--tg-theme-secondary-bg-color:#1f1f1f');
+    expect(themed).toContain('--tg-theme-hint-color:#a3a3a3');
+    expect(themed).toContain('Roboto Mono');
+    expect(themed).toContain('app-corners-sharp');
+  });
+  it('keeps what a block sets for itself on top of the theme', () => {
+    const own = renderToStaticMarkup(
+      <AppRenderer app={{ ...base, theme: { text: '#fafafa', font: 'mono' }, blocks: [{ id: 't', type: 'text', text: 'Hello', styles: { text: { color: '#ff0000', font: 'serif' } } }] }} stats={stats} handlers={handlers} />,
+    );
+    expect(own).toMatch(/Lora[^"]*[^>]*>Hello|color:#ff0000/);
+    expect(own).toContain('color:#ff0000');
+  });
+});
+
 describe('the booking block', () => {
   const booking: Extract<MiniApp['blocks'][number], { type: 'booking' }> = {
     id: 'bk',

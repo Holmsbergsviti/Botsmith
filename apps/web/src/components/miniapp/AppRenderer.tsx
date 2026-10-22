@@ -5,6 +5,7 @@ import SortableList from '../ui/SortableList';
 import { SNAP_PIXELS, clamp, dragEdge, snap } from './resize';
 import { fontsUrl, partCss, usedFonts } from './partStyle';
 import { hasPickableParts } from './parts';
+import { cornersClass, themeCss } from './themes';
 import { useT } from '../../i18n';
 
 // Renders a Mini App page. Used both inside Telegram (the real app) and as the
@@ -303,7 +304,7 @@ export default function AppRenderer({ app, stats, handlers, selectedId, selected
   );
 
   return (
-    <div ref={root} style={{ background: T.bg, color: T.text, minHeight: '100%' }} className={`flex flex-col px-4 py-4 space-y-4 text-[15px] ${className ?? ''}`}>
+    <div ref={root} style={{ ...themeCss(app.theme), background: T.bg, color: T.text, minHeight: '100%' }} className={`flex flex-col px-4 py-4 space-y-4 text-[15px] ${cornersClass(app.theme)} ${className ?? ''}`}>
       {nav === 'menu' && !floating && (
         <div
           className={`sticky top-0 z-30 -mx-4 -mt-4 px-4 py-2.5 border-b ${menuPos === 'center' ? 'grid grid-cols-[1fr_auto_1fr] items-center gap-3' : 'flex items-center gap-3'}`}

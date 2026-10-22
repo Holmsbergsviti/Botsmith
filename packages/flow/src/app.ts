@@ -62,6 +62,27 @@ export const partStyleSchema = z.object({
   iconSide: z.enum(['left', 'right']).optional(),
 });
 export type PartStyle = z.infer<typeof partStyleSchema>;
+
+export const appCorners = ['sharp', 'soft', 'round'] as const;
+/**
+ * The look of the whole app. A colour left out keeps Telegram's own (so the app follows the person's light or dark
+ * theme); the font and the corners left out are the app's default. Styles on a block or a part sit on top of this.
+ */
+export const appThemeSchema = z.object({
+  /** Page background */
+  bg: hex.optional(),
+  /** Text */
+  text: hex.optional(),
+  /** Secondary text: captions and hints */
+  hint: hex.optional(),
+  /** Cards and boxes */
+  card: hex.optional(),
+  /** The font of every text that does not pick its own */
+  font: z.enum(appFonts).optional(),
+  /** How round the corners of cards, buttons and fields are; soft when left out */
+  corners: z.enum(appCorners).optional(),
+});
+export type AppTheme = z.infer<typeof appThemeSchema>;
 /** The key of the style that belongs to the whole block; other keys name a part of it, e.g. "button" */
 export const BLOCK_PART = 'block';
 const MAX_STYLED_PARTS = 40;
@@ -360,6 +381,7 @@ export const appSchema = z
     homeIcon: z.string().max(8).optional(),
     // More pages, reached from a menu (☰) or tabs along the bottom
     pages: z.array(appPageSchema).max(9).optional(),
+    theme: appThemeSchema.optional(),
     nav: z.enum(appNavStyles).optional(),
     menuPos: z.enum(menuPositions).optional(),
     // The menu button's own look: colours, corners, border, shadow, icon (emoji or picture) and its size

@@ -12,6 +12,7 @@ export interface TelegramWebApp {
   openInvoice: (url: string, callback: (status: 'paid' | 'cancelled' | 'failed' | 'pending') => void) => void;
   showAlert: (message: string) => void;
   setHeaderColor?: (color: string) => void;
+  setBackgroundColor?: (color: string) => void;
   colorScheme?: 'light' | 'dark';
 }
 

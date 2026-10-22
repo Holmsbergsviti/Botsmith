@@ -4,6 +4,7 @@ import type { AppStats, MiniApp } from '@hob/flow';
 import { publicAppApi } from '../lib/api';
 import AppRenderer, { type AppHandlers } from '../components/miniapp/AppRenderer';
 import { loadTelegramSdk as loadSdk, type TelegramWebApp } from '../lib/telegramSdk';
+import { themeCss } from '../components/miniapp/themes';
 import { useT } from '../i18n';
 
 // The page Telegram opens as the bot's Mini App: /app/:botId
@@ -37,6 +38,14 @@ export default function MiniAppPage() {
     });
     void refresh();
   }, [refresh]);
+
+  // A theme with its own page colour also colours Telegram's header and the strip behind the page
+  const themeBg = data?.app.theme?.bg;
+  useEffect(() => {
+    if (!tg || !themeBg) return;
+    tg.setHeaderColor?.(themeBg);
+    tg.setBackgroundColor?.(themeBg);
+  }, [tg, themeBg]);
 
   // Outside Telegram initData is empty; the API then refuses submits and payments
   const initData = tg?.initData ?? '';
@@ -101,7 +110,7 @@ export default function MiniAppPage() {
     return <div className="min-h-screen flex items-center justify-center text-gray-400">{t('Loading…')}</div>;
   }
   return (
-    <div className="min-h-screen" style={{ background: 'var(--tg-theme-bg-color, #ffffff)' }}>
+    <div className="min-h-screen" style={{ ...themeCss(data.app.theme), background: 'var(--tg-theme-bg-color, #ffffff)' }}>
       <div className="max-w-md mx-auto min-h-screen flex flex-col">
         <AppRenderer className="flex-1" app={data.app} stats={data.stats} handlers={handlers} />
       </div>

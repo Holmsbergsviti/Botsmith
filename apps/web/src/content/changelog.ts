@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'Give your whole Mini App a theme',
+    tag: 'New',
+    items: [
+      'Pick a ready-made look (Midnight, Café, Garden, Poster, Blush or Clean blue) and the whole app changes at once',
+      'Fine-tune the page, text, card and hint colours, one font for everything, and square, soft or round corners',
+      'What you set on a single block still wins over the theme',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'Let people book a time in your Mini App',
     tag: 'New',
     items: [

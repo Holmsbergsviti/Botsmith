@@ -25,6 +25,7 @@ import MultiInspector from '../components/miniapp/MultiInspector';
 import { applyTargets, type ApplyScope } from '../components/miniapp/applyScope';
 import { copyToClipboard, readClipboard } from '../lib/blockClipboard';
 import PagesPanel, { MAX_PAGES } from '../components/miniapp/PagesPanel';
+import ThemePanel from '../components/miniapp/ThemePanel';
 import { APP_BLOCKS, APP_CATEGORIES, APP_PALETTE_GROUPS, APP_TEMPLATES, createAppBlock, type AppTemplate } from '../components/miniapp/appBlocks';
 import { useT } from '../i18n';
 import { localizeApp } from '../components/miniapp/localize';
@@ -801,6 +802,7 @@ function AppSettings({
           <span className="text-xs text-gray-500">{t('Used for buttons and goal bars')}</span>
         </span>
       </label>
+      <ThemePanel app={app} onChange={onChange} />
       {pagesPanel}
       {url && (
         <div className="space-y-1">
