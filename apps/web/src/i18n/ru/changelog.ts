@@ -1,5 +1,11 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Analytics that show what people actually did': 'Аналитика, которая показывает, что люди действительно делали',
+  'The "Most used blocks" list is gone: it only counted how often chat commands ran': 'Список «Самые используемые блоки» убран: он считал только, как часто запускались команды чата',
+  'In its place: bookings and form answers per form, a daily chart of them, and what sold in Stars, best first': 'Вместо него: записи и ответы по каждой форме, их график по дням и продажи за звёзды, сначала самое прибыльное',
+  'A heads-up when your Mini App button is slow to show': 'Подсказка, если кнопка Mini App появляется не сразу',
+  'After you publish, Botsmith now says the button can take a few moments to appear in Telegram': 'После публикации Botsmith теперь сообщает, что кнопка может появиться в Telegram не сразу',
+  'If it does not show, close and reopen Telegram: that is the quickest fix': 'Если кнопки нет, закройте и снова откройте Telegram: это самый быстрый способ',
   'Customers can cancel or move their own booking': 'Клиенты могут сами отменить или перенести запись',
   'Under the booking block, a customer sees "Your bookings" with every booking still ahead': 'Под блоком записи клиент видит «Ваши записи» — все предстоящие записи',
   'They can cancel one, with a reason if they like, and you get a message in Telegram': 'Запись можно отменить, при желании указав причину, и вам придёт сообщение в Telegram',

@@ -233,7 +233,8 @@ const ru: Record<string, string> = {
   // App builder page
   '"{name}" loaded. Edit it, then Publish.': '«{name}» загружен. Отредактируйте и опубликуйте.',
   'Failed to save the app': 'Не удалось сохранить приложение',
-  'Published! Open your bot in Telegram and tap the button next to the message box.': 'Опубликовано! Откройте бота в Telegram и нажмите кнопку рядом с полем ввода.',
+  'Published! The button can take a few moments to appear in Telegram. The quickest way is to close and reopen Telegram, then open your bot.': 'Опубликовано! Кнопка может появиться в Telegram не сразу. Быстрее всего закрыть и снова открыть Telegram, а затем открыть бота.',
+  'It can take a few moments to show up. If it does not, close and reopen Telegram.': 'Кнопка может появиться не сразу. Если её нет, закройте и снова откройте Telegram.',
   'App builder': 'Конструктор приложения',
   'App settings': 'Настройки приложения',
   'Your bot': 'Ваш бот',

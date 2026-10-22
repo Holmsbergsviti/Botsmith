@@ -12,6 +12,24 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'Analytics that show what people actually did',
+    tag: 'Improved',
+    items: [
+      'The "Most used blocks" list is gone: it only counted how often chat commands ran',
+      'In its place: bookings and form answers per form, a daily chart of them, and what sold in Stars, best first',
+    ],
+  },
+  {
+    date: '2026-10-22',
+    title: 'A heads-up when your Mini App button is slow to show',
+    tag: 'Improved',
+    items: [
+      'After you publish, Botsmith now says the button can take a few moments to appear in Telegram',
+      'If it does not show, close and reopen Telegram: that is the quickest fix',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'Customers can cancel or move their own booking',
     tag: 'New',
     items: [
