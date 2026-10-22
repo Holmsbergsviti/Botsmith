@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-23',
+    title: 'Bold, italic and more in your messages and app texts',
+    tag: 'New',
+    items: [
+      'Select words in a chat message, a question or an app text block and press Bold, Italic, Underline, Strikethrough, Spoiler, Code or Link (or Ctrl/Cmd+B, I, U)',
+      'A small preview under the box shows how it will look. In Telegram it is sent as real formatting; in the test chat and the Mini App it looks the same',
+      'What people answer can never change the formatting of your message',
+      'The marks are plain characters, like **bold** and __italic__, so you can also type them anywhere in the app builder',
+    ],
+  },
+  {
+    date: '2026-10-23',
     title: 'Set your bot\'s profile picture from Botsmith',
     tag: 'New',
     items: [

@@ -8,6 +8,7 @@ import ApplyTo from './ApplyTo';
 import { withAnimationOf, type ApplyScope } from './applyScope';
 import { partInfo } from './parts';
 import Textarea from '../ui/Textarea';
+import RichTextarea from '../ui/RichTextarea';
 import Button from '../ui/Button';
 import SortableList from '../ui/SortableList';
 import { APP_BLOCKS } from './appBlocks';
@@ -291,7 +292,7 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
       )}
 
       {block.type === 'text' && (
-        <Textarea label={t('Text')} rows={6} value={block.text} onChange={(e) => onChange({ ...block, text: e.target.value })} />
+        <RichTextarea label={t('Text')} rows={6} value={block.text} onValue={(text) => onChange({ ...block, text })} />
       )}
 
       {block.type === 'image' && (

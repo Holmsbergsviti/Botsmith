@@ -1,3 +1,4 @@
+import { hasRich, parseRich, telegramEntities } from '@hob/flow';
 // Overridable so local tests can point at a fake Telegram server
 const BASE = process.env.TELEGRAM_API_URL ?? 'https://api.telegram.org';
 
@@ -159,6 +160,8 @@ export interface OutgoingButton {
 
 export interface OutgoingMessage {
   text: string;
+  /** The text has bold, italic and the like in it (see richText.ts in @hob/flow): sent as Telegram formatting entities */
+  rich?: boolean;
   imageUrl?: string;
   buttons?: OutgoingButton[];
   keyboard?: 'inline' | 'reply';
@@ -195,8 +198,9 @@ function replyMarkup(msg: OutgoingMessage): unknown {
 }
 
 /**
- * Sends a flow message: plain text (no parse mode, so user-supplied answers can't
- * break formatting), optionally with a picture and inline or keyboard buttons.
+ * Sends a flow message: plain text (no parse mode, so user-supplied answers can't break formatting), optionally with a
+ * picture and inline or keyboard buttons. A rich text has its bold, italic and the like sent as formatting entities,
+ * which are positions in the text rather than markup, so nothing in it can be misread as formatting.
  */
 export async function sendFlowMessage(
   token: string,
@@ -204,14 +208,17 @@ export async function sendFlowMessage(
   msg: OutgoingMessage,
 ): Promise<SendResult> {
   const markup = replyMarkup(msg);
+  const rich = msg.rich && hasRich(msg.text) ? parseRich(msg.text) : null;
+  const text = rich ? rich.text : msg.text;
+  const entities = rich?.ranges.length ? telegramEntities(rich) : undefined;
   if (msg.imageUrl) {
-    if (msg.text.length <= CAPTION_LIMIT) {
-      return call(token, 'sendPhoto', { chat_id: chatId, photo: msg.imageUrl, caption: msg.text, reply_markup: markup });
+    if (text.length <= CAPTION_LIMIT) {
+      return call(token, 'sendPhoto', { chat_id: chatId, photo: msg.imageUrl, caption: text, ...(entities ? { caption_entities: entities } : null), reply_markup: markup });
     }
     const photo = await call(token, 'sendPhoto', { chat_id: chatId, photo: msg.imageUrl });
     if (!photo.ok) return photo;
   }
-  return call(token, 'sendMessage', { chat_id: chatId, text: msg.text, reply_markup: markup });
+  return call(token, 'sendMessage', { chat_id: chatId, text, ...(entities ? { entities } : null), reply_markup: markup });
 }
 
 /** Replaces the text and buttons of a message already sent (used to refresh a list in place). */

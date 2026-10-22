@@ -6,6 +6,7 @@ import { Plus, Trash2, Link2, Smartphone } from 'lucide-react';
 import { conditionOperators, flowLanguages, inputTypes, waitUnits, type FlowNode } from '@hob/flow';
 import Input from '../ui/Input';
 import Textarea from '../ui/Textarea';
+import RichTextarea from '../ui/RichTextarea';
 import Button from '../ui/Button';
 import SortableList from '../ui/SortableList';
 import { BLOCKS, LANGUAGE_NAMES, OPERATOR_TEXT, newId, summary } from './blocks';
@@ -76,7 +77,7 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
 
       {block.type === 'message' && (
         <>
-          <Textarea label={t('Text')} rows={5} value={block.text} hint={VARS_HINT} onChange={(e) => onChange({ ...block, text: e.target.value })} />
+          <RichTextarea label={t('Text')} rows={5} value={block.text} hint={VARS_HINT} onValue={(text) => onChange({ ...block, text })} />
           <ImageField
             label={t('Picture (optional)')}
             placeholder="https://… .jpg or .png"
@@ -187,7 +188,7 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
 
       {block.type === 'question' && (
         <>
-          <Textarea label={t('Question')} rows={3} value={block.text} hint={VARS_HINT} onChange={(e) => onChange({ ...block, text: e.target.value })} />
+          <RichTextarea label={t('Question')} rows={3} value={block.text} hint={VARS_HINT} onValue={(text) => onChange({ ...block, text })} />
           <Input
             label={t('Save answer as')}
             value={block.variable}

@@ -118,6 +118,7 @@ describe('flow engine', () => {
     expect(r.actions[0]).toEqual({
       type: 'send',
       text: 'Pick one',
+      rich: true,
       imageUrl: 'https://example.com/cover.png',
       keyboard: 'reply',
       buttons: [{ label: '📦 Order' }, { label: 'Open shop', url: 'https://example.com/app', app: true }],
@@ -172,7 +173,7 @@ describe('flow engine', () => {
       { type: 'tag', add: ['lead'], remove: ['cold'] },
       { type: 'notify', text: 'New lead: Ann' },
       { type: 'webhook', url: 'https://hooks.example.com/x', data: { name: 'Ann' } },
-      { type: 'send', text: 'Variant A', imageUrl: undefined, buttons: undefined, keyboard: undefined },
+      { type: 'send', text: 'Variant A', rich: true, imageUrl: undefined, buttons: undefined, keyboard: undefined },
     ]);
     expect(texts(step(f, asked, { kind: 'text', text: 'Ann' }, { random: () => 0.9 }))).toEqual(['Variant B']);
 
@@ -240,7 +241,7 @@ describe('must-join block', () => {
     expect(first.actions).toEqual([{ type: 'checkJoin', nodeId: 'sub', channel: '@news' }]);
     expect(first.session.nodeId).toBe('sub');
     const member = step(flow, first.session, { kind: 'joined', nodeId: 'sub', member: true });
-    expect(member.actions).toEqual([{ type: 'send', text: 'Welcome in', imageUrl: undefined, buttons: undefined, keyboard: undefined }]);
+    expect(member.actions).toEqual([{ type: 'send', text: 'Welcome in', rich: true, imageUrl: undefined, buttons: undefined, keyboard: undefined }]);
   });
 
   it('shows a join button to non-members and checks again on "I have joined"', () => {

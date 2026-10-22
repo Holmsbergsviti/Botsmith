@@ -1,4 +1,13 @@
 const ru: Record<string, string> = {
+  'Formatting': 'Форматирование',
+  'Select words to format them': 'Выделите слова, чтобы оформить их',
+  'Hide the preview': 'Скрыть предпросмотр',
+  'Show the preview': 'Показать предпросмотр',
+  'Link address': 'Адрес ссылки',
+  'Underline': 'Подчёркнутый',
+  'Strikethrough': 'Зачёркнутый',
+  'Spoiler (hidden until tapped)': 'Спойлер (скрыт, пока не нажмут)',
+  'Code': 'Код',
   // Block names
   'Save form': 'Сохранить форму',
   'Paid membership': 'Платная подписка',

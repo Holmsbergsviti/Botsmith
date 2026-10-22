@@ -1,3 +1,4 @@
+import { escapeRich } from './richText';
 import { flowLanguages, waitMs, type Flow, type FlowNode, type InputType } from './schema';
 
 // The engine is pure: given a flow, a user's session and one incoming event it
@@ -34,6 +35,8 @@ export type Action =
   | {
       type: 'send';
       text: string;
+      /** The text has bold, italic and the like in it (see richText.ts): read it before sending or showing it */
+      rich?: boolean;
       imageUrl?: string;
       buttons?: OutButton[];
       /** How to show `buttons`: under the message, or as the phone keyboard */
@@ -261,7 +264,8 @@ function advance(
         const reply = node.buttonStyle === 'keyboard';
         actions.push({
           type: 'send',
-          text: interpolate(tr(node.text, node.translations), vars),
+          text: interpolateRich(tr(node.text, node.translations), vars),
+          rich: true,
           imageUrl: node.imageUrl,
           buttons: buttons.length
             ? buttons.map((b) =>
@@ -280,7 +284,7 @@ function advance(
       }
 
       case 'question':
-        actions.push({ type: 'send', text: interpolate(tr(node.text, node.translations), vars) });
+        actions.push({ type: 'send', text: interpolateRich(tr(node.text, node.translations), vars), rich: true });
         return node.id;
 
       case 'language':
@@ -432,6 +436,11 @@ function findKeyboardButton(flow: Flow, current: FlowNode | undefined, text: str
     if (button) return button;
   }
   return undefined;
+}
+
+/** Like `interpolate`, for a text that may have bold, italic and the like: what people answered can't format the message */
+export function interpolateRich(text: string, vars: Record<string, string>): string {
+  return text.replace(/\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}/g, (_, name: string) => escapeRich(vars[name] ?? ''));
 }
 
 export function interpolate(text: string, vars: Record<string, string>): string {

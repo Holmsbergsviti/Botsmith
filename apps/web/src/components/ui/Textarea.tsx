@@ -7,7 +7,7 @@ interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement
   hint?: string;
 }
 
-export default function Textarea({ label, error, hint, className, id, ...props }: TextareaProps) {
+const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea({ label, error, hint, className, id, ...props }, ref) {
   const inputId = id ?? label?.toLowerCase().replace(/\s+/g, '-');
 
   return (
@@ -18,6 +18,7 @@ export default function Textarea({ label, error, hint, className, id, ...props }
         </label>
       )}
       <textarea
+        ref={ref}
         id={inputId}
         className={cn(
           'w-full px-3 py-2 border rounded-xl text-sm bg-white text-hob-charcoal placeholder:text-gray-400 outline-none transition-all resize-none',
@@ -32,4 +33,6 @@ export default function Textarea({ label, error, hint, className, id, ...props }
       {hint && !error && <p className="text-xs text-gray-500">{hint}</p>}
     </div>
   );
-}
+});
+
+export default Textarea;
