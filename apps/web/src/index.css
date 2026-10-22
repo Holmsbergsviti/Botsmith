@@ -48,3 +48,22 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Mini App animations: moving between pages, and a button that keeps drawing the eye */
+@keyframes app-page-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes app-page-slide {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes app-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-page-fade { animation: app-page-fade 0.35s ease both; }
+  .app-page-slide { animation: app-page-slide 0.35s ease both; }
+  .app-pulse { animation: app-pulse 1.6s ease-in-out infinite; }
+}

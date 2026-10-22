@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ChevronLeft, ChevronUp, ChevronDown, Undo2, Redo2, Plus, Pencil, Copy, LayoutTemplate, Rocket, Save, Settings, Smartphone, Trash2 } from 'lucide-react';
-import { HOME_PAGE, allBlocks, appPages, appSchema, withPageBlocks, type AppBlock, type AppStats, type MiniApp } from '@hob/flow';
+import { HOME_PAGE, allBlocks, appPages, appSchema, resizeBlock, withPageBlocks, type AppBlock, type AppStats, type MiniApp } from '@hob/flow';
 import { appsApi, botsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
@@ -483,7 +483,7 @@ export default function AppBuilderPage() {
                       setSelectedId(null);
                     },
                     // Dragging the handles resizes continuously, so a whole drag is one undo step
-                    resize: (id, patch) => setBlocks((blocks) => blocks.map((b) => (b.id === id ? { ...b, ...patch } : b)), { coalesce: `resize-${id}` }),
+                    resize: (id, patch) => setBlocks((blocks) => blocks.map((b) => (b.id === id ? resizeBlock(b, patch) : b)), { coalesce: `resize-${id}` }),
                   }}
                 />
               </div>

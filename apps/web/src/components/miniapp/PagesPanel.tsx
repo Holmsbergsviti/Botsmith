@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
-import { HOME_PAGE, appPages, type AppNavStyle, type AppPage, type MiniApp } from '@hob/flow';
+import { HOME_PAGE, appPages, pageTransitions, type AppNavStyle, type AppPage, type MiniApp } from '@hob/flow';
 import Button from '../ui/Button';
 import { useT } from '../../i18n';
 
@@ -63,6 +63,19 @@ export default function PagesPanel({ app, current, onSelect, onChange, onAdd, on
             {(['menu', 'tabs'] as const).map((style) => (
               <button key={style} type="button" aria-pressed={nav === style} className={segment(nav === style)} onClick={() => onChange((a) => ({ ...a, nav: style === 'menu' ? undefined : style }))}>
                 {style === 'menu' ? t('☰ Menu') : t('Tabs at the bottom')}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {pages.length > 1 && (
+        <div>
+          <p className="mb-1 text-xs text-gray-500">{t('Moving between pages')}</p>
+          <div className="flex gap-1 rounded-xl border border-gray-200 bg-white p-0.5" role="group" aria-label={t('Page transition')}>
+            {pageTransitions.map((tr) => (
+              <button key={tr} type="button" aria-pressed={(app.transition ?? 'none') === tr} className={segment((app.transition ?? 'none') === tr)} onClick={() => onChange((a) => ({ ...a, transition: tr === 'none' ? undefined : tr }))}>
+                {tr === 'none' ? t('No animation') : tr === 'fade' ? t('Fade') : t('Slide')}
               </button>
             ))}
           </div>

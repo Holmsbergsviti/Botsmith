@@ -30,6 +30,16 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-10-21',
+    title: 'Animations in your Mini App',
+    tag: 'New',
+    items: [
+      'Give any block an animation: fade in, slide in from a side, zoom in, or a pulse that keeps a button catching the eye. Choose the speed and a short or long wait before it starts',
+      'Blocks play their animation when someone scrolls to them. Switch the preview to Try it to watch them',
+      'Apps with several pages can fade or slide when people move between pages. People who ask their phone to reduce motion see none of it',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'Mini App templates with pages',
     tag: 'Improved',
     items: [
