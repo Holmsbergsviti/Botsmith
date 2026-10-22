@@ -381,6 +381,8 @@ const ru: Record<string, string> = {
   'Add a page': 'Добавить страницу',
   'Go to a page of the app': 'Перейти на страницу приложения',
   'Drag to change the height': 'Перетащите, чтобы изменить высоту',
+  'Shown after booking': 'Показывается после записи',
+  'The button appears after someone has booked. In the preview it shows under the form so you can style it.': 'Кнопка появляется после записи. В предпросмотре она показана под формой, чтобы её можно было оформить.',
   'Your bookings': 'Ваши записи',
   'Move': 'Перенести',
   'Reason (optional)': 'Причина (необязательно)',

@@ -231,7 +231,7 @@ export default function StyleControls({
 }
 
 /** Styling one part of a block (its title, a button, a picture, a row's text...): replaces the block's editor while it is open */
-export function PartPanel({ block, part, onChange, onBack, onPart }: { block: AppBlock; part: string; onChange: (block: AppBlock) => void; onBack: () => void; onPart: (part: string) => void }) {
+export function PartPanel({ block, part, onChange, onBack, onPart, extra }: { block: AppBlock; part: string; onChange: (block: AppBlock) => void; onBack: () => void; onPart: (part: string) => void; /** Settings that belong with this part but are not about its look (where a button goes) */ extra?: React.ReactNode }) {
   const { t } = useT();
   const info = partInfo(block, part);
   if (!info) return null;
@@ -254,6 +254,7 @@ export function PartPanel({ block, part, onChange, onBack, onPart }: { block: Ap
           </button>
         )}
       </div>
+      {extra && <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3">{extra}</div>}
       {row && (
         <div className={group} role="group" aria-label={t('Apply to')}>
           <button type="button" aria-pressed={row.index !== undefined} className={segment(row.index !== undefined)} onClick={() => onPart(rowPart(row.array, row.index ?? 0, field))}>

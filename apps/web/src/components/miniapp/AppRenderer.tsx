@@ -1151,6 +1151,8 @@ function Booking({ block, accent, handlers, onPage }: { block: Extract<AppBlock,
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
   const [error, setError] = useState<string | null>(null);
   const [booked, setBooked] = useState(0);
+  // In the builder's preview the button that comes after booking is shown too, so it can be seen and styled
+  const { preview: editing } = useContext(PartContext);
 
   const dates = bookingDates(block, Date.now());
   // The block can change under the visitor in the builder: forget a day or service that no longer exists
@@ -1277,10 +1279,18 @@ function Booking({ block, accent, handlers, onPage }: { block: Extract<AppBlock,
         </div>
       )}
       {error && <p className="text-sm text-red-500">{error}</p>}
-      <Part as="button" block={block} part="submit" disabled={!ready || state === 'sending'} className={`w-full ${partStyle(block, 'submit')?.pad === undefined ? 'py-2.5' : ''} rounded-xl font-semibold text-white disabled:opacity-50 inline-flex items-center justify-center gap-2`} style={{ background: accent }}>
+      <Part as="button" type={editing ? 'button' : 'submit'} block={block} part="submit" disabled={!editing && (!ready || state === 'sending')} className={`w-full ${partStyle(block, 'submit')?.pad === undefined ? 'py-2.5' : ''} rounded-xl font-semibold text-white disabled:opacity-50 inline-flex items-center justify-center gap-2`} style={{ background: accent }}>
         {state === 'sending' ? t('Booking…') : block.submitLabel || t('Book')}
       </Part>
     </form>
+    {editing && block.afterLink && (
+      <div className="mt-3 space-y-1.5 text-center">
+        <p className="text-[11px] uppercase tracking-wide" style={{ color: T.hint }}>{t('Shown after booking')}</p>
+        <Part as="button" type="button" block={block} part="after" className={`w-full ${partStyle(block, 'after')?.pad === undefined ? 'py-2.5' : ''} rounded-xl font-semibold text-white inline-flex items-center justify-center gap-2`} style={{ background: accent }}>
+          {block.afterLink.label}
+        </Part>
+      </div>
+    )}
     </>
   );
 }

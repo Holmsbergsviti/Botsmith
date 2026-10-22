@@ -38,6 +38,7 @@ interface Props {
   onBookFrom?: () => void;
 }
 
+const optionalUrl = (v: string) => v.trim() || undefined;
 const selectClass =
   'w-full px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white text-hob-charcoal outline-none focus:border-hob-indigo focus:ring-2 focus:ring-hob-indigo/20';
 
@@ -130,12 +131,64 @@ const STEPS = [10, 15, 20, 30, 45, 60, 90, 120];
 const AHEAD = [7, 14, 30, 60, 90];
 const offsetText = (minutes: number) => `UTC${minutes < 0 ? '−' : '+'}${Math.floor(Math.abs(minutes) / 60)}${Math.abs(minutes) % 60 ? `:${String(Math.abs(minutes) % 60).padStart(2, '0')}` : ''}`;
 
+/** Whether a booking shows a button once someone has booked, and where it goes (a website or a page of the app) */
+function AfterBookingLink({ block, onChange, pages }: { block: Extract<AppBlock, { type: 'booking' }>; onChange: (block: AppBlock) => void; pages: { id: string; title: string }[] }) {
+  const { t } = useT();
+  return (
+    <div className="space-y-2">
+      <label className="flex items-center gap-2 text-sm font-medium text-hob-charcoal">
+        <input
+          type="checkbox"
+          checked={!!block.afterLink}
+          onChange={(e) => onChange({ ...block, afterLink: e.target.checked ? { label: t('Leave a comment'), action: 'link', url: 'https://example.com' } : undefined })}
+        />
+        {t('Show a button after booking')}
+      </label>
+      {block.afterLink && (
+        <>
+          <Input label={t('Button text')} value={block.afterLink.label} onChange={(e) => onChange({ ...block, afterLink: { ...block.afterLink!, label: e.target.value } })} />
+          <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
+            {t('When pressed')}
+            <select
+              className={selectClass}
+              value={block.afterLink.action}
+              onChange={(e) => onChange({ ...block, afterLink: { ...block.afterLink!, action: e.target.value as 'link' | 'page' } })}
+            >
+              <option value="link">{t('Open a link')}</option>
+              {pages.length > 1 && <option value="page">{t('Go to a page of the app')}</option>}
+            </select>
+          </label>
+          {block.afterLink.action === 'page' ? (
+            <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
+              {t('Page')}
+              <select className={selectClass} value={block.afterLink.page || HOME_PAGE} onChange={(e) => onChange({ ...block, afterLink: { ...block.afterLink!, page: e.target.value } })}>
+                {pages.map((p) => (
+                  <option key={p.id} value={p.id}>{p.title}</option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <Input
+              label={t('Link')}
+              type="url"
+              placeholder="https://… or https://t.me/…"
+              value={block.afterLink.url ?? ''}
+              hint={t('t.me links open inside Telegram')}
+              onChange={(e) => onChange({ ...block, afterLink: { ...block.afterLink!, url: optionalUrl(e.target.value) } })}
+            />
+          )}
+        </>
+      )}
+      <p className="text-xs text-gray-500">{t('The button appears after someone has booked. In the preview it shows under the form so you can style it.')}</p>
+    </div>
+  );
+}
+
 export default function AppBlockInspector({ block, onChange, onDelete, onMove, pages, part, onPart, onPlay, onApply, selectedCount = 1, onMoveToPage, onCopy, blocks = [], onBookFrom }: Props) {
   const { t, locale } = useT();
   const meta = APP_BLOCKS[block.type];
   // A booking whose services come from another block: that block's entries are used, and its own list is not edited here
   const linked = block.type === 'booking' && resolveBooking(block, blocks) !== block;
-  const optionalUrl = (v: string) => v.trim() || undefined;
   // Form fields have no ids of their own (their name follows the label), so keep
   // stable ones here for drag-and-drop; the inspector remounts per block.
   const fieldCount = block.type === 'form' ? block.fields.length : 0;
@@ -152,7 +205,9 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
   };
 
   if (part && partInfo(block, part)) {
-    return <PartPanel block={block} part={part} onChange={onChange} onBack={() => onPart?.(null)} onPart={(next) => onPart?.(next)} />;
+    // The Book button and the button after it are where people look for "where does this go?"
+    const link = block.type === 'booking' && (part === 'submit' || part === 'after') ? <AfterBookingLink block={block} onChange={onChange} pages={pages} /> : undefined;
+    return <PartPanel block={block} part={part} onChange={onChange} onBack={() => onPart?.(null)} onPart={(next) => onPart?.(next)} extra={link} />;
   }
 
   return (
@@ -580,50 +635,8 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
           </label>
           <Input label={t('Button text')} value={block.submitLabel ?? ''} placeholder={t('Book')} onChange={(e) => onChange({ ...block, submitLabel: e.target.value || undefined })} />
           <Textarea label={t('Message after booking (optional)')} rows={2} value={block.successText ?? ''} onChange={(e) => onChange({ ...block, successText: e.target.value || undefined })} />
-          <div className="space-y-2 border-t border-gray-100 pt-3">
-            <label className="flex items-center gap-2 text-sm font-medium text-hob-charcoal">
-              <input
-                type="checkbox"
-                checked={!!block.afterLink}
-                onChange={(e) => onChange({ ...block, afterLink: e.target.checked ? { label: t('Leave a comment'), action: 'link', url: 'https://example.com' } : undefined })}
-              />
-              {t('Show a button after booking')}
-            </label>
-            {block.afterLink && (
-              <>
-                <Input label={t('Button text')} value={block.afterLink.label} onChange={(e) => onChange({ ...block, afterLink: { ...block.afterLink!, label: e.target.value } })} />
-                <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
-                  {t('When pressed')}
-                  <select
-                    className={selectClass}
-                    value={block.afterLink.action}
-                    onChange={(e) => onChange({ ...block, afterLink: { ...block.afterLink!, action: e.target.value as 'link' | 'page' } })}
-                  >
-                    <option value="link">{t('Open a link')}</option>
-                    {pages.length > 1 && <option value="page">{t('Go to a page of the app')}</option>}
-                  </select>
-                </label>
-                {block.afterLink.action === 'page' ? (
-                  <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
-                    {t('Page')}
-                    <select className={selectClass} value={block.afterLink.page || HOME_PAGE} onChange={(e) => onChange({ ...block, afterLink: { ...block.afterLink!, page: e.target.value } })}>
-                      {pages.map((p) => (
-                        <option key={p.id} value={p.id}>{p.title}</option>
-                      ))}
-                    </select>
-                  </label>
-                ) : (
-                  <Input
-                    label={t('Link')}
-                    type="url"
-                    placeholder="https://… or https://t.me/…"
-                    value={block.afterLink.url ?? ''}
-                    hint={t('t.me links open inside Telegram')}
-                    onChange={(e) => onChange({ ...block, afterLink: { ...block.afterLink!, url: optionalUrl(e.target.value) } })}
-                  />
-                )}
-              </>
-            )}
+          <div className="border-t border-gray-100 pt-3">
+            <AfterBookingLink block={block} onChange={onChange} pages={pages} />
           </div>
           <p className="text-xs text-gray-500">{t('A booked time is taken for as long as the service lasts. Bookings arrive in Submissions, and you get a message here.')}</p>
         </>
