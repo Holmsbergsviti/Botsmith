@@ -23,6 +23,9 @@ model User {
   // Sign-ins issued before this moment no longer work (password change, "sign out everywhere")
   sessionsValidAfter DateTime?
   telegramName    String?
+  // Someone who started building before signing up: no email, no way to sign in again, deleted when stale.
+  // Their bots move to the account they sign up or sign in with (see lib/guests.ts)
+  isGuest         Boolean     @default(false)
   plan            Plan        @default(FREE)
   // Last monthly-usage warning sent to the owner, e.g. "2026-10:80" (see USAGE_WARNINGS in @hob/flow)
   usageWarning    String?
@@ -38,6 +41,8 @@ model User {
   updatedAt       DateTime    @updatedAt
   bots            Bot[]
   notifications   Notification[]
+
+  @@index([isGuest, createdAt])
 }
 
 // The account's inbox: things the owner should know (a bot about to pause, a payment problem, a limit reached).

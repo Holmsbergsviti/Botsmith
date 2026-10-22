@@ -5,6 +5,8 @@ import { Calendar, ChevronLeft, HelpCircle, Layers, MessageCircle, Smartphone, S
 import { botsApi } from '../lib/api';
 import { applyApp, applyBundle, applyFlow } from '../lib/applyBundle';
 import { useToast } from '../context/ToastContext';
+import { useConfirm } from '../context/ConfirmContext';
+import { useAuth } from '../context/AuthContext';
 import Navbar from '../components/layout/Navbar';
 import Spinner from '../components/ui/Spinner';
 import { GOALS } from '../content/goals';
@@ -22,12 +24,15 @@ const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
 
 /**
- * First stop after sign-up, in three taps: what the bot is for, what to build (a chat and a Mini App
- * together, or just one), and a starting template. It ends in a draft bot, so no Telegram bot is needed yet.
+ * The first screen for a newcomer, in three taps: what the bot is for, what to build (a chat and a Mini App
+ * together, or just one), and a starting template. It ends in a draft bot, so no Telegram bot is needed yet, and
+ * no sign-up either: someone who is not signed in starts as a guest and signs up when they publish.
  */
 export default function WelcomePage() {
   const { t } = useT();
   const { toast } = useToast();
+  const confirm = useConfirm();
+  const { user, isLoading, startGuest } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [goal, setGoal] = useState<Goal | null>(null);
@@ -41,6 +46,20 @@ export default function WelcomePage() {
     const appTemplate = kind === 'app' ? APP_TEMPLATES.find((tpl) => tpl.id === template) : undefined;
     const starter = bundle ?? flowTemplate ?? appTemplate;
     try {
+      if (!user) await startGuest();
+      else if (user.isGuest) {
+        // A guest has room for one draft: starting another replaces it, after asking
+        const { data: mine } = await botsApi.list();
+        if (mine.bots.length) {
+          const ok = await confirm({
+            title: t('Replace your draft?'),
+            message: t('You can only keep one draft until you sign up. Starting a new one deletes the one you have.'),
+            confirmLabel: t('Start a new draft'),
+          });
+          if (!ok) return setBusy(null);
+          for (const old of mine.bots) await botsApi.delete(old.id);
+        }
+      }
       const { data } = await botsApi.practice(bundle ? t(bundle.name) : t('My first bot'));
       qc.invalidateQueries({ queryKey: ['bots'] });
       const botId = data.bot.id;
@@ -81,6 +100,7 @@ export default function WelcomePage() {
           ? pick(goal.app, APP_TEMPLATES)
           : [];
 
+  if (isLoading) return <div className="min-h-screen bg-hob-cream" />;
   return (
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
@@ -94,7 +114,7 @@ export default function WelcomePage() {
         {!goal && (
           <div key="goal" className="animate-fade-up">
             <h1 className="font-serif text-2xl sm:text-3xl font-bold text-hob-indigo text-center mb-2">{t("What's your bot for?")}</h1>
-            <p className="text-gray-500 text-center mb-8">{t('Pick one and we will set up a draft you can try right away. No Telegram needed yet.')}</p>
+            <p className="text-gray-500 text-center mb-8">{t('Pick one and we will set up a draft you can try right away. No Telegram and no sign-up needed yet.')}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {GOALS.map((g) => {
                 const Icon = ICONS[g.id];

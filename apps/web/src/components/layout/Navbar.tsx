@@ -9,7 +9,10 @@ import { notificationsApi } from '../../lib/api';
 import NewBadge from '../NewBadge';
 
 export default function Navbar() {
-  const { user } = useAuth();
+  const { user: account } = useAuth();
+  // A guest (someone building before signing up) gets the visitor's menu, plus a way back to their draft
+  const guest = !!account?.isGuest;
+  const user = guest ? null : account;
   const { t } = useT();
   const location = useLocation();
   // Phones: the links live in a menu that drops down from the top bar
@@ -99,6 +102,11 @@ export default function Navbar() {
           ) : (
             <nav className="flex items-center gap-1.5 min-[400px]:gap-3">
               <LanguageSwitch dark />
+              {guest && (
+                <Link to="/dashboard" className="inline-flex h-9 items-center rounded-full px-3 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-colors whitespace-nowrap">
+                  {t('Your draft')}
+                </Link>
+              )}
               <Link to="/#pricing" className="hidden sm:inline-flex h-9 items-center rounded-full px-3 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-colors">
                 {t('Pricing')}
               </Link>
@@ -111,7 +119,7 @@ export default function Navbar() {
                 to="/register"
                 className="group inline-flex h-9 items-center gap-1.5 rounded-full bg-hob-gold px-3 min-[400px]:px-4 text-sm font-semibold text-hob-charcoal whitespace-nowrap shadow-sm transition-all hover:-translate-y-px hover:bg-yellow-400 hover:shadow-md active:translate-y-0"
               >
-                {t('Get started')}
+                {guest ? t('Sign up') : t('Get started')}
                 <ArrowRight className="hidden min-[400px]:block w-4 h-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </nav>

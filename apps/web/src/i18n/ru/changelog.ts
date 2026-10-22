@@ -1,5 +1,10 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Build your bot first, sign up when you publish': 'Сначала создайте бота, регистрируйтесь при публикации',
+  'New visitors go straight to picking a template and building: no account, no email, no Telegram bot key needed to start': 'Новые посетители сразу выбирают шаблон и создают бота: чтобы начать, не нужны ни аккаунт, ни email, ни ключ бота Telegram',
+  'Try your bot in the test chat right away': 'Бота можно сразу попробовать в тестовом чате',
+  'When you press Publish, you make a free account and add your bot key. Your draft moves into the account with you': 'Когда вы нажимаете «Опубликовать», вы создаёте бесплатный аккаунт и добавляете ключ бота. Черновик переносится в аккаунт вместе с вами',
+  'Until then the draft is kept for 30 days in this browser': 'До этого черновик хранится 30 дней в этом браузере',
   'Your drafts save themselves': 'Черновики сохраняются сами',
   'The app builder and the flow builder now save your draft a few seconds after your last change, so there is no need to press Save': 'Конструктор приложения и конструктор сценария теперь сохраняют черновик через несколько секунд после последнего изменения, так что нажимать «Сохранить» не нужно',
   'The top of the builder shows Saving… and then that the draft is saved. Publish is still what makes it live': 'Вверху конструктора видно «Сохраняем…», а затем что черновик сохранён. Запускает его в работу по-прежнему «Опубликовать»',

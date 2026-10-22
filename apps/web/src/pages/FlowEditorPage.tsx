@@ -41,6 +41,7 @@ import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
 import HomeLogo from '../components/layout/HomeLogo';
 import DraftStatus from '../components/layout/DraftStatus';
+import GuestChip from '../components/layout/GuestChip';
 import { useAutosave } from '../lib/useAutosave';
 import UnsavedBar from '../components/layout/UnsavedBar';
 import EditorHelp from '../components/EditorHelp';
@@ -603,6 +604,7 @@ function FlowEditor() {
           </button>
         </div>
         <DraftStatus className="hidden md:inline-flex ml-2" dirty={dirty} saving={saving} unpublished={!!remote?.hasUnpublishedChanges} publishedAt={remote?.publishedAt} />
+        <GuestChip className="hidden md:inline-flex ml-2" />
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           {problem && (
             <span className="hidden md:inline-flex items-center gap-1 text-xs text-red-600 max-w-xs truncate" title={tMessage(problem.message)}>

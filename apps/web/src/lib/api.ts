@@ -48,6 +48,10 @@ export const authApi = {
   login: (email: string, password: string) =>
     api.post<{ token: string; user: User }>('/auth/login', { email, password }),
   me: () => api.get<{ user: User }>('/auth/me'),
+  /** Start building before signing up: an account with no email, found again only through its token */
+  guest: () => api.post<{ token: string; user: User }>('/auth/guest'),
+  /** Bring what was built as a guest into the account that is signed in now */
+  adopt: (guestToken: string) => api.post<{ moved: number }>('/auth/adopt', { guestToken }),
   google: (credential: string) =>
     api.post<{ token: string; user: User; isNew: boolean }>('/auth/google', { credential }),
   telegramBot: () => api.get<{ username: string | null }>('/auth/telegram/bot'),
@@ -344,8 +348,10 @@ export type Plan = PlanId;
 
 export interface User {
   id: string;
-  /** null for accounts made through the Botsmith Telegram bot */
+  /** null for accounts made through the Botsmith Telegram bot, and for guests */
   email: string | null;
+  /** Someone who has not signed up yet: can build and try, but not publish */
+  isGuest?: boolean;
   telegramName?: string | null;
   hasPassword?: boolean;
   viaTelegram?: boolean;

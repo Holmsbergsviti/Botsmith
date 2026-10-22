@@ -3,6 +3,7 @@ import { ConfirmProvider } from './context/ConfirmContext';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
+import GuestAdopter from './components/GuestAdopter';
 import ProtectedRoute from './components/layout/ProtectedRoute';
 
 import LandingPage from './pages/LandingPage';
@@ -54,6 +55,7 @@ export default function App() {
       <ToastProvider>
         <ConfirmProvider>
         <Page>
+        <GuestAdopter />
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -66,18 +68,12 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/welcome"
-            element={
-              <ProtectedRoute>
-                <WelcomePage />
-              </ProtectedRoute>
-            }
-          />
+          {/* Open to everyone: a visitor starts building as a guest and signs up when they publish */}
+          <Route path="/welcome" element={<WelcomePage />} />
           <Route
             path="/bots/new"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute member>
                 <NewBotPage />
               </ProtectedRoute>
             }
@@ -129,7 +125,7 @@ export default function App() {
           <Route
             path="/account"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute member>
                 <AccountPage />
               </ProtectedRoute>
             }

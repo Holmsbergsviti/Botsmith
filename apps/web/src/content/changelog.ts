@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'Build your bot first, sign up when you publish',
+    tag: 'New',
+    items: [
+      'New visitors go straight to picking a template and building: no account, no email, no Telegram bot key needed to start',
+      'Try your bot in the test chat right away',
+      'When you press Publish, you make a free account and add your bot key. Your draft moves into the account with you',
+      'Until then the draft is kept for 30 days in this browser',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'Your drafts save themselves',
     tag: 'Improved',
     items: [
