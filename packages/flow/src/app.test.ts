@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME_PAGE, type AppBlock, allBlocks, appPages, appSchema, blockHeightPx, blockSpan, blockStart, centeredStart, heightPresetPx, copyBlocks, dropRowField, mapBlocks, moveBlocksToPage, parseRowPart, partStyle, reindexRows, resizeBlock, rowGroup, rowPart, stylePart, videoEmbedUrl, withPageBlocks } from './app';
+import { HOME_PAGE, type AppBlock, allBlocks, appPages, appSchema, blockHeightPx, blockSpan, blockStart, centeredStart, heightPresetPx, menuPositions, copyBlocks, dropRowField, mapBlocks, moveBlocksToPage, parseRowPart, partStyle, reindexRows, resizeBlock, rowGroup, rowPart, stylePart, videoEmbedUrl, withPageBlocks } from './app';
 
 describe('video links', () => {
   it('turns YouTube and Vimeo links into players', () => {
@@ -107,6 +107,16 @@ describe('app pages', () => {
   it('accepts an app with pages and still accepts one without', () => {
     expect(appSchema.safeParse(multi).success).toBe(true);
     expect(appSchema.safeParse({ ...base, blocks: [text('a')] }).success).toBe(true);
+  });
+  it('keeps where the menu button sits and how it looks, and rejects what it does not know', () => {
+    const parsed = appSchema.parse({ ...multi, nav: 'menu', menuPos: 'bottom-right', menuStyle: { bg: '#ff0000', emoji: '🍔', iconSize: 28 } });
+    expect(parsed.menuPos).toBe('bottom-right');
+    expect(parsed.menuStyle).toEqual({ bg: '#ff0000', emoji: '🍔', iconSize: 28 });
+    for (const pos of menuPositions) expect(appSchema.safeParse({ ...multi, menuPos: pos }).success).toBe(true);
+    expect(appSchema.parse({ ...multi, menuListStyle: { bg: '#fafafa', radius: 20, font: 'serif' } }).menuListStyle).toEqual({ bg: '#fafafa', radius: 20, font: 'serif' });
+    expect(appSchema.safeParse({ ...multi, menuListStyle: { radius: 99 } }).success).toBe(false);
+    expect(appSchema.safeParse({ ...multi, menuPos: 'middle' }).success).toBe(false);
+    expect(appSchema.safeParse({ ...multi, menuStyle: { bg: 'red' } }).success).toBe(false);
   });
   it('rejects an unknown menu style, too many pages and clashing ids', () => {
     expect(appSchema.safeParse({ ...multi, nav: 'drawer' }).success).toBe(false);

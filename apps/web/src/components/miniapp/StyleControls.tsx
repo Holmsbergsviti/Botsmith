@@ -81,14 +81,23 @@ function Choice<V extends string>({ label, value, options, onValue }: { label: s
  * The controls for one style. A picture only gets corners, border and shadow; text and buttons also get an icon;
  * a block or a box gets everything but the icon.
  */
-export function StyleFields({ style = {}, onChange, kind }: { style?: PartStyle; onChange: (patch: Partial<PartStyle>) => void; kind: PartKind | 'block' }) {
+export function StyleFields({ style = {}, onChange, kind }: { style?: PartStyle; onChange: (patch: Partial<PartStyle>) => void; kind: PartKind | 'block' | 'menu' | 'panel' }) {
   const { t } = useT();
   const picture = kind === 'picture';
-  const icon = kind === 'text' || kind === 'button';
+  // The menu button (☰) has an icon and a box but no text
+  const menu = kind === 'menu';
+  const icon = kind === 'text' || kind === 'button' || menu;
   const box = kind === 'block';
   return (
     <div className="space-y-3">
-      {!picture && <>
+      {menu && (
+        <>
+          <ColorField label={t('Icon colour')} value={style.color} fallback="#1f2937" onValue={(color) => onChange({ color })} />
+          <ColorField label={t('Background')} value={style.bg} fallback="#ffffff" onValue={(bg) => onChange({ bg })} />
+          <Slider label={t('Icon size')} value={style.iconSize} min={12} max={64} unit="px" onValue={(iconSize) => onChange({ iconSize })} />
+        </>
+      )}
+      {!picture && !menu && <>
       <ColorField label={t('Text colour')} value={style.color} fallback="#1f2937" onValue={(color) => onChange({ color })} />
       <ColorField label={t('Background')} value={style.bg} fallback="#ffffff" onValue={(bg) => onChange({ bg, ...(bg && box && style.pad === undefined ? { pad: 12 } : null) })} />
       <Slider label={t('Text size')} value={style.size} min={10} max={64} unit="px" onValue={(size) => onChange({ size })} />
@@ -118,7 +127,7 @@ export function StyleFields({ style = {}, onChange, kind }: { style?: PartStyle;
       </Field>
       </>}
       <Slider label={t('Corner radius')} value={style.radius} min={0} max={40} unit="px" onValue={(radius) => onChange({ radius })} />
-      {!picture && <Slider label={t('Space inside')} value={style.pad} min={0} max={48} unit="px" onValue={(pad) => onChange({ pad })} />}
+      {!picture && kind !== 'panel' && <Slider label={t('Space inside')} value={style.pad} min={0} max={48} unit="px" onValue={(pad) => onChange({ pad })} />}
       <Slider label={t('Border')} value={style.borderWidth} min={0} max={8} unit="px" onValue={(borderWidth) => onChange({ borderWidth })} />
       {!!style.borderWidth && <ColorField label={t('Border colour')} value={style.borderColor} fallback="#000000" onValue={(borderColor) => onChange({ borderColor })} />}
       <Choice label={t('Shadow')} value={style.shadow} options={shadows.map((s) => [s, t(SHADOW_LABEL[s])])} onValue={(shadow) => onChange({ shadow })} />
@@ -127,7 +136,7 @@ export function StyleFields({ style = {}, onChange, kind }: { style?: PartStyle;
           <p className="text-sm font-semibold text-hob-charcoal">{t('Icon')}</p>
           <Input label={t('Emoji')} value={style.emoji ?? ''} maxLength={8} onChange={(e) => onChange({ emoji: e.target.value || undefined })} />
           <ImageField label={t('Picture (instead of the emoji)')} value={style.imageUrl ?? ''} onValue={(v) => onChange({ imageUrl: v.trim() || undefined })} />
-          {(style.emoji || style.imageUrl) && (
+          {(style.emoji || style.imageUrl) && !menu && (
             <>
               <Slider label={t('Icon size')} value={style.iconSize} min={12} max={64} unit="px" onValue={(iconSize) => onChange({ iconSize })} />
               <Choice label={t('Icon side')} value={style.iconSide} options={[['left', t('Left')], ['right', t('Right')]]} onValue={(iconSide) => onChange({ iconSide })} />
