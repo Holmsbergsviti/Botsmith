@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME_PAGE, allBlocks, appPages, appSchema, blockHeightPx, blockSpan, blockStart, centeredStart, videoEmbedUrl, withPageBlocks } from './app';
+import { HOME_PAGE, allBlocks, appPages, appSchema, blockHeightPx, blockSpan, blockStart, centeredStart, heightPresetPx, resizeBlock, videoEmbedUrl, withPageBlocks } from './app';
 
 describe('video links', () => {
   it('turns YouTube and Vimeo links into players', () => {
@@ -75,9 +75,27 @@ describe('free sizes', () => {
     expect(blockSpan({})).toBe(120);
     expect(blockSpan({ width: 'twothirds' })).toBe(80);
     expect(blockSpan({ w: 55, width: 'half' })).toBe(55);
-    expect(blockHeightPx({ height: 'medium' })).toBe(176);
+    expect(blockHeightPx({ type: 'image', height: 'medium' })).toBe(176);
+    expect(blockHeightPx({ type: 'text', height: 'medium' })).toBe(160);
     expect(blockHeightPx({ h: 200, height: 'small' })).toBe(200);
     expect(blockHeightPx({})).toBeUndefined();
+    expect(heightPresetPx({ type: 'video' }, 'large')).toBe(288);
+    expect(heightPresetPx({ type: 'form' }, 'large')).toBe(256);
+  });
+
+  it('turns the old presets into exact sizes when a block is resized', () => {
+    const old = { type: 'text', width: 'half' as const, col: 4, height: 'small' as const };
+    expect(resizeBlock(old, { h: 200 })).toMatchObject({ w: 60, x: 31, h: 200, width: undefined, col: undefined, height: undefined });
+    expect(resizeBlock(old, {})).toMatchObject({ w: 60, x: 31, h: 96 });
+  });
+  it('keeps a resized block inside the page and inside the limits', () => {
+    expect(resizeBlock({}, { w: 50, x: 100 })).toMatchObject({ w: 50, x: 71 });
+    expect(resizeBlock({}, { w: 2 })).toMatchObject({ w: 12 });
+    expect(resizeBlock({ w: 50, x: 20 }, { w: 120 })).toMatchObject({ w: undefined, x: undefined });
+    expect(resizeBlock({ w: 50, x: 20 }, { x: undefined })).toMatchObject({ w: 50, x: undefined });
+    expect(resizeBlock({}, { h: 5 }).h).toBe(24);
+    expect(resizeBlock({}, { h: 5000 }).h).toBe(1200);
+    expect(resizeBlock({ h: 200 }, { h: undefined }).h).toBeUndefined();
   });
 });
 
