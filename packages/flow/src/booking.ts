@@ -55,6 +55,21 @@ export function bookingSlots(block: BookingBlock, serviceIndex: number, date: st
   return times;
 }
 
+/** A booking as the customer who made it sees it */
+export interface MyBooking {
+  id: string;
+  service: string;
+  price?: string;
+  date: string;
+  time: string;
+  minutes: number;
+}
+
+/** Whether a booking on `date` at `time` (the business's clock) has not started yet: only those can still be cancelled or moved */
+export function isUpcoming(block: BookingBlock, date: string, time: string, nowMs: number): boolean {
+  return `${date}T${time}` > wallClock(nowMs, block.utcOffset).toISOString().slice(0, 16);
+}
+
 /** What a saved booking occupies, read back from its Submissions row (rows without a valid time are ignored) */
 export function busyFrom(rows: { time?: unknown; minutes?: unknown }[]): Busy[] {
   const busy: Busy[] = [];
