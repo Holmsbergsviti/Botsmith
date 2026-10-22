@@ -14,6 +14,7 @@ import PickerGrid from '../components/mobile/PickerGrid';
 const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
 import HomeLogo from '../components/layout/HomeLogo';
 import DraftStatus from '../components/layout/DraftStatus';
+import GuestChip from '../components/layout/GuestChip';
 import { useAutosave } from '../lib/useAutosave';
 import UnsavedBar from '../components/layout/UnsavedBar';
 import EditorHelp from '../components/EditorHelp';
@@ -478,6 +479,7 @@ export default function AppBuilderPage() {
         <span className="hidden sm:inline text-gray-300">/</span>
         <h1 className="hidden sm:block font-serif font-bold text-hob-indigo">{t('App builder')}</h1>
         <DraftStatus className="hidden md:inline-flex ml-2" dirty={dirty} saving={saving} unpublished={!!remote?.hasUnpublishedChanges} publishedAt={remote?.publishedAt} />
+        <GuestChip className="hidden md:inline-flex ml-2" />
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           {problem && (
             <button className="md:hidden p-2 text-red-600" aria-label={t('Show the problem')} onClick={() => toast(tMessage(problem.message), 'error')}>

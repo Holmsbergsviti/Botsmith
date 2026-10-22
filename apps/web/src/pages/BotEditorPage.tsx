@@ -7,6 +7,7 @@ import { botsApi, commandsApi, type Command } from '../lib/api';
 import SortableList from '../components/ui/SortableList';
 import { isTyping } from '../lib/useHistory';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 import Navbar from '../components/layout/Navbar';
 import InfoTip from '../components/InfoTip';
 import PublishDialog from '../components/PublishDialog';
@@ -559,11 +560,13 @@ function KeyProblemBanner({ botId }: { botId: string }) {
 
 function DraftBanner({ onPublish }: { onPublish: () => void }) {
   const { t } = useT();
+  const { user } = useAuth();
   return (
     <div className="mb-6 rounded-2xl border border-hob-gold/40 bg-hob-gold/10 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3">
       <div className="flex-1">
         <p className="font-semibold text-hob-charcoal">{t('This bot is a draft')}</p>
         <p className="text-sm text-gray-600">{t('Build it and try it in the test chat. Nothing reaches Telegram until you publish.')}</p>
+        {user?.isGuest && <p className="text-sm text-gray-600 mt-1">{t('You have not signed up yet. When you publish, you make a free account and your draft comes with you.')}</p>}
       </div>
       <Button size="sm" onClick={onPublish}>
         <Zap className="w-4 h-4" /> {t('Publish to Telegram')}

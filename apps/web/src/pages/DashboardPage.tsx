@@ -60,7 +60,7 @@ export default function DashboardPage() {
           )}
         </div>
 
-        {me?.bill && data && data.length > 0 && <UsageStrip user={me} />}
+        {me?.bill && !me.isGuest && data && data.length > 0 && <UsageStrip user={me} />}
 
         {isLoading ? (
           <div className="flex justify-center py-20">

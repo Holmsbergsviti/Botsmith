@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Bot } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { authApi } from '../lib/api';
@@ -8,6 +8,7 @@ import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import GoogleButton from '../components/GoogleButton';
 import TelegramButton from '../components/TelegramButton';
+import { nextPath } from '../lib/guest';
 import { LanguageSwitch, useT, withNodes } from '../i18n';
 
 export default function RegisterPage() {
@@ -15,6 +16,9 @@ export default function RegisterPage() {
   const { toast } = useToast();
   const { t } = useT();
   const navigate = useNavigate();
+  // Coming from "Sign up to publish": go back to the bot, not to the start
+  const location = useLocation();
+  const after = nextPath(location.state) ?? '/welcome';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,7 +42,7 @@ export default function RegisterPage() {
       const res = await authApi.register(email, password, agreed);
       login(res.data.token, res.data.user);
       toast(t('Account created! Welcome to Botsmith 🎉'), 'success');
-      navigate('/welcome', { replace: true });
+      navigate(after, { replace: true });
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? t('Registration failed');
       setErrors({ form: msg });
@@ -65,7 +69,7 @@ export default function RegisterPage() {
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
           <TelegramButton divider={!import.meta.env.VITE_GOOGLE_CLIENT_ID} />
-          <GoogleButton onDone={() => navigate('/welcome', { replace: true })} />
+          <GoogleButton onDone={() => navigate(after, { replace: true })} />
           <form onSubmit={handleSubmit} className="space-y-5">
             {errors.form && (
               <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl">
@@ -130,7 +134,7 @@ export default function RegisterPage() {
           </form>
           <p className="text-center text-sm text-gray-500 mt-6">
             {t('Already have an account?')}{' '}
-            <Link to="/login" className="text-hob-indigo font-semibold hover:underline">
+            <Link to="/login" state={location.state} className="text-hob-indigo font-semibold hover:underline">
               {t('Log in')}
             </Link>
           </p>

@@ -1,5 +1,8 @@
 // Messages that come back from the API in English (shown through translateServerError)
 const ru: Record<string, string> = {
+  'Sign up to do that. Your draft comes with you.': 'Зарегистрируйтесь, чтобы сделать это. Ваш черновик перенесётся с вами.',
+  'That draft is no longer available': 'Этот черновик больше недоступен',
+  'Your draft could not be added: your plan has no room for another bot. Delete one, or upgrade on your Account page, then sign in again.': 'Не удалось добавить черновик: на вашем тарифе нет места ещё для одного бота. Удалите бота или перейдите на другой тариф на странице аккаунта, затем войдите снова.',
   'Something went wrong. Please try again.': 'Что-то пошло не так. Попробуйте ещё раз.',
   'Validation error': 'Проверьте введённые данные',
   'Invalid email': 'Неверный email',

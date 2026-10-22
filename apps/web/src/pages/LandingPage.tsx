@@ -93,9 +93,9 @@ export default function LandingPage() {
               {t('From simple FAQ bots to complex menus — launch in minutes.')}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link to={user ? '/dashboard' : '/register'}>
+              <Link to={user && !user.isGuest ? '/dashboard' : '/welcome'}>
                 <Button size="lg" variant="secondary" className="w-full sm:w-auto">
-                  {user ? t('Go to your bots') : t("Start building — it's free")} <ArrowRight className="w-5 h-5" />
+                  {user && !user.isGuest ? t('Go to your bots') : t("Start building — it's free")} <ArrowRight className="w-5 h-5" />
                 </Button>
               </Link>
               <Link to="/templates">
@@ -204,9 +204,9 @@ export default function LandingPage() {
         <PricingPlans
           action={(plan, recommended) => (
             // Signed-in people manage their plan from the account page
-            <Link to={user ? '/account#plan' : '/register'}>
+            <Link to={user && !user.isGuest ? '/account#plan' : '/register'}>
               <Button variant={recommended ? 'primary' : 'ghost'} className="w-full">
-                {user ? t('See {plan}', { plan: PLANS[plan].name }) : plan === 'FREE' ? t('Start free') : t('Start free, grow later')}
+                {user && !user.isGuest ? t('See {plan}', { plan: PLANS[plan].name }) : plan === 'FREE' ? t('Start free') : t('Start free, grow later')}
               </Button>
             </Link>
           )}

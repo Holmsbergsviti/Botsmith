@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { Check, Copy, ExternalLink, Rocket, X } from 'lucide-react';
 import { botsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 import Button from './ui/Button';
 import { useT } from '../i18n';
 
@@ -13,6 +15,8 @@ const errorMessage = (err: unknown, fallback: string) =>
 export default function PublishDialog({ botId, onClose }: { botId: string; onClose: () => void }) {
   const { t } = useT();
   const { toast } = useToast();
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
@@ -47,6 +51,33 @@ export default function PublishDialog({ botId, onClose }: { botId: string; onClo
       setBusy(false);
     }
   };
+
+  // Someone building as a guest signs up first; the draft comes with them, and this dialog opens again after
+  if (user?.isGuest) {
+    const next = { next: `/bots/${botId}?publish=1` };
+    return (
+      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4 animate-fade-in" role="dialog" aria-modal="true" onClick={onClose}>
+        <div className="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 animate-sheet-up sm:animate-scale-in" onClick={(e) => e.stopPropagation()}>
+          <div className="flex items-start justify-between mb-4">
+            <h2 className="font-serif text-xl font-bold text-hob-indigo">{t('Sign up to publish')}</h2>
+            <button onClick={onClose} aria-label={t('Close')} className="text-gray-400 hover:text-gray-600">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <p className="text-sm text-gray-600 mb-2">{t('Your bot is ready to try. To put it on Telegram, make a free account so it is kept safe, then add its bot key.')}</p>
+          <p className="text-sm text-gray-500 mb-5">{t('Your draft comes with you.')}</p>
+          <div className="flex flex-col gap-2">
+            <Button className="w-full" onClick={() => navigate('/register', { state: next })}>
+              {t('Create a free account')}
+            </Button>
+            <Button variant="ghost" className="w-full" onClick={() => navigate('/login', { state: next })}>
+              {t('I already have an account')}
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4 animate-fade-in" role="dialog" aria-modal="true" onClick={onClose}>

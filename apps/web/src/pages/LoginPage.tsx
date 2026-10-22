@@ -8,6 +8,7 @@ import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import GoogleButton from '../components/GoogleButton';
 import TelegramButton from '../components/TelegramButton';
+import { nextPath } from '../lib/guest';
 import { LanguageSwitch, useT } from '../i18n';
 
 export default function LoginPage() {
@@ -16,7 +17,7 @@ export default function LoginPage() {
   const { t } = useT();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname ?? '/dashboard';
+  const from = nextPath(location.state) ?? (location.state as { from?: { pathname: string } })?.from?.pathname ?? '/dashboard';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -63,7 +64,7 @@ export default function LoginPage() {
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
           <TelegramButton divider={!import.meta.env.VITE_GOOGLE_CLIENT_ID} />
-          <GoogleButton onDone={(isNew) => navigate(isNew ? '/welcome' : from, { replace: true })} />
+          <GoogleButton onDone={(isNew) => navigate(isNew && !nextPath(location.state) ? '/welcome' : from, { replace: true })} />
           <form onSubmit={handleSubmit} className="space-y-5">
             {errors.form && (
               <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl">
@@ -94,7 +95,7 @@ export default function LoginPage() {
           </form>
           <p className="text-center text-sm text-gray-500 mt-6">
             {t("Don't have an account?")}{' '}
-            <Link to="/register" className="text-hob-indigo font-semibold hover:underline">
+            <Link to="/register" state={location.state} className="text-hob-indigo font-semibold hover:underline">
               {t('Sign up free')}
             </Link>
           </p>
