@@ -264,6 +264,21 @@ describe('resolveBooking', () => {
     const plain: AppBlock = { id: 'p', type: 'rows', rows: [{ label: 'Haircut', value: '20 €' }] };
     expect(resolveBooking({ ...linked, defaultMinutes: 40 }, [plain]).services[0]!.minutes).toBe(40);
   });
+  it("reads a row's length from its own Duration field", () => {
+    const withDuration: AppBlock = {
+      id: 'p',
+      type: 'rows',
+      fields: [{ key: 'f1', label: 'Description' }, { key: 'f2', label: 'Duration' }],
+      rows: [
+        { label: 'Haircut', value: '20 €', values: { f1: 'Wash and cut', f2: '50 min' } },
+        { label: 'Beard', value: '10 €', values: { f1: 'Shape and trim' } },
+      ],
+    };
+    expect(resolveBooking({ ...linked, defaultMinutes: 40 }, [withDuration]).services).toEqual([
+      { name: 'Haircut', price: '20 €', minutes: 50 },
+      { name: 'Beard', price: '10 €', minutes: 40 },
+    ]);
+  });
   it('takes at most twelve services', () => {
     const many: AppBlock = { id: 'p', type: 'rows', rows: Array.from({ length: 20 }, (_, i) => ({ label: `S${i}`, value: '5 €' })) };
     expect(resolveBooking(linked, [many]).services).toHaveLength(12);

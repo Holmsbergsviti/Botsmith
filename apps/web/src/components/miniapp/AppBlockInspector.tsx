@@ -735,18 +735,34 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
       )}
 
       {block.type === 'rows' && (
+        <>
+        <ListFieldsEditor block={block} onChange={onChange} />
         <ItemsEditor
           label={t('Rows')}
           items={block.rows}
           fields={[
             { key: 'label', label: t('Left, e.g. Haircut or Monday') },
             { key: 'value', label: t('Right, e.g. 25 € or 9:00–18:00') },
+            // The extra fields: their values sit under the field's key, and an empty one is not kept
+            ...(block.fields ?? []).map((f) => ({
+              key: 'values' as const,
+              id: f.key,
+              label: f.label,
+              optional: true,
+              read: (row: (typeof block.rows)[number]) => row.values?.[f.key] ?? '',
+              write: (row: (typeof block.rows)[number], raw: string) => {
+                const values = { ...row.values, [f.key]: raw };
+                if (!raw.trim()) delete values[f.key];
+                return { values: Object.keys(values).length ? values : undefined };
+              },
+            })),
           ]}
           onChange={(rows, remap) => onChange(reindexRows({ ...block, rows }, 'rows', remap))}
-          newItem={() => ({ label: t('Item'), value: '10 €' })}
+          newItem={(): (typeof block.rows)[number] => ({ label: t('Item'), value: '10 €' })}
           addLabel={t('Row')}
           max={30}
         />
+        </>
       )}
       <SizeControls block={block} onChange={onChange} />
       {/* Colours, fonts and the like are a step away, so the panel is about what the block says and where it sits */}
@@ -766,31 +782,39 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
 }
 
 const FIELD_SUGGESTIONS = ['Price', 'Duration', 'Specification', 'Notes'];
+// A price list is a name and a price already, so what it is likely to want next is a description
+const ROW_FIELD_SUGGESTIONS = ['Description', 'Duration', 'Notes'];
 
-/** The extra fields of a list (a price, a duration, a specification...): every point gets a box for each */
-function ListFieldsEditor({ block, onChange }: { block: Extract<AppBlock, { type: 'list' }>; onChange: (block: AppBlock) => void }) {
+/** The extra fields of a list or price list (a price, a duration, a short description...): every point or row gets a box for each */
+function ListFieldsEditor({ block, onChange }: { block: Extract<AppBlock, { type: 'list' | 'rows' }>; onChange: (block: AppBlock) => void }) {
   const { t } = useT();
   const fields = block.fields ?? [];
+  const isRows = block.type === 'rows';
+  const suggestions = isRows ? ROW_FIELD_SUGGESTIONS : FIELD_SUGGESTIONS;
   const setFields = (next: typeof fields) => onChange({ ...block, fields: next.length ? next : undefined });
   const add = () => {
     // The first key not in use, so a removed field's key is free again (its values are dropped with it)
     let n = 1;
     while (fields.some((f) => f.key === `f${n}`)) n++;
-    const unused = FIELD_SUGGESTIONS.find((label) => !fields.some((f) => f.label === t(label))) ?? 'Field';
+    const unused = suggestions.find((label) => !fields.some((f) => f.label === t(label))) ?? 'Field';
     setFields([...fields, { key: `f${n}`, label: t(unused) }]);
   };
   const remove = (key: string) => {
-    const items = block.items.map((item) => {
-      if (!item.values || !(key in item.values)) return item;
-      const { [key]: _gone, ...rest } = item.values;
-      return { ...item, values: Object.keys(rest).length ? rest : undefined };
-    });
-    onChange(dropRowField({ ...block, fields: fields.filter((f) => f.key !== key).length ? fields.filter((f) => f.key !== key) : undefined, items }, 'items', key));
+    const withoutValue = <E extends { values?: Record<string, string> }>(entry: E): E => {
+      if (!entry.values || !(key in entry.values)) return entry;
+      const { [key]: _gone, ...rest } = entry.values;
+      return { ...entry, values: Object.keys(rest).length ? rest : undefined };
+    };
+    const left = fields.filter((f) => f.key !== key);
+    const next = block.type === 'rows' ? { ...block, rows: block.rows.map(withoutValue) } : { ...block, items: block.items.map(withoutValue) };
+    onChange(dropRowField({ ...next, fields: left.length ? left : undefined }, block.type === 'rows' ? 'rows' : 'items', key));
   };
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium text-hob-charcoal">{t('Extra fields')}</p>
-      <p className="text-xs text-gray-500">{t('Add a box to every point, for example a price, a duration or a specification.')}</p>
+      <p className="text-xs text-gray-500">
+        {isRows ? t('Add a box to every row, for example a short description or a duration. It shows under the name.') : t('Add a box to every point, for example a price, a duration or a specification.')}
+      </p>
       {fields.map((f) => (
         <div key={f.key} className="flex items-center gap-1">
           {/* An empty name is not allowed: it is ignored while typing and put back when the box is left */}

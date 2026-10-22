@@ -808,7 +808,15 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
           <dl className="space-y-1.5 text-sm">
             {block.rows.map((row, i) => (
               <div key={i} className="flex justify-between gap-4">
-                <Part as="dt" block={block} {...rowProps('rows', i, 'label')}>{row.label}</Part>
+                <div className="min-w-0">
+                  <Part as="dt" block={block} {...rowProps('rows', i, 'label')}>{row.label}</Part>
+                  {/* The extra fields (a short description...) sit under the name, without their field names */}
+                  {block.fields?.map((f) =>
+                    row.values?.[f.key] ? (
+                      <Part as="dd" key={f.key} block={block} {...rowProps('rows', i, f.key)} className="text-xs" style={{ color: T.hint }}>{row.values[f.key]}</Part>
+                    ) : null,
+                  )}
+                </div>
                 <Part as="dd" block={block} {...rowProps('rows', i, 'value')} className="font-semibold text-right">{row.value}</Part>
               </div>
             ))}

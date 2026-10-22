@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-23',
+    title: 'Extra fields in price lists',
+    tag: 'New',
+    items: [
+      'A price list can now have extra fields for every row, such as a short description: add them under Extra fields, then fill in a box per row',
+      'The extras show in small text under the name; empty ones are left out',
+      'A Duration field tells a booking block how long each service takes',
+    ],
+  },
+  {
+    date: '2026-10-23',
     title: 'Bold, italic and more in your messages and app texts',
     tag: 'New',
     items: [

@@ -140,14 +140,19 @@ const LENGTH_FIELD = /durat|length|how long|time|min|длит|врем|мин/i;
 
 /** One service per entry of the block. Rows: label is the name and value the price and length. Feature list: the title is the name, and its price and duration fields (found by their label) the rest. */
 export function servicesFrom(source: ServiceSource, defaultMinutes = DEFAULT_SERVICE_MINUTES): BookingService[] {
-  if (source.type === 'rows') {
-    return source.rows.map((row) => ({
-      name: row.label,
-      ...(withoutDuration(row.value) ? { price: withoutDuration(row.value).slice(0, 30) } : null),
-      minutes: minutesIn(row.value) ?? minutesIn(row.label) ?? defaultMinutes,
-    }));
-  }
   const field = (re: RegExp) => source.fields?.find((f) => re.test(f.label))?.key;
+  if (source.type === 'rows') {
+    // A row's own "Duration" field, when it has one, tells how long the service takes
+    const rowLength = field(LENGTH_FIELD);
+    return source.rows.map((row) => {
+      const length = rowLength ? row.values?.[rowLength] : undefined;
+      return {
+        name: row.label,
+        ...(withoutDuration(row.value) ? { price: withoutDuration(row.value).slice(0, 30) } : null),
+        minutes: (length ? minutesIn(length, true) : undefined) ?? minutesIn(row.value) ?? minutesIn(row.label) ?? defaultMinutes,
+      };
+    });
+  }
   const priceKey = field(PRICE_FIELD);
   const lengthKey = field(LENGTH_FIELD);
   return source.items.map((item) => {

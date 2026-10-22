@@ -129,10 +129,10 @@ export const BLOCK_ROWS: Partial<Record<AppBlockType, RowGroup>> = {
 };
 
 export const partsOf = (type: AppBlockType): PartInfo[] => BLOCK_PARTS[type] ?? [];
-/** The rows of a block with the parts its owner added: a list's extra fields are parts of every point */
+/** The rows of a block with the parts its owner added: the extra fields of a list or price list are parts of every point or row */
 export function rowGroupOf(block: AppBlock): RowGroup | undefined {
   const group = BLOCK_ROWS[block.type];
-  if (!group || block.type !== 'list' || !block.fields?.length) return group;
+  if (!group || (block.type !== 'list' && block.type !== 'rows') || !block.fields?.length) return group;
   return { ...group, parts: [...group.parts, ...block.fields.map((f) => ({ key: f.key, label: f.label, kind: 'text' as const }))] };
 }
 

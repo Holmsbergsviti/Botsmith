@@ -142,6 +142,25 @@ describe('styled rows', () => {
     expect(html).toContain('font-weight:700');
     expect(html).toContain('border-radius:20px');
   });
+  it('shows a price list\'s extra fields under the name, and leaves out empty ones', () => {
+    const html = render([
+      {
+        id: 'p',
+        type: 'rows',
+        fields: [{ key: 'f1', label: 'Description' }, { key: 'f2', label: 'Notes' }],
+        rows: [
+          { label: 'Haircut', value: '20 €', values: { f1: 'Wash and cut' } },
+          { label: 'Beard', value: '10 €' },
+        ],
+        styles: { 'rows.f1': { color: '#123456' } },
+      },
+    ]);
+    expect(html).toContain('Wash and cut');
+    expect(html).toContain('color:#123456');
+    // The field's name is for the editor; nobody sees it, and a row without a value shows no empty line
+    expect(html).not.toContain('Description');
+    expect(html.match(/<dd/g)).toHaveLength(3);
+  });
   it('can click every field of every row in the preview', () => {
     const block: MiniApp['blocks'][number] = {
       id: 'faq',
