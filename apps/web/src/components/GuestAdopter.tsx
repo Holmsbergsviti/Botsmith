@@ -12,6 +12,7 @@ let adopting = false;
 /**
  * Renders nothing. When someone who built as a guest has signed up or in, brings their bots over to the account
  * they are signed in to now. If the plan has no room the guest's token stays, so a later sign-in can try again.
+ * Two tabs may both try (a Telegram sign-in opens a new one): the second finds nothing left to move and stays quiet.
  */
 export default function GuestAdopter() {
   const { user, doneAdopting } = useAuth();
@@ -35,9 +36,13 @@ export default function GuestAdopter() {
       .catch((err) => {
         const status = (err as { response?: { status?: number } })?.response?.status;
         const message = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
-        // 409: no room on the plan, keep the token to try again. Anything else: the draft is gone, forget it
-        if (status !== 409) localStorage.removeItem(GUEST_KEY);
-        if (message) toast(message, 'error');
+        // 409: no room on the plan, keep the token to try again and say so. Anything else: nothing is left to move
+        // (another tab did it, or the draft is gone), so forget it without a message
+        if (status === 409) {
+          if (message) toast(message, 'error');
+        } else {
+          localStorage.removeItem(GUEST_KEY);
+        }
       })
       .finally(() => {
         adopting = false;

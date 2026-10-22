@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'Signing up with Telegram keeps your draft and your page',
+    tag: 'Fixed',
+    items: [
+      'Telegram opens its sign-in link in a new tab. Your draft now moves into your new account anyway, and the tab you came from carries on by itself instead of showing "Bot not found"',
+      'No more "draft is no longer available" message when the draft was already moved',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'Create your Telegram bot without BotFather',
     tag: 'New',
     items: [
