@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'Reset your testing data from Analytics',
+    tag: 'Improved',
+    items: [
+      'The "Start fresh" tick box is gone from publishing: going live never deletes anything',
+      'To clear the chats, sign-ups and numbers from your testing, press Reset data at the top of Analytics',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'Signing up with Telegram keeps your draft and your page',
     tag: 'Fixed',
     items: [

@@ -326,7 +326,7 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.status(400).send({ error: 'A bot username has 5 to 32 letters, digits or underscores, starts with a letter and ends in "bot".' });
     }
     const username = wanted || suggestUsername(bot.name);
-    await startPending(fastify.prisma, bot.id, username, body.data.startFresh ?? true);
+    await startPending(fastify.prisma, bot.id, username, body.data.startFresh ?? false);
     return reply.send({ url: newBotLink(manager.username, username, bot.name), username, name: bot.name });
   });
 
