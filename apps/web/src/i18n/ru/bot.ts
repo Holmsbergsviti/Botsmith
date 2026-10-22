@@ -1,4 +1,5 @@
 const ru: Record<string, string> = {
+  'Start fresh': 'Начать с чистого листа',
   'The chats and sign-ups from your testing are still counted. To clear them, use Reset in': 'Чаты и заявки от ваших проверок всё ещё учитываются. Чтобы очистить их, нажмите «Сбросить данные» в разделе',
   'Clear the chats, sign-ups and numbers, for example after testing': 'Очистить чаты, заявки и цифры, например после проверок',
   'Reset data…': 'Сбросить данные…',
