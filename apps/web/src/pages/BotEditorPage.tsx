@@ -197,9 +197,7 @@ export default function BotEditorPage() {
         {/* Bot header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-10">
           <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-            <div className="hidden sm:block bg-hob-indigo/10 text-hob-indigo p-3 rounded-2xl">
-              <Settings className="w-6 h-6" />
-            </div>
+            <BotAvatar avatarUrl={botData.avatarUrl} username={botData.username} />
             <div className="min-w-0">
               <div className="flex items-center gap-3 flex-wrap">
                 <h1 className="font-serif text-2xl sm:text-3xl font-bold text-hob-indigo break-words">{botData.name}</h1>
@@ -501,6 +499,25 @@ function BuilderCard({ icon, title, text, to, action }: { icon: React.ReactNode;
         </Button>
       </Link>
     </div>
+  );
+}
+
+/** The bot's profile picture (a gear until it has one), linking to the bot in Telegram once it has a username */
+function BotAvatar({ avatarUrl, username }: { avatarUrl?: string; username?: string }) {
+  const { t } = useT();
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [avatarUrl]);
+  const picture = avatarUrl && !broken;
+  const face = (
+    <div className="hidden sm:flex shrink-0 w-16 h-16 items-center justify-center overflow-hidden bg-hob-indigo/10 text-hob-indigo rounded-2xl">
+      {picture ? <img src={avatarUrl} alt="" onError={() => setBroken(true)} className="w-full h-full object-cover" /> : <Settings className="w-6 h-6" />}
+    </div>
+  );
+  if (!username) return face;
+  return (
+    <a href={`https://t.me/${username}`} target="_blank" rel="noreferrer" title={t('Open in Telegram')} className="hover:opacity-80 transition-opacity">
+      {face}
+    </a>
   );
 }
 
