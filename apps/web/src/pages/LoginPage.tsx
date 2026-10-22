@@ -6,8 +6,7 @@ import { authApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
-import GoogleButton from '../components/GoogleButton';
-import TelegramButton from '../components/TelegramButton';
+import SocialSignIn from '../components/SocialSignIn';
 import { nextPath } from '../lib/guest';
 import { LanguageSwitch, useT } from '../i18n';
 
@@ -68,8 +67,7 @@ export default function LoginPage() {
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
-          <TelegramButton divider={!import.meta.env.VITE_GOOGLE_CLIENT_ID} />
-          <GoogleButton onDone={(isNew) => navigate(isNew && !nextPath(location.state) ? '/welcome' : from, { replace: true })} />
+          <SocialSignIn onGoogleDone={(isNew) => navigate(isNew && !nextPath(location.state) ? '/welcome' : from, { replace: true })} />
           <form onSubmit={handleSubmit} className="space-y-5">
             {errors.form && (
               <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl">

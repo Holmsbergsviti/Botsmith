@@ -19,14 +19,16 @@ declare global {
   }
 }
 
-/** "Continue with Google". Shows nothing until VITE_GOOGLE_CLIENT_ID is set. */
-export default function GoogleButton({ onDone, divider = true }: { onDone: (isNew: boolean) => void; divider?: boolean }) {
+/** Whether Google sign-in is offered here: a client id is set, and the page is not inside Telegram (Google's sign-in window comes up blank there) */
+export const googleOffered = (): boolean => !!CLIENT_ID && !insideTelegram();
+
+/** "Continue with Google". Shows nothing until VITE_GOOGLE_CLIENT_ID is set. `compact` is just the button, to sit beside another one (see SocialSignIn). */
+export default function GoogleButton({ onDone, divider = true, compact = false }: { onDone: (isNew: boolean) => void; divider?: boolean; compact?: boolean }) {
   const holder = useRef<HTMLDivElement>(null);
   const { login } = useAuth();
   const { toast } = useToast();
   const { t, lang } = useT();
-  // Google's sign-in window comes up blank inside Telegram, so it is not offered there
-  const hidden = !CLIENT_ID || insideTelegram();
+  const hidden = !googleOffered();
 
   useEffect(() => {
     if (hidden || !CLIENT_ID) return;
@@ -64,30 +66,43 @@ export default function GoogleButton({ onDone, divider = true }: { onDone: (isNe
   }, []);
 
   if (hidden) return null;
+  const button = (
+    <div className="group relative mx-auto h-10 w-full max-w-[400px]">
+      {/* Google's own button sits invisibly under ours, so a click is a real Google sign-in. Ours is opaque and lets clicks through, which also hides whatever Google draws (a signed-in account's name and picture) */}
+      <div ref={holder} className="absolute inset-0 overflow-hidden rounded-xl opacity-[0.01]" />
+      <div
+        aria-hidden
+        className="pointer-events-none relative flex h-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-hob-charcoal shadow-sm transition group-hover:border-hob-indigo/40 group-hover:shadow-md group-active:scale-[0.99]"
+      >
+        <GoogleLogo />
+        {compact ? 'Google' : t('Continue with Google')}
+      </div>
+    </div>
+  );
+  if (compact) return button;
   return (
     <div className={divider ? 'mb-5' : undefined}>
-      <div className="group relative mx-auto h-10 w-full max-w-[400px]">
-        <div
-          aria-hidden
-          className="pointer-events-none flex h-full items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-hob-charcoal shadow-sm transition group-hover:border-hob-indigo/40 group-hover:shadow-md group-active:scale-[0.99]"
-        >
-          <GoogleLogo />
-          {t('Continue with Google')}
-        </div>
-        <div ref={holder} className="absolute inset-0 overflow-hidden rounded-xl opacity-[0.01]" />
-      </div>
-      <p className="text-xs text-gray-500 text-center mt-3">
-        {withNodes(t('By continuing with Google you agree to the {terms} and {privacy}.'), {
-          terms: <Link to="/terms" className="underline">{t('terms of service')}</Link>,
-          privacy: <Link to="/privacy" className="underline">{t('privacy policy')}</Link>,
-        })}
-      </p>
+      {button}
+      <GoogleTerms />
       {divider && (
         <div className="flex items-center gap-3 mt-5 text-xs text-gray-400">
           <span className="flex-1 h-px bg-gray-200" /> {t('or with email')} <span className="flex-1 h-px bg-gray-200" />
         </div>
       )}
     </div>
+  );
+}
+
+/** What signing in with Google agrees to */
+export function GoogleTerms() {
+  const { t } = useT();
+  return (
+    <p className="text-xs text-gray-500 text-center mt-3">
+      {withNodes(t('By continuing with Google you agree to the {terms} and {privacy}.'), {
+        terms: <Link to="/terms" className="underline">{t('terms of service')}</Link>,
+        privacy: <Link to="/privacy" className="underline">{t('privacy policy')}</Link>,
+      })}
+    </p>
   );
 }
 
