@@ -1,7 +1,7 @@
 import React from 'react';
 import ImageField from '../ImageField';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
-import { GRID_COLUMNS, appFieldTypes, blockHeights, blockStart, blockWidths, centeredStart, widthSpans, type AppBlock, type BlockHeight, type BlockWidth } from '@hob/flow';
+import { GRID_COLUMNS, HOME_PAGE, appFieldTypes, blockHeights, blockStart, blockWidths, centeredStart, widthSpans, type AppBlock, type BlockHeight, type BlockWidth } from '@hob/flow';
 import Input from '../ui/Input';
 import Textarea from '../ui/Textarea';
 import Button from '../ui/Button';
@@ -15,6 +15,8 @@ interface Props {
   onChange: (block: AppBlock) => void;
   onDelete: () => void;
   onMove: (dir: -1 | 1) => void;
+  /** The app's pages, for a button that goes to one of them */
+  pages: { id: string; title: string }[];
 }
 
 const selectClass =
@@ -43,7 +45,7 @@ const slug = (label: string) =>
     .replace(/^(\d)/, '_$1')
     .slice(0, 32) || 'field';
 
-export default function AppBlockInspector({ block, onChange, onDelete, onMove }: Props) {
+export default function AppBlockInspector({ block, onChange, onDelete, onMove, pages }: Props) {
   const { t } = useT();
   const meta = APP_BLOCKS[block.type];
   const optionalUrl = (v: string) => v.trim() || undefined;
@@ -106,11 +108,22 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove }:
           <Input label={t('Label')} value={block.label} onChange={(e) => onChange({ ...block, label: e.target.value })} />
           <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
             {t('When pressed')}
-            <select className={selectClass} value={block.action} onChange={(e) => onChange({ ...block, action: e.target.value as 'link' | 'close' })}>
+            <select className={selectClass} value={block.action} onChange={(e) => onChange({ ...block, action: e.target.value as 'link' | 'close' | 'page' })}>
               <option value="link">{t('Open a link')}</option>
+              {pages.length > 1 && <option value="page">{t('Go to a page of the app')}</option>}
               <option value="close">{t('Close the app (back to the chat)')}</option>
             </select>
           </label>
+          {block.action === 'page' && (
+            <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
+              {t('Page')}
+              <select className={selectClass} value={block.page || HOME_PAGE} onChange={(e) => onChange({ ...block, page: e.target.value })}>
+                {pages.map((p) => (
+                  <option key={p.id} value={p.id}>{p.title}</option>
+                ))}
+              </select>
+            </label>
+          )}
           {block.action === 'link' && (
             <Input
               label={t('Link')}

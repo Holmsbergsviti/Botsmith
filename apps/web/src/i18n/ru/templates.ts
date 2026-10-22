@@ -961,6 +961,30 @@ const ru: Record<string, string> = {
   'Nothing here yet. Tap ➕ to add a film.': 'Пока пусто. Нажмите ➕, чтобы добавить фильм.',
   'Which film do you want to add?': 'Какой фильм вы хотите добавить?',
   'Send the new title.': 'Отправьте новое название.',
+
+  // Pages of the bigger Mini App templates
+  '💳 See the prices': '💳 Посмотреть цены',
+  'The course': 'Курс',
+  'Ask us': 'Задать вопрос',
+  '📅 Reserve a table': '📅 Забронировать столик',
+  '📅 Book a time': '📅 Записаться на время',
+  'Book': 'Запись',
+  'Find us': 'Как нас найти',
+  '📍 Visit us': '📍 Приходите к нам',
+  'Visit': 'Визит',
+  '⚡ Try a free class': '⚡ Пробное занятие бесплатно',
+  'Classes': 'Занятия',
+  'Membership': 'Абонемент',
+  '📅 Request your dates': '📅 Запросить даты',
+  'Photos': 'Фото',
+  '✍️ Save my seat': '✍️ Занять место',
+  'Workshop': 'Мастер-класс',
+  'What you will learn': 'Чему вы научитесь',
+  '📅 Book a visit': '📅 Записаться на приём',
+  '🎟️ Save my seat': '🎟️ Занять место',
+  'The event': 'Событие',
+  '📅 Ask for availability': '📅 Узнать о наличии',
+  'Rooms': 'Номера',
 };
 
 export default ru;

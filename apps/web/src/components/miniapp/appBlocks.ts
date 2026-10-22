@@ -18,7 +18,7 @@ import {
   Rows3,
   type LucideIcon,
 } from 'lucide-react';
-import type { AppBlock, AppBlockType, MiniApp } from '@hob/flow';
+import type { AppBlock, AppBlockType, AppNavStyle, MiniApp } from '@hob/flow';
 import { english, type TFn } from '../../i18n';
 
 export const APP_BLOCKS: Record<AppBlockType, { label: string; hint: string; icon: LucideIcon }> = {
@@ -146,7 +146,7 @@ export interface AppTemplate {
 const img = (id: string) => `https://images.unsplash.com/${id}?w=800`;
 
 // Stars are for digital goods and services only, so paid templates sell digital things.
-export const APP_TEMPLATES: AppTemplate[] = [
+const SINGLE_PAGE_TEMPLATES: AppTemplate[] = [
   {
     id: 'fundraiser',
     name: 'Fundraiser',
@@ -778,5 +778,113 @@ export const APP_TEMPLATES: AppTemplate[] = [
     },
   },
 ];
+
+interface PageLayout {
+  nav: AppNavStyle;
+  /** The home page keeps every block not named below */
+  home: { title: string; icon: string; goTo: { page: string; label: string } };
+  pages: { id: string; title: string; icon: string; blocks: string[] }[];
+}
+
+/** Splits a one-page template into pages: the named blocks move to their page, and the home page gets a button to the first page it points at */
+function paged(app: MiniApp, layout: PageLayout): MiniApp {
+  const moved = new Set(layout.pages.flatMap((p) => p.blocks));
+  const byId = new Map(app.blocks.map((b) => [b.id, b]));
+  return {
+    ...app,
+    nav: layout.nav,
+    homeTitle: layout.home.title,
+    homeIcon: layout.home.icon,
+    blocks: [
+      ...app.blocks.filter((b) => !moved.has(b.id)),
+      { id: 'go', type: 'button', label: layout.home.goTo.label, action: 'page', page: layout.home.goTo.page },
+    ],
+    pages: layout.pages.map((p) => ({ id: p.id, title: p.title, icon: p.icon, blocks: p.blocks.map((id) => byId.get(id)!) })),
+  };
+}
+
+// The bigger templates are split into pages, so people see one topic at a time
+const PAGE_LAYOUTS: Record<string, PageLayout> = {
+  restaurant: {
+    nav: 'menu',
+    home: { title: 'Menu', icon: '🍝', goTo: { page: 'book', label: '📅 Reserve a table' } },
+    pages: [{ id: 'book', title: 'Book a table', icon: '📅', blocks: ['f'] }],
+  },
+  services: {
+    nav: 'menu',
+    home: { title: 'Services', icon: '✂️', goTo: { page: 'book', label: '📅 Book a time' } },
+    pages: [
+      { id: 'book', title: 'Book', icon: '📅', blocks: ['f'] },
+      { id: 'find', title: 'Find us', icon: '📍', blocks: ['b'] },
+    ],
+  },
+  coffee_shop: {
+    nav: 'menu',
+    home: { title: 'Menu', icon: '☕', goTo: { page: 'visit', label: '📍 Visit us' } },
+    pages: [
+      { id: 'reviews', title: 'Reviews', icon: '⭐', blocks: ['rv'] },
+      { id: 'visit', title: 'Visit', icon: '📍', blocks: ['c'] },
+    ],
+  },
+  gym: {
+    nav: 'tabs',
+    home: { title: 'Classes', icon: '🗓️', goTo: { page: 'trial', label: '⚡ Try a free class' } },
+    pages: [
+      { id: 'pass', title: 'Membership', icon: '💳', blocks: ['p'] },
+      { id: 'trial', title: 'Free trial', icon: '⚡', blocks: ['f'] },
+    ],
+  },
+  apartment: {
+    nav: 'tabs',
+    home: { title: 'Photos', icon: '🖼️', goTo: { page: 'book', label: '📅 Request your dates' } },
+    pages: [
+      { id: 'details', title: 'Details', icon: 'ℹ️', blocks: ['l', 'r'] },
+      { id: 'book', title: 'Book', icon: '📅', blocks: ['f', 'c'] },
+    ],
+  },
+  webinar: {
+    nav: 'menu',
+    home: { title: 'Workshop', icon: '🎓', goTo: { page: 'register', label: '✍️ Save my seat' } },
+    pages: [
+      { id: 'learn', title: 'What you will learn', icon: '📈', blocks: ['l', 'q'] },
+      { id: 'register', title: 'Register', icon: '✍️', blocks: ['f'] },
+    ],
+  },
+  course: {
+    nav: 'menu',
+    home: { title: 'The course', icon: '🎓', goTo: { page: 'pricing', label: '💳 See the prices' } },
+    pages: [
+      { id: 'pricing', title: 'Prices', icon: '💳', blocks: ['p1', 'p2'] },
+      { id: 'ask', title: 'Ask us', icon: '❓', blocks: ['f'] },
+    ],
+  },
+  clinic: {
+    nav: 'tabs',
+    home: { title: 'Services', icon: '🦷', goTo: { page: 'visit', label: '📅 Book a visit' } },
+    pages: [
+      { id: 'info', title: 'Good to know', icon: '❓', blocks: ['q'] },
+      { id: 'visit', title: 'Book', icon: '📅', blocks: ['f', 'c'] },
+    ],
+  },
+  guesthouse: {
+    nav: 'menu',
+    home: { title: 'Rooms', icon: '🛏️', goTo: { page: 'book', label: '📅 Ask for availability' } },
+    pages: [
+      { id: 'info', title: 'Good to know', icon: '❓', blocks: ['q'] },
+      { id: 'book', title: 'Book', icon: '📅', blocks: ['f', 'c'] },
+    ],
+  },
+  conference: {
+    nav: 'tabs',
+    home: { title: 'The event', icon: '🎤', goTo: { page: 'register', label: '🎟️ Save my seat' } },
+    pages: [
+      { id: 'schedule', title: 'Schedule', icon: '🗓️', blocks: ['s', 'l'] },
+      { id: 'register', title: 'Register', icon: '🎟️', blocks: ['f', 'c'] },
+    ],
+  },
+};
+
+export const APP_TEMPLATES: AppTemplate[] = SINGLE_PAGE_TEMPLATES.map((tpl) => (PAGE_LAYOUTS[tpl.id] ? { ...tpl, app: paged(tpl.app, PAGE_LAYOUTS[tpl.id]!) } : tpl));
+
 
 export const APP_CATEGORIES = [...new Set(APP_TEMPLATES.map((t) => t.category))];

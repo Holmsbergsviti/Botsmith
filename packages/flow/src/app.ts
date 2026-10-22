@@ -53,8 +53,10 @@ const button = z.object({
   type: z.literal('button'),
   label: z.string().min(1).max(40),
   // link: open a web page or t.me link. close: close the app and return to the chat.
-  action: z.enum(['link', 'close']),
+  // page: go to another page of the app (`page` is its id; empty means the home page).
+  action: z.enum(['link', 'close', 'page']),
   url: url.optional(),
+  page: z.string().max(40).optional(),
 });
 
 const product = z.object({
@@ -204,17 +206,40 @@ export const appBlockSchema = z.discriminatedUnion('type', [
   rows,
 ]);
 
+// An app can have several pages. The first one ("home") is `blocks`; the others are `pages`.
+export const HOME_PAGE = 'home';
+export const appNavStyles = ['menu', 'tabs'] as const;
+
+export const appPageSchema = z.object({
+  id,
+  title: z.string().min(1).max(24),
+  // A short emoji shown next to the title in the menu and the tabs
+  icon: z.string().max(8).optional(),
+  blocks: z.array(appBlockSchema).max(60),
+});
+
 export const appSchema = z
   .object({
     version: z.literal(1),
     // Shown on the bot's menu button and on "Open app" buttons
     buttonText: z.string().min(1).max(30),
     accent: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    // The home page
     blocks: z.array(appBlockSchema).max(60),
+    homeTitle: z.string().max(24).optional(),
+    homeIcon: z.string().max(8).optional(),
+    // More pages, reached from a menu (☰) or tabs along the bottom
+    pages: z.array(appPageSchema).max(9).optional(),
+    nav: z.enum(appNavStyles).optional(),
   })
   .superRefine((app, ctx) => {
     const ids = new Set<string>();
-    for (const b of app.blocks) {
+    const pageIds = new Set<string>();
+    for (const page of app.pages ?? []) {
+      if (page.id === HOME_PAGE || pageIds.has(page.id)) ctx.addIssue({ code: 'custom', message: `Duplicate page id "${page.id}"` });
+      pageIds.add(page.id);
+    }
+    for (const b of allBlocks(app)) {
       if (ids.has(b.id)) ctx.addIssue({ code: 'custom', message: `Duplicate block id "${b.id}"` });
       ids.add(b.id);
       if (b.type === 'button' && b.action === 'link' && !b.url) {
@@ -226,9 +251,37 @@ export const appSchema = z
     }
   });
 
+export interface AppPage {
+  /** HOME_PAGE for the first page */
+  id: string;
+  title: string;
+  icon?: string;
+  blocks: AppBlock[];
+}
+
+/** Every page of an app, the home page first. `homeFallback` names the home page when the owner has not. */
+export function appPages(app: Pick<MiniApp, 'blocks' | 'pages' | 'homeTitle' | 'homeIcon'>, homeFallback = 'Home'): AppPage[] {
+  return [
+    { id: HOME_PAGE, title: app.homeTitle?.trim() || homeFallback, icon: app.homeIcon, blocks: app.blocks },
+    ...(app.pages ?? []),
+  ];
+}
+
+/** Every block of every page (what to search when looking a block up by id) */
+export function allBlocks(app: Pick<MiniApp, 'blocks' | 'pages'>): AppBlock[] {
+  return [...app.blocks, ...(app.pages ?? []).flatMap((p) => p.blocks)];
+}
+
+/** A copy of the app with one page's blocks changed */
+export function withPageBlocks<A extends Pick<MiniApp, 'blocks' | 'pages'>>(app: A, pageId: string, fn: (blocks: AppBlock[]) => AppBlock[]): A {
+  if (pageId === HOME_PAGE || !app.pages?.some((p) => p.id === pageId)) return { ...app, blocks: fn(app.blocks) };
+  return { ...app, pages: app.pages.map((p) => (p.id === pageId ? { ...p, blocks: fn(p.blocks) } : p)) };
+}
+
 export type AppBlock = z.infer<typeof appBlockSchema>;
 export type AppBlockType = AppBlock['type'];
 export type MiniApp = z.infer<typeof appSchema>;
+export type AppNavStyle = (typeof appNavStyles)[number];
 export type BlockWidth = (typeof blockWidths)[number];
 export type BlockHeight = (typeof blockHeights)[number];
 /** The column a block starts at, kept inside the page: undefined means "follow the previous block" */

@@ -1,5 +1,12 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Mini App templates with pages': 'Шаблоны Mini App со страницами',
+  'Ten bigger Mini App templates are now split into pages (for example Menu, Reviews and Visit for a café, or Classes, Membership and Free trial for a gym), some with a ☰ menu and some with tabs': 'Десять больших шаблонов Mini App теперь разделены на страницы (например, «Меню», «Отзывы» и «Визит» для кафе или «Занятия», «Абонемент» и «Пробное» для спортзала), где-то с меню ☰, где-то с вкладками',
+  'The chat and app bundles that use them come with the pages too': 'Наборы «чат и приложение», в которых они используются, тоже приходят со страницами',
+  'Pages in your Mini App': 'Страницы в вашем Mini App',
+  'Split your app into pages (Prices, Book, About…): add them with the + Page button above the preview, then name them and give each an emoji': 'Разделите приложение на страницы («Цены», «Запись», «О нас»…): добавляйте их кнопкой «+ Страница» над предпросмотром, затем назовите и выберите каждой эмодзи',
+  'People move between pages with a ☰ menu at the top or with tabs along the bottom, your choice': 'Люди переходят между страницами через меню ☰ сверху или вкладки внизу, на ваш выбор',
+  'A Button block can now take people to another page of the app': 'Блок «Кнопка» теперь может вести на другую страницу приложения',
   'No more blank page from Google in Telegram': 'Больше никаких пустых страниц от Google в Telegram',
   'Google refuses to sign people in from inside Telegram and showed a blank page, so the Google button is now left out there. Use Continue with Telegram or email, or open Botsmith in your browser to use Google': 'Google не пускает войти изнутри Telegram и показывал пустую страницу, поэтому кнопки Google там больше нет. Используйте «Продолжить через Telegram» или email, либо откройте Botsmith в браузере, чтобы войти через Google',
   'Sign in with Telegram on the website': 'Вход через Telegram на сайте',

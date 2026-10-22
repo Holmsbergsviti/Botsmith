@@ -12,10 +12,29 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-21',
+    title: 'Mini App templates with pages',
+    tag: 'Improved',
+    items: [
+      'Ten bigger Mini App templates are now split into pages (for example Menu, Reviews and Visit for a café, or Classes, Membership and Free trial for a gym), some with a ☰ menu and some with tabs',
+      'The chat and app bundles that use them come with the pages too',
+    ],
+  },
+  {
+    date: '2026-10-21',
     title: 'No more blank page from Google in Telegram',
     tag: 'Fixed',
     items: [
       'Google refuses to sign people in from inside Telegram and showed a blank page, so the Google button is now left out there. Use Continue with Telegram or email, or open Botsmith in your browser to use Google',
+    ],
+  },
+  {
+    date: '2026-10-21',
+    title: 'Pages in your Mini App',
+    tag: 'New',
+    items: [
+      'Split your app into pages (Prices, Book, About…): add them with the + Page button above the preview, then name them and give each an emoji',
+      'People move between pages with a ☰ menu at the top or with tabs along the bottom, your choice',
+      'A Button block can now take people to another page of the app',
     ],
   },
   {

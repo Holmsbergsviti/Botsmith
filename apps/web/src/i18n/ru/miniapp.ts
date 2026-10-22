@@ -173,6 +173,21 @@ const ru: Record<string, string> = {
   Right: 'Справа',
   'Move left': 'Сдвинуть влево',
   'Move right': 'Сдвинуть вправо',
+  // Pages
+  Menu: 'Меню',
+  Home: 'Главная',
+  Pages: 'Страницы',
+  Page: 'Страница',
+  'Page {n}': 'Страница {n}',
+  'Split the app into pages, like Prices, Book and Contact. Pick the page in the bar above the preview.': 'Разделите приложение на страницы, например «Цены», «Запись» и «Контакты». Выбирайте страницу в панели над предпросмотром.',
+  'How people move between pages': 'Как люди переходят между страницами',
+  Navigation: 'Навигация',
+  '☰ Menu': '☰ Меню',
+  'Tabs at the bottom': 'Вкладки внизу',
+  'Page name': 'Название страницы',
+  'Delete page': 'Удалить страницу',
+  'Add a page': 'Добавить страницу',
+  'Go to a page of the app': 'Перейти на страницу приложения',
   'Drag to change the height': 'Перетащите, чтобы изменить высоту',
 };
 

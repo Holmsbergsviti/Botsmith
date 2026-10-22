@@ -83,8 +83,8 @@ export default function MiniAppPage() {
   }
   return (
     <div className="min-h-screen" style={{ background: 'var(--tg-theme-bg-color, #ffffff)' }}>
-      <div className="max-w-md mx-auto">
-        <AppRenderer app={data.app} stats={data.stats} handlers={handlers} />
+      <div className="max-w-md mx-auto min-h-screen flex flex-col">
+        <AppRenderer className="flex-1" app={data.app} stats={data.stats} handlers={handlers} />
       </div>
     </div>
   );

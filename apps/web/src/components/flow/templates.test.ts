@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appSchema, flowSchema } from '@hob/flow';
+import { HOME_PAGE, allBlocks, appPages, appSchema, flowSchema } from '@hob/flow';
 import { FLOW_TEMPLATES } from './templates';
 import { APP_TEMPLATES } from '../miniapp/appBlocks';
 import { BUNDLES } from '../../content/bundles';
@@ -31,10 +31,22 @@ describe('templates', () => {
     for (const b of BUNDLES) {
       const opensApp = b.flow.some((n) => n.type === 'message' && n.buttons?.some((btn) => btn.openOwnApp));
       expect(opensApp, `${b.id} chat opens the app`).toBe(true);
-      expect(b.app.blocks.some((blk) => blk.type === 'button' && blk.action === 'close'), `${b.id} app goes back to the chat`).toBe(true);
-      const appForms = new Set(b.app.blocks.flatMap((blk) => (blk.type === 'form' ? [blk.formName] : [])));
+      expect(allBlocks(b.app).some((blk) => blk.type === 'button' && blk.action === 'close'), `${b.id} app goes back to the chat`).toBe(true);
+      const appForms = new Set(allBlocks(b.app).flatMap((blk) => (blk.type === 'form' ? [blk.formName] : [])));
       const chatForms = b.flow.flatMap((n) => (n.type === 'form' ? [n.formName] : []));
       for (const name of chatForms) expect(appForms.has(name), `${b.id}: chat form "${name}" exists in the app`).toBe(true);
+    }
+  });
+
+  it('split Mini App templates into pages whose buttons go to pages that exist', () => {
+    const paged = APP_TEMPLATES.filter((tpl) => tpl.app.pages?.length);
+    expect(paged.length).toBeGreaterThanOrEqual(8);
+    for (const tpl of paged) {
+      const ids = new Set(appPages(tpl.app).map((p) => p.id));
+      for (const b of allBlocks(tpl.app)) {
+        if (b.type === 'button' && b.action === 'page') expect(ids.has(b.page || HOME_PAGE), `${tpl.id}: ${b.label}`).toBe(true);
+      }
+      for (const page of appPages(tpl.app)) expect(page.blocks.length, `${tpl.id}: ${page.title} is empty`).toBeGreaterThan(0);
     }
   });
 });
