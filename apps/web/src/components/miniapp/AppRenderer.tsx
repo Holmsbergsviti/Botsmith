@@ -254,39 +254,74 @@ export default function AppRenderer({ app, stats, handlers, selectedId, selected
     </div>
   );
 
-  return (
-    <div ref={root} style={{ background: T.bg, color: T.text, minHeight: '100%' }} className={`flex flex-col px-4 py-4 space-y-4 text-[15px] ${className ?? ''}`}>
-      {nav === 'menu' && (
-        <div className="sticky top-0 z-30 -mx-4 -mt-4 px-4 py-2.5 flex items-center gap-3 border-b" style={{ background: T.bg, borderColor: 'rgba(127,127,127,0.2)' }}>
+  // The menu button: in the bar along the top (left, centre or right) or floating in a corner
+  const menuPos = app.menuPos ?? 'left';
+  const floating = menuPos !== 'left' && menuPos !== 'center' && menuPos !== 'right';
+  const menuLook = app.menuStyle;
+  const menuIcon = { width: menuLook?.iconSize ?? 20, height: menuLook?.iconSize ?? 20 };
+  const burger = (
+    <button
+      type="button"
+      aria-label={t('Menu')}
+      aria-expanded={menuOpen}
+      onClick={() => setMenuOpen((open) => !open)}
+      className={
+        floating
+          ? `absolute flex items-center justify-center p-3 rounded-full shadow-lg ${menuPos.startsWith('top-') ? 'top-3' : 'bottom-3'} ${menuPos.endsWith('left') ? 'left-3' : 'right-3'}`
+          : `flex items-center justify-center p-1.5 rounded-lg hover:bg-black/5 ${menuPos === 'left' ? '-ml-1.5' : menuPos === 'right' ? '-mr-1.5 ml-auto' : ''}`
+      }
+      style={{ ...(floating ? { background: app.accent, color: '#ffffff' } : null), ...partCss(menuLook) }}
+    >
+      {menuLook?.emoji || menuLook?.imageUrl ? <Icon style={menuLook} /> : menuOpen ? <X style={menuIcon} /> : <Menu style={menuIcon} />}
+    </button>
+  );
+  const pageTitle = <span className="font-semibold truncate">{page.icon ? `${page.icon} ` : ''}{page.title}</span>;
+  const pageList = (className: string) => (
+    <ul className={`${className} rounded-xl border shadow-lg overflow-hidden py-1`} style={{ background: T.bg, borderColor: 'rgba(127,127,127,0.25)' }}>
+      {pages.map((p) => (
+        <li key={p.id}>
           <button
             type="button"
-            aria-label={t('Menu')}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
-            className="p-1.5 -ml-1.5 rounded-lg hover:bg-black/5"
+            data-drop-page={preview ? p.id : undefined}
+            onClick={() => go(p.id)}
+            className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-black/5"
+            style={p.id === page.id ? { color: app.accent, fontWeight: 600 } : undefined}
           >
-            {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            <span className="w-6 text-center">{p.icon ?? '•'}</span>
+            {p.title}
           </button>
-          <span className="font-semibold truncate">{page.icon ? `${page.icon} ` : ''}{page.title}</span>
+        </li>
+      ))}
+    </ul>
+  );
+
+  return (
+    <div ref={root} style={{ background: T.bg, color: T.text, minHeight: '100%' }} className={`flex flex-col px-4 py-4 space-y-4 text-[15px] ${className ?? ''}`}>
+      {nav === 'menu' && !floating && (
+        <div
+          className={`sticky top-0 z-30 -mx-4 -mt-4 px-4 py-2.5 border-b ${menuPos === 'center' ? 'grid grid-cols-[1fr_auto_1fr] items-center gap-3' : 'flex items-center gap-3'}`}
+          style={{ background: T.bg, borderColor: 'rgba(127,127,127,0.2)' }}
+        >
+          {menuPos === 'right' ? pageTitle : null}
+          {menuPos === 'center' ? <div className="min-w-0">{pageTitle}</div> : null}
+          {burger}
+          {menuPos === 'left' ? pageTitle : null}
+          {menuPos === 'center' ? <span /> : null}
           {menuOpen && (
             <>
               <div className="fixed inset-0" onClick={() => setMenuOpen(false)} />
-              <ul className="absolute left-2 right-2 top-full mt-1 rounded-xl border shadow-lg overflow-hidden py-1" style={{ background: T.bg, borderColor: 'rgba(127,127,127,0.25)' }}>
-                {pages.map((p) => (
-                  <li key={p.id}>
-                    <button
-                      type="button"
-                      data-drop-page={preview ? p.id : undefined}
-                      onClick={() => go(p.id)}
-                      className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-black/5"
-                      style={p.id === page.id ? { color: app.accent, fontWeight: 600 } : undefined}
-                    >
-                      <span className="w-6 text-center">{p.icon ?? '•'}</span>
-                      {p.title}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              {pageList('absolute left-2 right-2 top-full mt-1')}
+            </>
+          )}
+        </div>
+      )}
+      {nav === 'menu' && floating && menuPos.startsWith('top-') && (
+        <div className="sticky top-0 z-30 h-0" style={{ margin: '0 -16px' }}>
+          {burger}
+          {menuOpen && (
+            <>
+              <div className="fixed inset-0" onClick={() => setMenuOpen(false)} />
+              {pageList(`absolute top-14 w-64 max-w-[calc(100%-1.5rem)] ${menuPos.endsWith('left') ? 'left-3' : 'right-3'}`)}
             </>
           )}
         </div>
@@ -294,7 +329,7 @@ export default function AppRenderer({ app, stats, handlers, selectedId, selected
       {!blocks.length ? null : onReorder ? (
         <SortableList
           className="grid"
-          style={gridStyle(nav === 'menu')}
+          style={gridStyle(nav === 'menu' && !floating)}
           grid
           items={blocks}
           getId={(b) => b.id}
@@ -304,7 +339,7 @@ export default function AppRenderer({ app, stats, handlers, selectedId, selected
           renderItem={(block, i, handle) => wrap(block, i, handle)}
         />
       ) : (
-        <div key={`${page.id}:${replay?.id === REPLAY_PAGE ? replay.n : 0}`} className={`grid ${nav && app.transition && app.transition !== 'none' ? `app-page-${app.transition}` : ''}`} style={gridStyle(nav === 'menu')}>
+        <div key={`${page.id}:${replay?.id === REPLAY_PAGE ? replay.n : 0}`} className={`grid ${nav && app.transition && app.transition !== 'none' ? `app-page-${app.transition}` : ''}`} style={gridStyle(nav === 'menu' && !floating)}>
           {blocks.map((block, i) => (
             <div key={block.id} style={cellStyle(block)}>
               {wrap(block, i)}
@@ -339,6 +374,17 @@ export default function AppRenderer({ app, stats, handlers, selectedId, selected
             </button>
           ))}
         </nav>
+      )}
+      {nav === 'menu' && floating && menuPos.startsWith('bottom-') && (
+        <div className="sticky bottom-0 z-30 h-0" style={{ margin: 'auto -16px -16px' }}>
+          {burger}
+          {menuOpen && (
+            <>
+              <div className="fixed inset-0" onClick={() => setMenuOpen(false)} />
+              {pageList(`absolute bottom-14 w-64 max-w-[calc(100%-1.5rem)] ${menuPos.endsWith('left') ? 'left-3' : 'right-3'}`)}
+            </>
+          )}
+        </div>
       )}
     </div>
   );
