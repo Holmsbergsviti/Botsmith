@@ -57,6 +57,30 @@ export async function managerInfo(): Promise<{ username: string | null; managed:
   }
 }
 
+/** What Telegram says about the Botsmith bot's webhook: which updates it asks for, and any delivery trouble (never the address) */
+export async function webhookState(): Promise<Record<string, unknown> | null> {
+  const token = process.env.BUILDER_BOT_TOKEN;
+  if (!token) return null;
+  try {
+    const info = await botApi<Record<string, unknown>>(token, 'getWebhookInfo');
+    return {
+      allowed_updates: info.allowed_updates ?? null,
+      pending_update_count: info.pending_update_count ?? null,
+      last_error_date: info.last_error_date ?? null,
+      last_error_message: info.last_error_message ?? null,
+    };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'failed' };
+  }
+}
+
+/** The last managed bot Telegram told us about and what became of it, kept in memory to answer "did it arrive?" */
+let lastEvent: { at: string; creatorId: number; botUsername: string | null; result: string } | undefined;
+export const noteManagedEvent = (creatorId: number, botUsername: string | undefined, result: string) => {
+  lastEvent = { at: new Date().toISOString(), creatorId, botUsername: botUsername ?? null, result };
+};
+export const lastManagedEvent = () => lastEvent ?? null;
+
 // What Telegram last said, field names only (never the token), so "why is it off?" can be answered
 let lastMe: { fields?: string[]; can_manage_bots?: boolean | null; error?: string } | undefined;
 export const managerDiagnosis = () => lastMe ?? null;
