@@ -22,6 +22,16 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-10-22',
+    title: 'Bookings that use the services you already listed',
+    tag: 'New',
+    items: [
+      'A booking block can take its services from a Price list or Feature list, so you write them once and a change shows in both',
+      'Right-click a block in the builder (or press and hold on a phone) for a menu: Make a booking from this, Duplicate, Copy and Delete',
+      'Show a button after someone books, to open a website or a page of your app, for example to leave a comment',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'Disconnect Telegram from your account',
     tag: 'New',
     items: [

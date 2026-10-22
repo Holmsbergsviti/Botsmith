@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ChevronLeft, ChevronUp, ChevronDown, Undo2, Redo2, Plus, Pencil, Copy, LayoutTemplate, Rocket, Save, Settings, Smartphone, Trash2 } from 'lucide-react';
-import { HOME_PAGE, allBlocks, appPages, appSchema, copyBlocks, mapBlocks, moveBlocksToPage, resizeBlock, withPageBlocks, type AppBlock, type AppStats, type MiniApp } from '@hob/flow';
+import { AlertTriangle, CalendarClock, Clipboard, ChevronLeft, ChevronUp, ChevronDown, Undo2, Redo2, Plus, Pencil, Copy, LayoutTemplate, Rocket, Save, Settings, Smartphone, Trash2 } from 'lucide-react';
+import { HOME_PAGE, allBlocks, appPages, appSchema, bookingFrom, copyBlocks, isServiceSource, mapBlocks, moveBlocksToPage, resizeBlock, withPageBlocks, type AppBlock, type AppStats, type MiniApp } from '@hob/flow';
 import { appsApi, botsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
@@ -21,6 +21,7 @@ import Input from '../components/ui/Input';
 import Spinner from '../components/ui/Spinner';
 import AppRenderer, { REPLAY_PAGE } from '../components/miniapp/AppRenderer';
 import AppBlockInspector from '../components/miniapp/AppBlockInspector';
+import BlockMenu from '../components/miniapp/BlockMenu';
 import MultiInspector from '../components/miniapp/MultiInspector';
 import { applyTargets, type ApplyScope } from '../components/miniapp/applyScope';
 import { copyToClipboard, readClipboard } from '../lib/blockClipboard';
@@ -80,6 +81,8 @@ export default function AppBuilderPage() {
   const [several, setSeveral] = useState(false);
   // Blocks copied earlier (here, on another page or in another app), waiting to be pasted
   const [copied, setCopied] = useState<AppBlock[]>(() => readClipboard());
+  // The menu on a block that was right-clicked or held (where, and which block)
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   // The part of the selected block being styled; it only counts while its block is still the selected one
   const [partOf, setPartOf] = useState<{ id: string; part: string } | null>(null);
   const selectedPart = partOf && partOf.id === selectedId ? partOf.part : null;
@@ -170,6 +173,27 @@ export default function AppBuilderPage() {
       return [...blocks.slice(0, at), copy, ...blocks.slice(at)];
     });
     setSelectedId(copy.id);
+  };
+
+  // A new booking block right after a Price list or Feature list, taking its services from it
+  const bookFrom = (id: string) => {
+    const source = pageBlocks.find((b) => b.id === id);
+    if (!source || !isServiceSource(source)) return;
+    const made = bookingFrom(
+      source,
+      Math.random().toString(36).slice(2, 8),
+      { title: t('Book a visit'), formName: t('Bookings'), button: t('Book'), success: t('Booked! See you then.') },
+      Math.round(-new Date().getTimezoneOffset()),
+    );
+    setBlocks((blocks) => {
+      const at = blocks.findIndex((b) => b.id === source.id) + 1;
+      return [...blocks.slice(0, at), made, ...blocks.slice(at)];
+    });
+    setSelectedId(made.id);
+    setOthers([]);
+    setPartOf(null);
+    setMobileSheet(null);
+    toast(t('Booking added. It uses the services of this block, so change them there.'), 'success');
   };
 
   const validation = useMemo(() => (app ? appSchema.safeParse(app) : null), [app]);
@@ -421,6 +445,8 @@ export default function AppBuilderPage() {
               selectedCount={groupIds.length}
               onMoveToPage={(target) => moveToPage(selected.id, target)}
               onCopy={copySelected}
+              blocks={allBlocks(app)}
+              onBookFrom={isServiceSource(selected) ? () => bookFrom(selected.id) : undefined}
             />
           ) : (
             <AppSettings
@@ -622,6 +648,7 @@ export default function AppBuilderPage() {
                       setSelectedId(null);
                     },
                     moveToPage,
+                    openMenu: (id, at) => setMenu({ id, ...at }),
                     // Dragging the handles resizes continuously, so a whole drag is one undo step
                     resize: (id, patch) => setBlocks((blocks) => blocks.map((b) => (b.id === id ? resizeBlock(b, patch) : b)), { coalesce: `resize-${id}` }),
                   }}
@@ -647,6 +674,39 @@ export default function AppBuilderPage() {
           {panelContent}
         </aside>
       </div>
+
+      {menu && pageBlocks.some((b) => b.id === menu.id) && (
+        <BlockMenu
+          x={menu.x}
+          y={menu.y}
+          onClose={() => setMenu(null)}
+          items={[
+            ...(isServiceSource(pageBlocks.find((b) => b.id === menu.id)!)
+              ? [{ label: t('Make a booking from this'), icon: <CalendarClock className="w-4 h-4" />, onClick: () => bookFrom(menu.id) }]
+              : []),
+            { label: t('Duplicate'), icon: <Plus className="w-4 h-4" />, onClick: () => duplicateSelected(menu.id) },
+            {
+              label: t('Copy'),
+              icon: <Clipboard className="w-4 h-4" />,
+              onClick: () => {
+                const block = pageBlocks.find((b) => b.id === menu.id)!;
+                copyToClipboard([block]);
+                setCopied([block]);
+                toast(t('Copied. Paste it on any page.'), 'success');
+              },
+            },
+            {
+              label: t('Delete'),
+              icon: <Trash2 className="w-4 h-4" />,
+              danger: true,
+              onClick: () => {
+                setBlocks((blocks) => blocks.filter((b) => b.id !== menu.id));
+                setSelectedId(null);
+              },
+            },
+          ]}
+        />
+      )}
 
       {/* Phones: floating buttons over the preview */}
       <div

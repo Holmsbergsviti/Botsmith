@@ -1,7 +1,7 @@
 import { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Prisma } from '@hob/db';
-import { allBlocks, appInvoicePayload, appSchema, emptyApp } from '@hob/flow';
+import { allBlocks, appInvoicePayload, appSchema, emptyApp, resolveBooking } from '@hob/flow';
 import { decryptToken } from '../lib/crypto.js';
 import { appStats, loadPublishedApp, miniAppUrl } from '../lib/app.js';
 import { createInvoiceLink, setMenuButtonWebApp } from '../lib/telegram.js';
@@ -203,8 +203,10 @@ export const publicAppRoutes: FastifyPluginAsync = async (fastify) => {
     const query = slotsQuery.safeParse(request.query);
     if (!query.success) return reply.status(400).send({ error: 'Invalid request' });
     const { blockId } = request.params as { blockId: string };
-    const block = allBlocks(found.app).find((b) => b.id === blockId);
-    if (block?.type !== 'booking') return reply.status(404).send({ error: 'Booking not found' });
+    const source = allBlocks(found.app).find((b) => b.id === blockId);
+    if (source?.type !== 'booking') return reply.status(404).send({ error: 'Booking not found' });
+    // The services may come from a Price list or Feature list of the app, so work them out the way the app shows them
+    const block = resolveBooking(source, allBlocks(found.app));
     return reply.send({ times: await freeTimes(fastify.prisma, found.bot.id, block, query.data.service, query.data.date) });
   });
 
@@ -217,8 +219,9 @@ export const publicAppRoutes: FastifyPluginAsync = async (fastify) => {
     const user = verifyInitData(body.data.initData, decryptToken(found.bot.token));
     if (!user) return reply.status(401).send({ error: 'Open this app from Telegram to book' });
 
-    const block = allBlocks(found.app).find((b) => b.id === body.data.blockId);
-    if (block?.type !== 'booking') return reply.status(400).send({ error: 'Booking not found' });
+    const source = allBlocks(found.app).find((b) => b.id === body.data.blockId);
+    if (source?.type !== 'booking') return reply.status(400).send({ error: 'Booking not found' });
+    const block = resolveBooking(source, allBlocks(found.app));
     if (!block.services[body.data.service]) return reply.status(400).send({ error: 'Pick a service' });
     const name = body.data.name.trim();
     const phone = (body.data.phone ?? '').trim();
