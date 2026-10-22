@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'A personal list in your Mini App': 'Личный список в вашем Mini App',
+  'The new My list block lets every person keep their own list in your app, like films to watch. They add, tick off and remove items, and it is saved to their account': 'Новый блок «Мой список» позволяет каждому вести в вашем приложении свой список, например фильмы к просмотру. Можно добавлять, отмечать и удалять пункты, всё сохраняется в аккаунте человека',
+  'It uses the same storage as the bot’s Save to list and Show list blocks, so a list with the same name shows up in both. Forms keep collecting answers for you in Submissions': 'Он использует то же хранилище, что блоки бота «Сохранить в список» и «Показать список», поэтому список с тем же названием виден в обоих местах. Формы по-прежнему собирают ответы для вас в «Заявках»',
   'Mini App templates with pages': 'Шаблоны Mini App со страницами',
   'Ten bigger Mini App templates are now split into pages (for example Menu, Reviews and Visit for a café, or Classes, Membership and Free trial for a gym), some with a ☰ menu and some with tabs': 'Десять больших шаблонов Mini App теперь разделены на страницы (например, «Меню», «Отзывы» и «Визит» для кафе или «Занятия», «Абонемент» и «Пробное» для спортзала), где-то с меню ☰, где-то с вкладками',
   'The chat and app bundles that use them come with the pages too': 'Наборы «чат и приложение», в которых они используются, тоже приходят со страницами',

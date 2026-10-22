@@ -16,6 +16,7 @@ import {
   ListChecks,
   Star,
   Rows3,
+  Bookmark,
   type LucideIcon,
 } from 'lucide-react';
 import type { AppBlock, AppBlockType, AppNavStyle, MiniApp } from '@hob/flow';
@@ -38,6 +39,7 @@ export const APP_BLOCKS: Record<AppBlockType, { label: string; hint: string; ico
   video: { label: 'Video', hint: 'YouTube, Vimeo or a video file', icon: PlayCircle },
   list: { label: 'Feature list', hint: 'Points with an emoji each', icon: ListChecks },
   reviews: { label: 'Reviews', hint: 'What customers say, with stars', icon: Star },
+  mylist: { label: 'My list', hint: 'Each person saves their own items, like films to watch', icon: Bookmark },
   rows: { label: 'Price list', hint: 'Two columns: prices, hours, a schedule', icon: Rows3 },
 };
 
@@ -45,7 +47,7 @@ export const APP_BLOCKS: Record<AppBlockType, { label: string; hint: string; ico
 export const APP_PALETTE_GROUPS: { title: string; types: AppBlockType[] }[] = [
   { title: 'Content', types: ['header', 'text', 'image', 'gallery', 'video', 'list', 'faq', 'divider'] },
   { title: 'Business', types: ['product', 'form', 'rows', 'contact', 'reviews', 'button'] },
-  { title: 'Live', types: ['countdown', 'progress', 'leaderboard'] },
+  { title: 'Live', types: ['countdown', 'progress', 'leaderboard', 'mylist'] },
 ];
 
 export const APP_PALETTE: AppBlockType[] = APP_PALETTE_GROUPS.flatMap((g) => g.types);
@@ -121,6 +123,8 @@ export function createAppBlock(type: AppBlockType, t: TFn = english): AppBlock {
       };
     case 'reviews':
       return { id, type, title: t('What people say'), items: [{ name: t('Ana'), text: t('Loved it, would recommend!'), rating: 5 }] };
+    case 'mylist':
+      return { id, type, title: t('My watchlist'), list: t('Films'), placeholder: t('A film to watch…') };
     case 'rows':
       return {
         id,

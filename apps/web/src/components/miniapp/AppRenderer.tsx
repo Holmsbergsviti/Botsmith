@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Copy, Menu, Plus, Trash2, X } from 'lucide-react';
-import { GRID_COLUMNS, HOME_PAGE, appPages, blockStart, blockWidths, videoEmbedUrl, widthSpans, type AppBlock, type AppStats, type BlockHeight, type BlockWidth, type MiniApp } from '@hob/flow';
+import { GRID_COLUMNS, HOME_PAGE, appPages, blockStart, blockWidths, videoEmbedUrl, widthSpans, type AppBlock, type AppListOp, type ListItemView, type AppStats, type BlockHeight, type BlockWidth, type MiniApp } from '@hob/flow';
 import SortableList from '../ui/SortableList';
 import { useT } from '../../i18n';
 
@@ -10,6 +10,8 @@ import { useT } from '../../i18n';
 export interface AppHandlers {
   onSubmit: (blockId: string, values: Record<string, string>) => Promise<void>;
   onBuy: (productId: string) => Promise<void>;
+  /** Read or change the visitor's own list. Without it (the builder's preview) the list lives in memory. */
+  onList?: (blockId: string, op: AppListOp) => Promise<ListItemView[]>;
   onLink: (url: string) => void;
   onClose: () => void;
 }
@@ -479,6 +481,8 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
           ))}
         </div>
       );
+    case 'mylist':
+      return <MyList block={block} accent={accent} onList={handlers.onList} />;
     case 'rows':
       return (
         <div className="rounded-xl p-4" style={{ background: T.card }}>
@@ -494,6 +498,95 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
         </div>
       );
   }
+}
+
+/** The visitor's own list, saved to their account. In the builder's preview it only lives in memory. */
+function MyList({ block, accent, onList }: { block: Extract<AppBlock, { type: 'mylist' }>; accent: string; onList?: AppHandlers['onList'] }) {
+  const { t } = useT();
+  const [items, setItems] = useState<ListItemView[] | null>(onList ? null : []);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const run = async (op: AppListOp) => {
+    setBusy(true);
+    setError(null);
+    try {
+      if (onList) {
+        setItems(await onList(block.id, op));
+      } else {
+        setItems((current) => {
+          const list = current ?? [];
+          if (op.op === 'add') return [...list, { id: Math.random().toString(36).slice(2), text: op.text.trim(), done: false }];
+          if (op.op === 'toggle') return list.map((i) => (i.id === op.itemId ? { ...i, done: !i.done } : i));
+          if (op.op === 'remove') return list.filter((i) => i.id !== op.itemId);
+          return list;
+        });
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('Something went wrong. Please try again.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (onList) void run({ op: 'list' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [block.id, block.list]);
+
+  return (
+    <div className="rounded-xl p-4" style={{ background: T.card }}>
+      {block.title && <h2 className="font-semibold mb-2">{block.title}</h2>}
+      {items === null ? (
+        <p className="text-sm opacity-60">{t('Loading…')}</p>
+      ) : items.length === 0 ? (
+        <p className="text-sm opacity-60">{block.emptyText || t('Nothing here yet. Add the first one below.')}</p>
+      ) : (
+        <ul className="space-y-1">
+          {items.map((item) => (
+            <li key={item.id} className="flex items-center gap-2 text-sm">
+              <button
+                type="button"
+                disabled={busy}
+                aria-label={item.done ? t('Mark as not done') : t('Mark as done')}
+                onClick={() => void run({ op: 'toggle', itemId: item.id })}
+                className="w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center text-[10px] text-white"
+                style={{ borderColor: accent, background: item.done ? accent : 'transparent' }}
+              >
+                {item.done && '✓'}
+              </button>
+              <span className={`flex-1 break-words ${item.done ? 'line-through opacity-50' : ''}`}>{item.text}</span>
+              <button type="button" disabled={busy} aria-label={t('Remove')} onClick={() => void run({ op: 'remove', itemId: item.id })} className="px-1 opacity-50 hover:opacity-100">
+                ✕
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && <p className="text-sm text-red-500 mt-2">{error}</p>}
+      <form
+        className="flex gap-2 mt-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!text.trim() || busy) return;
+          void run({ op: 'add', text }).then(() => setText(''));
+        }}
+      >
+        <input
+          value={text}
+          maxLength={500}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={block.placeholder || t('Add something…')}
+          className="flex-1 min-w-0 rounded-lg px-3 py-2 text-sm outline-none"
+          style={{ background: T.bg, color: T.text }}
+        />
+        <button disabled={busy || !text.trim()} className="px-4 rounded-lg font-semibold text-white disabled:opacity-50" style={{ background: accent }}>
+          {t('Add')}
+        </button>
+      </form>
+    </div>
+  );
 }
 
 function ContactRow({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) {

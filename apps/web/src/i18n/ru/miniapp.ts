@@ -1,4 +1,16 @@
 const ru: Record<string, string> = {
+  // Your list block (the visitor's own saved list)
+  'Each person saves their own items, like films to watch': 'Каждый сохраняет свои пункты, например фильмы к просмотру',
+  'Nothing here yet. Add the first one below.': 'Пока пусто. Добавьте первый пункт ниже.',
+  'Mark as not done': 'Снять отметку',
+  'Mark as done': 'Отметить',
+  'Add something…': 'Добавить…',
+  'Hint in the box (optional)': 'Подсказка в поле (необязательно)',
+  'Shown when the list is empty (optional)': 'Что показать, если список пуст (необязательно)',
+  'Saved to each person’s own account. A list with the same name in your bot’s flow is the same list.': 'Сохраняется в аккаунте каждого человека. Список с таким же названием в сценарии бота — это тот же список.',
+  'My watchlist': 'Мои фильмы',
+  Films: 'Фильмы',
+  'A film to watch…': 'Фильм к просмотру…',
   // Mini App blocks (components/miniapp/appBlocks.ts)
   Header: 'Шапка',
   'Title, subtitle and round picture': 'Заголовок, подзаголовок и круглая картинка',
