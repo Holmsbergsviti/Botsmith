@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Set your bot\'s profile picture from Botsmith': 'Задавайте фото профиля бота прямо в Botsmith',
+  'In Bot settings, Start screen, choose a profile picture: it is set in Telegram when you save (or when you publish a draft)': 'В настройках бота, «Стартовый экран», выберите фото профиля: оно установится в Telegram при сохранении (или при публикации черновика)',
+  'The big picture above the start text can only be changed in BotFather with /setdescriptionpic: Telegram offers no other way': 'Большую картинку над стартовым текстом можно поменять только в BotFather командой /setdescriptionpic: других способов у Telegram нет',
   'Edit what people see before they press Start': 'Меняйте то, что люди видят до нажатия «Start»',
   'In Bot settings, a new Start screen section: the text Telegram shows in an empty chat, and the short line on the bot profile': 'В настройках бота появился раздел «Стартовый экран»: текст, который Telegram показывает в пустом чате, и короткая строка в профиле бота',
   'A small preview shows how it looks in Telegram. On a live bot, saving updates it in Telegram at once; on a draft it is sent when you publish': 'Небольшой предпросмотр показывает, как это выглядит в Telegram. У запущенного бота сохранение сразу обновляет текст в Telegram, у черновика текст отправится при публикации',

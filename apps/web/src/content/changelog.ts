@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-23',
+    title: 'Set your bot\'s profile picture from Botsmith',
+    tag: 'New',
+    items: [
+      'In Bot settings, Start screen, choose a profile picture: it is set in Telegram when you save (or when you publish a draft)',
+      'The big picture above the start text can only be changed in BotFather with /setdescriptionpic: Telegram offers no other way',
+    ],
+  },
+  {
+    date: '2026-10-23',
     title: 'Edit what people see before they press Start',
     tag: 'New',
     items: [
