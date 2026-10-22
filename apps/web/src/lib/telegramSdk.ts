@@ -41,8 +41,23 @@ export function loadTelegramSdk(): Promise<TelegramWebApp | null> {
  */
 export function insideTelegram(): boolean {
   try {
-    return !!window.Telegram?.WebApp?.initData || !!window.sessionStorage.getItem('__telegram__initParams');
+    return !!window.Telegram?.WebApp?.initData || launchedFromTelegram(window.sessionStorage.getItem('__telegram__initParams'));
   } catch {
     return !!window.Telegram?.WebApp?.initData;
+  }
+}
+
+/**
+ * Whether the launch parameters Telegram's script remembers for the tab came from Telegram. The script saves them
+ * even in an ordinary browser, as "{}", as soon as it is loaded (it is, when you log out), so the mere presence of
+ * the entry says nothing: only one carrying Telegram's own data (`tgWebAppData`) does.
+ */
+export function launchedFromTelegram(stored: string | null): boolean {
+  if (!stored) return false;
+  try {
+    const params: unknown = JSON.parse(stored);
+    return typeof params === 'object' && params !== null && !!(params as Record<string, unknown>).tgWebAppData;
+  } catch {
+    return false;
   }
 }
