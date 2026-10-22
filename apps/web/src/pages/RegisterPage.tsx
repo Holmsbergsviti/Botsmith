@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Bot } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -12,13 +12,18 @@ import { nextPath } from '../lib/guest';
 import { LanguageSwitch, useT, withNodes } from '../i18n';
 
 export default function RegisterPage() {
-  const { login } = useAuth();
+  const { login, user, isLoading } = useAuth();
   const { toast } = useToast();
   const { t } = useT();
   const navigate = useNavigate();
   // Coming from "Sign up to publish": go back to the bot, not to the start
   const location = useLocation();
   const after = nextPath(location.state) ?? '/welcome';
+
+  // Signed in from another tab (Telegram opens its link in a new one): carry on here, where the person came from
+  useEffect(() => {
+    if (!isLoading && user && !user.isGuest) navigate(after, { replace: true });
+  }, [user, isLoading, after, navigate]);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

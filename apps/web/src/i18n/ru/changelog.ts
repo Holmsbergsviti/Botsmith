@@ -1,5 +1,8 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Signing up with Telegram keeps your draft and your page': 'Регистрация через Telegram сохраняет черновик и страницу',
+  'Telegram opens its sign-in link in a new tab. Your draft now moves into your new account anyway, and the tab you came from carries on by itself instead of showing "Bot not found"': 'Telegram открывает ссылку для входа в новой вкладке. Черновик всё равно переносится в новый аккаунт, а вкладка, с которой вы пришли, продолжает работу сама, а не показывает «Бот не найден»',
+  'No more "draft is no longer available" message when the draft was already moved': 'Больше нет сообщения «черновик недоступен», когда черновик уже перенесён',
   'Create your Telegram bot without BotFather': 'Создайте бота в Telegram без BotFather',
   'When you publish, tap Create my bot in Telegram: Botsmith asks Telegram to make the bot, you confirm one screen, and it goes live on its own': 'При публикации нажмите «Создать моего бота в Telegram»: Botsmith попросит Telegram создать бота, вы подтвердите один экран, и бот запустится сам',
   'The bot is yours: you own it and can still manage it in BotFather': 'Бот ваш: вы его владелец и по-прежнему можете управлять им в BotFather',

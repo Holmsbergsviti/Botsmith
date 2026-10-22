@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Bot } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -12,12 +12,17 @@ import { nextPath } from '../lib/guest';
 import { LanguageSwitch, useT } from '../i18n';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, user, isLoading } = useAuth();
   const { toast } = useToast();
   const { t } = useT();
   const navigate = useNavigate();
   const location = useLocation();
   const from = nextPath(location.state) ?? (location.state as { from?: { pathname: string } })?.from?.pathname ?? '/dashboard';
+
+  // Signed in from another tab (Telegram opens its link in a new one): carry on here, where the person came from
+  useEffect(() => {
+    if (!isLoading && user && !user.isGuest) navigate(from, { replace: true });
+  }, [user, isLoading, from, navigate]);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
