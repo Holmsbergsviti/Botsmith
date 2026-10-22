@@ -616,3 +616,18 @@ model ListItem {
   @@index([botUserId, list, position])
   @@index([botId])
 }
+
+// What the Botsmith bot was told about bots created through "Create my bot in Telegram", and what became of each,
+// so "it was created but the site did not notice" can be answered. Rows older than a week are deleted.
+model ManagedBotEvent {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  // Where it arrived: a managed_bot update, or the service message in the chat
+  source      String
+  creatorId   String
+  botUsername String?
+  // connected, no-draft, or failed: the reason
+  result      String
+
+  @@index([createdAt])
+}

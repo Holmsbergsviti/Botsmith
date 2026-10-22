@@ -12,6 +12,7 @@ import { pruneAttempts } from './throttle.js';
 import { pauseIdleBots } from './idle.js';
 import { checkBotKeys } from './notices.js';
 import { deleteStaleGuests } from './guests.js';
+import { pruneManagedEvents } from './managedBots.js';
 import { setupBuilderBot } from '../routes/builderBot.js';
 
 // Runs work that is due: conversations continuing after a Wait block, scheduled
@@ -78,6 +79,7 @@ export async function runDueJobs(fastify: FastifyInstance, budgetMs = 20_000): P
   // The Botsmith bot's webhook (and the updates it asks for) set again every ten minutes, and waited for: on a
   // serverless function the setup at start-up can be cut short when the function is put to sleep
   if (now.getUTCMinutes() % 10 === 0) await setupBuilderBot(fastify).catch((err) => fastify.log.warn({ err }, 'Builder bot setup failed'));
+  if (now.getUTCMinutes() === 5) await pruneManagedEvents(fastify.prisma, now.getTime()).catch(() => undefined);
   if (now.getUTCMinutes() === 5) await deleteStaleGuests(fastify.prisma, now.getTime()).catch((err) => fastify.log.warn({ err }, 'Guest cleanup failed'));
   if (now.getUTCMinutes() === 15) await pauseIdleBots(fastify, now).catch((err) => fastify.log.warn({ err }, 'Idle check failed'));
   if (now.getUTCMinutes() === 45) await checkBotKeys(fastify).catch((err) => fastify.log.warn({ err }, 'Key check failed'));

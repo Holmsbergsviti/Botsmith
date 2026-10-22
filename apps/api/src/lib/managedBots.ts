@@ -74,12 +74,23 @@ export async function webhookState(): Promise<Record<string, unknown> | null> {
   }
 }
 
-/** The last managed bot Telegram told us about and what became of it, kept in memory to answer "did it arrive?" */
-let lastEvent: { at: string; creatorId: number; botUsername: string | null; result: string } | undefined;
-export const noteManagedEvent = (creatorId: number, botUsername: string | undefined, result: string) => {
-  lastEvent = { at: new Date().toISOString(), creatorId, botUsername: botUsername ?? null, result };
-};
-export const lastManagedEvent = () => lastEvent ?? null;
+/** Writes down a managed bot Telegram told us about and what became of it; never fails the update it is part of */
+export async function noteManagedEvent(db: Pick<Db, 'managedBotEvent'>, source: string, creatorId: number, botUsername: string | undefined, result: string): Promise<void> {
+  try {
+    await db.managedBotEvent.create({ data: { source, creatorId: String(creatorId), botUsername: botUsername ?? null, result: result.slice(0, 300) } });
+  } catch {
+    // only a diagnostic
+  }
+}
+
+/** The latest few, newest first */
+export const lastManagedEvents = (db: Pick<Db, 'managedBotEvent'>, take = 5) =>
+  db.managedBotEvent.findMany({ orderBy: { createdAt: 'desc' }, take, select: { createdAt: true, source: true, botUsername: true, result: true } });
+
+/** Scheduler: forget events older than a week */
+export async function pruneManagedEvents(db: Pick<Db, 'managedBotEvent'>, now = Date.now()): Promise<void> {
+  await db.managedBotEvent.deleteMany({ where: { createdAt: { lt: new Date(now - 7 * 86_400_000) } } });
+}
 
 // What Telegram last said, field names only (never the token), so "why is it off?" can be answered
 let lastMe: { fields?: string[]; can_manage_bots?: boolean | null; error?: string } | undefined;
