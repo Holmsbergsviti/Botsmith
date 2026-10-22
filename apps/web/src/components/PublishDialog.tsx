@@ -50,6 +50,15 @@ export default function PublishDialog({ botId, onClose }: { botId: string; onClo
     }
   }, [current, creating, qc, t]);
 
+  // After a little while without news, point at the way out
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!creating) return;
+    const timer = setInterval(() => tick((n) => n + 1), 5000);
+    return () => clearInterval(timer);
+  }, [creating]);
+  const slow = !!creating && Date.now() - creating.since > 45_000;
+
   const createInTelegram = async () => {
     setStarting(true);
     setError('');
@@ -157,6 +166,7 @@ export default function PublishDialog({ botId, onClose }: { botId: string; onClo
                       {t('Open Telegram again')} <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                     <p className="text-xs text-gray-400 animate-pulse">{t('Waiting for Telegram…')}</p>
+                    {slow && <p className="text-sm text-amber-700">{t('Nothing happened in Telegram? You can use a bot key instead.')}</p>}
                     <button type="button" className="text-sm text-gray-500 underline hover:text-hob-indigo" onClick={() => { setCreating(null); setShowKey(true); }}>
                       {t('Use a bot key instead')}
                     </button>
