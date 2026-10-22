@@ -299,6 +299,12 @@ export const appBlockSchema = z.discriminatedUnion('type', [
 // An app can have several pages. The first one ("home") is `blocks`; the others are `pages`.
 export const HOME_PAGE = 'home';
 export const appNavStyles = ['menu', 'tabs'] as const;
+/**
+ * Where the menu button (☰) sits: in the bar along the top (left, centre, right), or floating over the page in
+ * a corner. Left in the bar is the default.
+ */
+export const menuPositions = ['left', 'center', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'] as const;
+export type MenuPosition = (typeof menuPositions)[number];
 
 export const appPageSchema = z.object({
   id,
@@ -321,6 +327,9 @@ export const appSchema = z
     // More pages, reached from a menu (☰) or tabs along the bottom
     pages: z.array(appPageSchema).max(9).optional(),
     nav: z.enum(appNavStyles).optional(),
+    menuPos: z.enum(menuPositions).optional(),
+    // The menu button's own look: colours, corners, border, shadow, icon (emoji or picture) and its size
+    menuStyle: partStyleSchema.optional(),
     transition: z.enum(pageTransitions).optional(),
   })
   .superRefine((app, ctx) => {
