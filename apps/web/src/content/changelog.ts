@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'Create your Telegram bot without BotFather',
+    tag: 'New',
+    items: [
+      'When you publish, tap Create my bot in Telegram: Botsmith asks Telegram to make the bot, you confirm one screen, and it goes live on its own',
+      'The bot is yours: you own it and can still manage it in BotFather',
+      'No bot key to copy. Already have a key? "I already have a bot key" is still there',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'Publish always asks for the bot key when it is missing',
     tag: 'Improved',
     items: [

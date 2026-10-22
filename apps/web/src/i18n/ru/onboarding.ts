@@ -1,5 +1,15 @@
 // Welcome page, draft bots and the Publish to Telegram dialog
 const ru: Record<string, string> = {
+  'Botsmith creates your bot in Telegram for you. You confirm one screen and the bot is yours, with everything you built on it.': 'Botsmith создаёт вашего бота в Telegram за вас. Вы подтверждаете один экран, и бот ваш, со всем, что вы создали.',
+  'Create my bot in Telegram': 'Создать моего бота в Telegram',
+  'I already have a bot key': 'У меня уже есть ключ бота',
+  'Telegram should be open with your new bot ready. Confirm it there and this page goes live by itself.': 'Telegram должен открыться с готовым ботом. Подтвердите его там, и эта страница сама перейдёт к запуску.',
+  'Its username': 'Его имя пользователя',
+  'Open Telegram again': 'Открыть Telegram ещё раз',
+  'Waiting for Telegram…': 'Ждём Telegram…',
+  'Use a bot key instead': 'Использовать ключ бота',
+  'That took too long. Try again, or use a bot key.': 'Это заняло слишком много времени. Попробуйте ещё раз или используйте ключ бота.',
+  'Could not start': 'Не удалось начать',
   'Replace your draft?': 'Заменить черновик?',
   'You can only keep one draft until you sign up. Starting a new one deletes the one you have.': 'Пока вы не зарегистрировались, можно хранить один черновик. Новый удалит текущий.',
   'Start a new draft': 'Начать новый черновик',

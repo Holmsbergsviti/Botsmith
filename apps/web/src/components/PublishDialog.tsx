@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import React, { useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { Check, Copy, ExternalLink, Rocket, X } from 'lucide-react';
-import { botsApi } from '../lib/api';
+import { Check, Copy, ExternalLink, Rocket, Send, X } from 'lucide-react';
+import { authApi, botsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import Button from './ui/Button';
@@ -25,6 +25,47 @@ export default function PublishDialog({ botId, onClose }: { botId: string; onClo
   const [liveAs, setLiveAs] = useState<string | null>(null);
   // What was collected while trying the bot out (test chat, test sign-ups) is cleared as it goes live, unless unticked
   const [startFresh, setStartFresh] = useState(true);
+
+  // Botsmith can create the bot for them: one tap, they confirm in Telegram and own the bot
+  const { data: info } = useQuery({ queryKey: ['telegram-bot-info'], queryFn: () => authApi.telegramBotInfo().then((r) => r.data), staleTime: 60_000, retry: false });
+  const managed = !!info?.managed;
+  const [creating, setCreating] = useState<{ url: string; username: string; since: number } | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [showKey, setShowKey] = useState(false);
+  // While they confirm in Telegram, look at the bot every couple of seconds until it is live (for up to 30 minutes)
+  const { data: current } = useQuery({
+    queryKey: ['bot', botId],
+    queryFn: () => botsApi.get(botId).then((r) => r.data.bot),
+    enabled: !!creating,
+    refetchInterval: creating ? 2000 : false,
+  });
+  useEffect(() => {
+    if (!creating) return;
+    if (current && current.practice === false) {
+      qc.invalidateQueries({ queryKey: ['bots'] });
+      setLiveAs(current.username ?? creating.username);
+    } else if (Date.now() - creating.since > 30 * 60_000) {
+      setCreating(null);
+      setError(t('That took too long. Try again, or use a bot key.'));
+    }
+  }, [current, creating, qc, t]);
+
+  const createInTelegram = async () => {
+    setStarting(true);
+    setError('');
+    // Opened now, while the tap still counts, and pointed at Telegram once the link is ready
+    const tab = window.open('', '_blank');
+    try {
+      const { data } = await botsApi.managedLink(botId, { startFresh });
+      setCreating({ url: data.url, username: data.username, since: Date.now() });
+      if (tab) tab.location.href = data.url;
+    } catch (err) {
+      tab?.close();
+      setError(errorMessage(err, t('Could not start')));
+    } finally {
+      setStarting(false);
+    }
+  };
 
   const copy = async () => {
     try {
@@ -102,43 +143,86 @@ export default function PublishDialog({ botId, onClose }: { botId: string; onClo
             </Button>
           </div>
         ) : (
-          <form onSubmit={publish} className="space-y-5">
-            <p className="text-sm text-gray-500">{t('Your bot is a draft. To put it on Telegram it needs its own bot key. It takes about a minute.')}</p>
-            <Step n={1} title={t('Open @BotFather in Telegram')}>
-              <a href="https://t.me/BotFather" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-hob-indigo underline">
-                @BotFather <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            </Step>
-            <Step n={2} title={t('Send this message and follow its questions')}>
-              <div className="flex items-center gap-2">
-                <code className="bg-gray-100 rounded-lg px-3 py-1.5 text-sm">/newbot</code>
-                <Button type="button" size="sm" variant="ghost" onClick={copy}>
-                  {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />} {copied ? t('Copied') : t('Copy')}
-                </Button>
-              </div>
-            </Step>
-            <Step n={3} title={t('Paste the bot key it gives you')}>
-              <input
-                aria-label={t('Bot key')}
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                placeholder="1234567890:ABCdef…"
-                className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm outline-none focus:border-hob-indigo"
-              />
-              {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
-            </Step>
-            <label className="flex items-start gap-2.5 text-sm text-gray-600 cursor-pointer">
-              <input type="checkbox" className="mt-0.5" checked={startFresh} onChange={(e) => setStartFresh(e.target.checked)} />
-              <span>
-                <span className="font-medium text-hob-charcoal">{t('Start fresh')}</span>
-                {' · '}
-                {t('Clear the chats, submissions and statistics from my testing when it goes live.')}
-              </span>
-            </label>
-            <Button type="submit" className="w-full" loading={busy} disabled={!token.trim()}>
-              <Rocket className="w-4 h-4" /> {t('Check and publish')}
-            </Button>
-          </form>
+          <div className="space-y-5">
+            {managed && !showKey && (
+              <>
+                {creating ? (
+                  <div className="space-y-3">
+                    <p className="text-sm text-gray-600">{t('Telegram should be open with your new bot ready. Confirm it there and this page goes live by itself.')}</p>
+                    <p className="text-sm">
+                      <span className="text-gray-500">{t('Its username')}: </span>
+                      <span className="font-semibold text-hob-charcoal">@{creating.username}</span>
+                    </p>
+                    <a href={creating.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-hob-indigo underline">
+                      {t('Open Telegram again')} <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                    <p className="text-xs text-gray-400 animate-pulse">{t('Waiting for Telegram…')}</p>
+                    <button type="button" className="text-sm text-gray-500 underline hover:text-hob-indigo" onClick={() => { setCreating(null); setShowKey(true); }}>
+                      {t('Use a bot key instead')}
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-sm text-gray-600">{t('Botsmith creates your bot in Telegram for you. You confirm one screen and the bot is yours, with everything you built on it.')}</p>
+                    <label className="flex items-start gap-2.5 text-sm text-gray-600 cursor-pointer">
+                      <input type="checkbox" className="mt-0.5" checked={startFresh} onChange={(e) => setStartFresh(e.target.checked)} />
+                      <span>
+                        <span className="font-medium text-hob-charcoal">{t('Start fresh')}</span>
+                        {' · '}
+                        {t('Clear the chats, submissions and statistics from my testing when it goes live.')}
+                      </span>
+                    </label>
+                    {error && <p className="text-sm text-red-600">{error}</p>}
+                    <Button type="button" className="w-full" loading={starting} onClick={createInTelegram}>
+                      <Send className="w-4 h-4" /> {t('Create my bot in Telegram')}
+                    </Button>
+                    <button type="button" className="block mx-auto text-sm text-gray-500 underline hover:text-hob-indigo" onClick={() => setShowKey(true)}>
+                      {t('I already have a bot key')}
+                    </button>
+                  </>
+                )}
+              </>
+            )}
+            {(!managed || showKey) && (
+            <form onSubmit={publish} className="space-y-5">
+              <p className="text-sm text-gray-500">{t('Your bot is a draft. To put it on Telegram it needs its own bot key. It takes about a minute.')}</p>
+              <Step n={1} title={t('Open @BotFather in Telegram')}>
+                <a href="https://t.me/BotFather" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-hob-indigo underline">
+                  @BotFather <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </Step>
+              <Step n={2} title={t('Send this message and follow its questions')}>
+                <div className="flex items-center gap-2">
+                  <code className="bg-gray-100 rounded-lg px-3 py-1.5 text-sm">/newbot</code>
+                  <Button type="button" size="sm" variant="ghost" onClick={copy}>
+                    {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />} {copied ? t('Copied') : t('Copy')}
+                  </Button>
+                </div>
+              </Step>
+              <Step n={3} title={t('Paste the bot key it gives you')}>
+                <input
+                  aria-label={t('Bot key')}
+                  value={token}
+                  onChange={(e) => setToken(e.target.value)}
+                  placeholder="1234567890:ABCdef…"
+                  className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm outline-none focus:border-hob-indigo"
+                />
+                {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
+              </Step>
+              {!managed && <label className="flex items-start gap-2.5 text-sm text-gray-600 cursor-pointer">
+                <input type="checkbox" className="mt-0.5" checked={startFresh} onChange={(e) => setStartFresh(e.target.checked)} />
+                <span>
+                  <span className="font-medium text-hob-charcoal">{t('Start fresh')}</span>
+                  {' · '}
+                  {t('Clear the chats, submissions and statistics from my testing when it goes live.')}
+                </span>
+              </label>}
+              <Button type="submit" className="w-full" loading={busy} disabled={!token.trim()}>
+                <Rocket className="w-4 h-4" /> {t('Check and publish')}
+              </Button>
+            </form>
+            )}
+          </div>
         )}
       </div>
     </div>
