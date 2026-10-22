@@ -30,7 +30,46 @@ export const blockAnimations = ['fade', 'up', 'down', 'left', 'right', 'zoom', '
 export const animSpeeds = ['fast', 'normal', 'slow'] as const;
 export const animDelays = ['short', 'long'] as const;
 export const pageTransitions = ['none', 'fade', 'slide'] as const;
+// Looks: colours, text and box styling for a block or for one part of it (a button). Everything is optional,
+// and what is left out keeps the app's own look (Telegram's theme colours and the accent colour).
+export const appFonts = ['serif', 'mono', 'rounded', 'display', 'handwriting', 'elegant', 'modern'] as const;
+export const fontWeights = ['normal', 'medium', 'bold'] as const;
+export const textAligns = ['left', 'center', 'right'] as const;
+export const shadows = ['soft', 'medium', 'strong'] as const;
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+export const partStyleSchema = z.object({
+  /** Text colour */
+  color: hex.optional(),
+  /** Background colour */
+  bg: hex.optional(),
+  /** Text size in pixels */
+  size: z.number().int().min(10).max(64).optional(),
+  weight: z.enum(fontWeights).optional(),
+  italic: z.boolean().optional(),
+  align: z.enum(textAligns).optional(),
+  font: z.enum(appFonts).optional(),
+  /** Corner radius in pixels */
+  radius: z.number().int().min(0).max(40).optional(),
+  /** Space inside the box in pixels */
+  pad: z.number().int().min(0).max(48).optional(),
+  borderWidth: z.number().int().min(0).max(8).optional(),
+  borderColor: hex.optional(),
+  shadow: z.enum(shadows).optional(),
+  /** A small emoji or picture next to the text */
+  emoji: z.string().max(8).optional(),
+  imageUrl: url.optional(),
+  iconSize: z.number().int().min(12).max(64).optional(),
+  iconSide: z.enum(['left', 'right']).optional(),
+});
+export type PartStyle = z.infer<typeof partStyleSchema>;
+/** The key of the style that belongs to the whole block; other keys name a part of it, e.g. "button" */
+export const BLOCK_PART = 'block';
+const MAX_STYLED_PARTS = 40;
+const styles = z
+  .record(z.string().regex(/^[a-zA-Z][a-zA-Z0-9.]{0,31}$/), partStyleSchema)
+  .refine((all) => Object.keys(all).length <= MAX_STYLED_PARTS, { message: 'Too many styled parts' });
 const layout = {
+  styles: styles.optional(),
   anim: z.enum(blockAnimations).optional(),
   animSpeed: z.enum(animSpeeds).optional(),
   animDelay: z.enum(animDelays).optional(),
@@ -363,6 +402,20 @@ export function resizeBlock<B extends Sized>(block: B, patch: SizePatch): B {
   const x = w === undefined || merged.x === undefined ? undefined : Math.min(Math.max(merged.x, 1), GRID_COLUMNS - w + 1);
   const h = merged.h === undefined ? undefined : Math.min(Math.max(merged.h, MIN_HEIGHT_PX), MAX_HEIGHT_PX);
   return { ...block, w, x, h, width: undefined, col: undefined, height: undefined };
+}
+
+/** The style of one part of a block (BLOCK_PART for the block itself), or undefined when it has none */
+export const partStyle = (block: { styles?: Record<string, PartStyle> }, part: string): PartStyle | undefined => block.styles?.[part];
+
+/**
+ * The block with a part's style changed. A key set to `undefined` is removed, and a part with nothing left is
+ * dropped, so apps only keep the styles that are in use.
+ */
+export function stylePart<B extends { styles?: Record<string, PartStyle> }>(block: B, part: string, patch: Partial<PartStyle>): B {
+  const next = Object.fromEntries(Object.entries({ ...block.styles?.[part], ...patch }).filter(([, v]) => v !== undefined)) as PartStyle;
+  const rest = Object.fromEntries(Object.entries(block.styles ?? {}).filter(([key]) => key !== part));
+  const all = Object.keys(next).length ? { ...rest, [part]: next } : rest;
+  return { ...block, styles: Object.keys(all).length ? all : undefined };
 }
 
 /** What a visitor can do with their list in a Mini App */

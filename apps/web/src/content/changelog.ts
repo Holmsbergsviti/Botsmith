@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-22',
+    title: 'Style your Mini App blocks',
+    tag: 'New',
+    items: [
+      'Every block now has a Look section: text and background colours, size, weight, alignment, a font, rounded corners, a border and a shadow',
+      'Buttons also get their own look, with an emoji or a picture next to the label',
+    ],
+  },
+  {
+    date: '2026-10-22',
     title: 'Any size for Mini App blocks',
     tag: 'Improved',
     items: [

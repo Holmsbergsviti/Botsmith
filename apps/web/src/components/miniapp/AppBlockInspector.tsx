@@ -3,6 +3,7 @@ import ImageField from '../ImageField';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { GRID_COLUMNS, HOME_PAGE, MIN_HEIGHT_PX, MIN_SPAN, animDelays, animSpeeds, appFieldTypes, blockAnimations, blockHeightPx, blockHeights, blockSpan, blockStart, blockWidths, centeredStart, heightPresetPx, resizeBlock, widthSpans, type AppBlock, type BlockHeight, type BlockWidth, type SizePatch } from '@hob/flow';
 import Input from '../ui/Input';
+import StyleControls from './StyleControls';
 import Textarea from '../ui/Textarea';
 import Button from '../ui/Button';
 import SortableList from '../ui/SortableList';
@@ -424,6 +425,7 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
           max={30}
         />
       )}
+      <StyleControls block={block} onChange={onChange} />
       <SizeControls block={block} onChange={onChange} />
       <AnimationControls block={block} onChange={onChange} />
     </div>

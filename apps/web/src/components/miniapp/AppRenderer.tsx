@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Copy, Menu, Plus, Trash2, X } from 'lucide-react';
-import { GRID_COLUMNS, HOME_PAGE, MAX_HEIGHT_PX, MIN_HEIGHT_PX, appPages, blockHeightPx, blockSpan, blockStart, heightPresetPx, videoEmbedUrl, type AnimDelay, type AnimSpeed, type AppBlock, type AppListOp, type ListItemView, type AppStats, type BlockAnimation, type MiniApp, type SizePatch } from '@hob/flow';
+import { BLOCK_PART, GRID_COLUMNS, HOME_PAGE, MAX_HEIGHT_PX, MIN_HEIGHT_PX, appPages, blockHeightPx, blockSpan, blockStart, heightPresetPx, partStyle, videoEmbedUrl, type AnimDelay, type AnimSpeed, type AppBlock, type AppListOp, type ListItemView, type AppStats, type BlockAnimation, type MiniApp, type PartStyle, type SizePatch } from '@hob/flow';
 import SortableList from '../ui/SortableList';
 import { SNAP_PIXELS, clamp, dragEdge, snap } from './resize';
+import { fontsUrl, partCss, usedFonts } from './partStyle';
 import { useT } from '../../i18n';
 
 // Renders a Mini App page. Used both inside Telegram (the real app) and as the
@@ -96,6 +97,7 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
     if (!preview) root.current?.scrollIntoView?.({ block: 'start' });
   };
   const nav = pages.length > 1 ? (app.nav ?? 'menu') : null;
+  useAppFonts(app);
 
   // Drag a block's left or right edge to any width. The edge you did not touch stays where it is, so a block
   // can grow or shrink towards either side. It sticks to a third, half, two thirds and the full row when close.
@@ -203,7 +205,13 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
         </div>
       )}
       <Reveal key={preview ? 'edit' : 'view'} block={block} active={!preview}>
-        <Block block={block} app={app} stats={stats} handlers={handlers} onPage={go} />
+        {partStyle(block, BLOCK_PART) ? (
+          <div className="h-full" style={partCss(partStyle(block, BLOCK_PART))}>
+            <Block block={block} app={app} stats={stats} handlers={handlers} onPage={go} />
+          </div>
+        ) : (
+          <Block block={block} app={app} stats={stats} handlers={handlers} onPage={go} />
+        )}
       </Reveal>
       {preview && controls && selectedId === block.id && (
         <>
@@ -371,6 +379,30 @@ function Reveal({ block, active, children }: { block: AppBlock; active: boolean;
   );
 }
 
+/** Loads the web fonts the app uses, once, when some block asks for one */
+function useAppFonts(app: MiniApp) {
+  const url = fontsUrl(usedFonts(app));
+  useEffect(() => {
+    if (!url || document.querySelector(`link[data-app-fonts][href="${url}"]`)) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = url;
+    link.dataset.appFonts = '';
+    document.head.appendChild(link);
+  }, [url]);
+}
+
+/** A small emoji or picture shown next to a text, as a part's style asks */
+function Icon({ style }: { style: PartStyle | undefined }) {
+  if (!style?.emoji && !style?.imageUrl) return null;
+  const size = style.iconSize ?? 20;
+  return style.imageUrl ? (
+    <img src={style.imageUrl} alt="" className="shrink-0 rounded object-cover" style={{ width: size, height: size }} />
+  ) : (
+    <span aria-hidden className="shrink-0 leading-none" style={{ fontSize: size }}>{style.emoji}</span>
+  );
+}
+
 function ToolButton({ label, onClick, danger, children }: { label: string; onClick: () => void; danger?: boolean; children: React.ReactNode }) {
   return (
     <button type="button" title={label} aria-label={label} onClick={onClick} className={`p-1.5 hover:bg-gray-100 ${danger ? 'hover:text-red-600' : 'hover:text-hob-indigo'}`}>
@@ -406,16 +438,20 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
           {block.caption && <figcaption style={{ color: T.hint }} className="text-xs mt-1 text-center">{block.caption}</figcaption>}
         </figure>
       );
-    case 'button':
+    case 'button': {
+      const look = partStyle(block, 'button');
       return (
         <button
           onClick={() => (block.action === 'close' ? handlers.onClose() : block.action === 'page' ? onPage(block.page || HOME_PAGE) : block.url && handlers.onLink(block.url))}
-          className="w-full py-3 rounded-xl font-semibold text-white"
-          style={{ background: accent }}
+          className={`w-full ${look?.pad === undefined ? 'py-3' : ''} rounded-xl font-semibold text-white inline-flex items-center justify-center gap-2`}
+          style={{ background: accent, ...partCss(look) }}
         >
+          {look?.iconSide !== 'right' && <Icon style={look} />}
           {block.label}
+          {look?.iconSide === 'right' && <Icon style={look} />}
         </button>
       );
+    }
     case 'product':
       return <Product block={block} accent={accent} onBuy={handlers.onBuy} />;
     case 'form':
