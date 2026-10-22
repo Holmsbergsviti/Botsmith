@@ -18,7 +18,7 @@ export const GUEST_SIGN_UP = 'Sign up to do that. Your draft comes with you.';
  */
 const DENIED: [method: string, path: RegExp][] = [
   ['POST', /^\/api\/bots\/?$/],
-  ['POST', /^\/api\/bots\/:id\/(connect|key|activate|merge|admin\/unlink)$/],
+  ['POST', /^\/api\/bots\/:id\/(connect|key|activate|merge|admin\/unlink|managed-link)$/],
   ['*', /^\/api\/bots\/:id\/(ai|broadcasts|channels|groups|growth|inbox|memberships)(\/|$)/],
   ['*', /^\/api\/billing(\/|$)/],
   ['POST', /^\/api\/uploads(\/|$)/],

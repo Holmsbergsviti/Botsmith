@@ -13,6 +13,7 @@ import { aiAnswersThisMonth } from '../lib/ai.js';
 import { passwordProblem } from '../lib/passwordPolicy.js';
 import { forgetSession, revokeSessions } from '../lib/sessions.js';
 import { adoptGuest, createGuest } from '../lib/guests.js';
+import { managerInfo } from '../lib/managedBots.js';
 import { LIMITS, blockedFor, clearAttempts, clientIp, recordAttempt, tooMany } from '../lib/throttle.js';
 
 const registerSchema = z.object({
@@ -213,7 +214,11 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
 
   // The website's "Continue with Telegram": the person taps the bot's link, the bot replies with a
   // link holding a short-lived code, and the website swaps that code for a sign-in
-  fastify.get('/telegram/bot', async (_request, reply) => reply.send({ username: await botUsername() }));
+  fastify.get('/telegram/bot', async (_request, reply) => {
+    // managed: the bot may create bots for people (Publish then offers "Create my bot in Telegram")
+    const { managed } = await managerInfo();
+    return reply.send({ username: await botUsername(), managed });
+  });
 
   // "Connect Telegram" on the account page: a link into the Botsmith bot that carries a short-lived code for this
   // account. The bot asks the person to confirm before it attaches their Telegram.
