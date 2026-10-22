@@ -211,7 +211,17 @@ export default function BotEditorPage() {
                   </Badge>
                 )}
               </div>
-              {botData.username && <p className="text-gray-400 text-sm">@{botData.username}</p>}
+              {botData.username && (
+                <a
+                  href={`https://t.me/${botData.username}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={t('Open in Telegram')}
+                  className="inline-block text-gray-400 text-sm hover:text-hob-indigo hover:underline"
+                >
+                  @{botData.username}
+                </a>
+              )}
             </div>
           </div>
           <div className="flex gap-2">

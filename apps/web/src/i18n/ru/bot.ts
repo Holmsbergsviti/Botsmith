@@ -157,6 +157,7 @@ const ru: Record<string, string> = {
   'How the flow builder works': 'Как работает конструктор сценария',
   'How the app builder works': 'Как работает конструктор приложения',
   Guide: 'Путеводитель',
+  'Open in Telegram': 'Открыть в Telegram',
 };
 
 export default ru;
