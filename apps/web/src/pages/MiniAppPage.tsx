@@ -59,6 +59,17 @@ export default function MiniAppPage() {
         throw new Error(errorText(err, t('Something went wrong. Please try again.')));
       }
     },
+    onSlots: async (blockId, service, date) => {
+      const { data: res } = await publicAppApi.slots(botId!, blockId, service, date);
+      return res.times;
+    },
+    onBook: async (blockId, booking) => {
+      try {
+        await publicAppApi.book(botId!, initData, blockId, booking);
+      } catch (err) {
+        throw new Error(errorText(err, t('Something went wrong. Please try again.')));
+      }
+    },
     onBuy: async (productId) => {
       try {
         const { data: res } = await publicAppApi.invoice(botId!, initData, productId);

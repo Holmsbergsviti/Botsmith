@@ -60,8 +60,13 @@ const slug = (label: string) =>
     .replace(/^(\d)/, '_$1')
     .slice(0, 32) || 'field';
 
+const WEEK = [1, 2, 3, 4, 5, 6, 0]; // Monday first
+const STEPS = [10, 15, 20, 30, 45, 60, 90, 120];
+const AHEAD = [7, 14, 30, 60, 90];
+const offsetText = (minutes: number) => `UTC${minutes < 0 ? '−' : '+'}${Math.floor(Math.abs(minutes) / 60)}${Math.abs(minutes) % 60 ? `:${String(Math.abs(minutes) % 60).padStart(2, '0')}` : ''}`;
+
 export default function AppBlockInspector({ block, onChange, onDelete, onMove, pages, part, onPart, onPlay, onApply, selectedCount = 1, onMoveToPage, onCopy }: Props) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const meta = APP_BLOCKS[block.type];
   const optionalUrl = (v: string) => v.trim() || undefined;
   // Form fields have no ids of their own (their name follows the label), so keep
@@ -399,6 +404,109 @@ export default function AppBlockInspector({ block, onChange, onDelete, onMove, p
           />
           <Textarea label={t('Opening hours')} rows={2} value={block.hours ?? ''} onChange={(e) => onChange({ ...block, hours: e.target.value || undefined })} />
           <p className="text-xs text-gray-500">{t("Leave out what you don't need. People tap a line to call, write or open the map.")}</p>
+        </>
+      )}
+
+      {block.type === 'booking' && (
+        <>
+          <Input label={t('Title (optional)')} value={block.title ?? ''} onChange={(e) => onChange({ ...block, title: e.target.value || undefined })} />
+          <Input label={t('Save bookings into list')} value={block.formName} hint={t('Shown under Submissions')} onChange={(e) => onChange({ ...block, formName: e.target.value })} />
+
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-hob-charcoal">{t('Services')}</p>
+            {block.services.map((service, i) => {
+              const set = (patch: Partial<typeof service>) => onChange({ ...block, services: block.services.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
+              return (
+                <div key={i} className="rounded-xl border border-gray-200 bg-white p-2 space-y-1.5">
+                  <div className="flex gap-1 items-center">
+                    <Input aria-label={t('Service name')} placeholder={t('Service name')} value={service.name} onChange={(e) => set({ name: e.target.value })} />
+                    <button
+                      className="p-2 text-gray-400 hover:text-red-600 disabled:opacity-30"
+                      title={t('Remove service')}
+                      aria-label={t('Remove service')}
+                      disabled={block.services.length === 1}
+                      onClick={() => onChange({ ...block, services: block.services.filter((_, j) => j !== i) })}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <div className="flex gap-2">
+                    <Input label={t('Price')} placeholder={t('Price, e.g. 20 €')} value={service.price ?? ''} onChange={(e) => set({ price: e.target.value || undefined })} />
+                    <Input
+                      label={t('Minutes')}
+                      type="number"
+                      min={5}
+                      max={480}
+                      step={5}
+                      value={service.minutes}
+                      onChange={(e) => set({ minutes: Math.min(480, Math.max(5, Math.round(Number(e.target.value)) || 5)) })}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+            <Button size="sm" variant="secondary" disabled={block.services.length >= 12} onClick={() => onChange({ ...block, services: [...block.services, { name: t('New service'), minutes: 30 }] })}>
+              <Plus className="w-4 h-4" /> {t('Add a service')}
+            </Button>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium text-hob-charcoal">{t('Open on')}</p>
+            <div className="flex gap-1" role="group" aria-label={t('Open on')}>
+              {WEEK.map((day) => {
+                const on = block.days.includes(day);
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    aria-pressed={on}
+                    // At least one day stays on
+                    disabled={on && block.days.length === 1}
+                    onClick={() => onChange({ ...block, days: on ? block.days.filter((d) => d !== day) : [...block.days, day].sort((a, b) => WEEK.indexOf(a) - WEEK.indexOf(b)) })}
+                    className={`flex-1 rounded-lg px-1 py-1.5 text-xs font-medium ${on ? 'bg-hob-indigo text-white' : 'border border-gray-200 bg-white text-gray-600'}`}
+                  >
+                    {new Date(Date.UTC(2026, 9, 19 + ((day + 6) % 7))).toLocaleDateString(locale, { weekday: 'short', timeZone: 'UTC' })}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Input label={t('Opens')} type="time" value={block.opens} onChange={(e) => e.target.value && onChange({ ...block, opens: e.target.value })} />
+            <Input label={t('Closes')} type="time" value={block.closes} onChange={(e) => e.target.value && onChange({ ...block, closes: e.target.value })} />
+          </div>
+          {block.opens >= block.closes && <p className="text-xs text-red-600">{t('It must open before it closes.')}</p>}
+          <div className="flex gap-2">
+            <label className="block flex-1 text-sm font-medium text-hob-charcoal">
+              {t('A time every')}
+              <select className={`${selectClass} mt-1`} value={block.stepMinutes ?? 30} onChange={(e) => onChange({ ...block, stepMinutes: Number(e.target.value) })}>
+                {STEPS.map((n) => (
+                  <option key={n} value={n}>{t('{n} min', { n })}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block flex-1 text-sm font-medium text-hob-charcoal">
+              {t('People can book')}
+              <select className={`${selectClass} mt-1`} value={block.daysAhead} onChange={(e) => onChange({ ...block, daysAhead: Number(e.target.value) })}>
+                {[...new Set([...AHEAD, block.daysAhead])].sort((a, b) => a - b).map((n) => (
+                  <option key={n} value={n}>{t('{n} days ahead', { n })}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="rounded-xl bg-gray-50 p-2 text-xs text-gray-600 space-y-1.5">
+            <p>{t('Times are on your clock: {zone}.', { zone: offsetText(block.utcOffset) })}</p>
+            <button type="button" className="font-medium text-hob-indigo" onClick={() => onChange({ ...block, utcOffset: Math.round(-new Date().getTimezoneOffset()) })}>
+              {t("Use this computer's time zone")}
+            </button>
+          </div>
+          <label className="flex items-center gap-2 text-sm text-hob-charcoal">
+            <input type="checkbox" checked={!!block.askPhone} onChange={(e) => onChange({ ...block, askPhone: e.target.checked || undefined })} />
+            {t('Ask for a phone number')}
+          </label>
+          <Input label={t('Button text')} value={block.submitLabel ?? ''} placeholder={t('Book')} onChange={(e) => onChange({ ...block, submitLabel: e.target.value || undefined })} />
+          <Textarea label={t('Message after booking (optional)')} rows={2} value={block.successText ?? ''} onChange={(e) => onChange({ ...block, successText: e.target.value || undefined })} />
+          <p className="text-xs text-gray-500">{t('A booked time is taken for as long as the service lasts. Bookings arrive in Submissions, and you get a message here.')}</p>
         </>
       )}
 

@@ -1,5 +1,10 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Let people book a time in your Mini App': 'Дайте людям записываться на время в вашем Mini App',
+  'New Booking block: people pick a service, a day and a free time, then leave their name': 'Новый блок «Запись»: люди выбирают услугу, день и свободное время и оставляют имя',
+  'Set your services with a price and length, your open days and hours, and how far ahead people can book': 'Задайте услуги с ценой и длительностью, рабочие дни и часы и на сколько дней вперёд можно записаться',
+  'A booked time is taken for as long as the service lasts, so nobody can double-book it': 'Записанное время занято на всё время услуги, поэтому записать двоих на одно время нельзя',
+  'Bookings land in Submissions, and you get a message in the chat': 'Записи попадают в «Заявки», а вам приходит сообщение в чат',
   'Links work in the test chat': 'Ссылки работают в тестовом чате',
   'Link buttons and web addresses in a message now open when you click them while trying your bot': 'Кнопки-ссылки и веб-адреса в сообщении теперь открываются по клику, пока вы пробуете бота',
   'A link that cannot be followed there, like a Telegram-only one, says it will work on the bot': 'Если ссылку там не открыть, например ссылку только для Telegram, чат сообщит, что в боте она сработает',

@@ -296,3 +296,50 @@ describe('the menu button', () => {
     expect(html({ nav: 'tabs', menuPos: 'top-right' })).not.toContain('aria-label="Menu"');
   });
 });
+
+describe('the booking block', () => {
+  const booking: Extract<MiniApp['blocks'][number], { type: 'booking' }> = {
+    id: 'bk',
+    type: 'booking',
+    title: 'Book a visit',
+    formName: 'Bookings',
+    services: [
+      { name: 'Haircut', price: '20 €', minutes: 45 },
+      { name: 'Beard', minutes: 15 },
+    ],
+    days: [1, 2, 3, 4, 5],
+    opens: '09:00',
+    closes: '17:00',
+    daysAhead: 14,
+    utcOffset: 0,
+  };
+
+  it('shows the services with their length and the days to pick from, but no times until a day is chosen', () => {
+    const html = render([booking]);
+    expect(html).toContain('Book a visit');
+    expect(html).toContain('Haircut');
+    expect(html).toContain('20 € · 45 min');
+    expect(html).toContain('15 min');
+    expect(html).not.toContain('09:00');
+    // One button per service and per open day, and the book button waits until everything is picked
+    const buttons = html.match(/aria-pressed/g)?.length ?? 0;
+    expect(buttons).toBeGreaterThanOrEqual(2 + 10);
+    expect(buttons).toBeLessThanOrEqual(2 + 14);
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>Book<\/button>/);
+  });
+
+  it("uses the block's own button text and accent colour", () => {
+    const html = render([{ ...booking, submitLabel: 'Reserve' }]);
+    expect(html).toContain('Reserve');
+    expect(html).toContain('background:#112233');
+  });
+
+  it('lets every part be clicked and styled in the builder', () => {
+    const html = renderToStaticMarkup(
+      <AppRenderer app={{ version: 1, buttonText: 'Open', accent: '#112233', blocks: [{ ...booking, styles: { chip: { radius: 0 }, submit: { bg: '#ff0000' }, title: { color: '#00ff00' } } }] }} stats={stats} handlers={handlers} onSelect={() => {}} />,
+    );
+    for (const part of ['title', 'chip', 'submit']) expect(html).toContain(`data-part="${part}"`);
+    expect(html).toContain('border-radius:0');
+    expect(html).toContain('background:#ff0000');
+  });
+});
