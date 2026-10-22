@@ -1,5 +1,10 @@
 // Account page
 const ru: Record<string, string> = {
+  'Disconnect Telegram?': 'Отключить Telegram?',
+  'Your bots stay in this account. Botsmith will stop messaging you in Telegram about leads and payments, and signing in with Telegram will start a new, empty account. You can connect again any time.': 'Ваши боты останутся в этом аккаунте. Botsmith перестанет писать вам в Telegram о заявках и платежах, а вход через Telegram создаст новый пустой аккаунт. Подключить Telegram снова можно в любой момент.',
+  'Telegram disconnected': 'Telegram отключён',
+  'Could not disconnect Telegram. Try again.': 'Не удалось отключить Telegram. Попробуйте ещё раз.',
+  'Disconnect Telegram': 'Отключить Telegram',
   'Telegram connected': 'Telegram подключён',
   'Could not start connecting Telegram. Try again.': 'Не удалось начать подключение Telegram. Попробуйте ещё раз.',
   'Connected: {name}': 'Подключён: {name}',
