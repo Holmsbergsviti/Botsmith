@@ -253,6 +253,7 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
         ...(result.data.name !== undefined && result.data.name !== bot.name ? { name: result.data.name } : null),
         ...(description !== undefined && (description || null) !== bot.description ? { description } : null),
         ...(shortDescription !== undefined && (shortDescription || null) !== bot.shortDescription ? { shortDescription } : null),
+        ...(result.data.avatarUrl !== undefined && (result.data.avatarUrl || null) !== (bot.avatarUrl || null) ? { photoUrl: result.data.avatarUrl || null } : null),
       });
       if (problems.length) warning = `Saved, but Telegram did not take: ${problems.join('; ')}`;
     }

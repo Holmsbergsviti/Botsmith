@@ -10,6 +10,7 @@ import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import Navbar from '../components/layout/Navbar';
 import InfoTip from '../components/InfoTip';
+import ImageField from '../components/ImageField';
 import PublishDialog from '../components/PublishDialog';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
@@ -51,7 +52,7 @@ export default function BotEditorPage() {
   const [searchParams] = useSearchParams();
   const [publishing, setPublishing] = useState(searchParams.get('publish') === '1');
   const [editSettings, setEditSettings] = useState(false);
-  const [settingsForm, setSettingsForm] = useState({ name: '', welcomeMessage: '', description: '', shortDescription: '' });
+  const [settingsForm, setSettingsForm] = useState({ name: '', welcomeMessage: '', description: '', shortDescription: '', avatarUrl: '' });
   const [savingSettings, setSavingSettings] = useState(false);
   const [toggling, setToggling] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -80,6 +81,7 @@ export default function BotEditorPage() {
       welcomeMessage: botData.welcomeMessage,
       description: botData.description ?? '',
       shortDescription: botData.shortDescription ?? '',
+      avatarUrl: botData.avatarUrl ?? '',
     });
     setEditSettings(true);
   };
@@ -92,6 +94,7 @@ export default function BotEditorPage() {
         welcomeMessage: settingsForm.welcomeMessage,
         description: settingsForm.description,
         shortDescription: settingsForm.shortDescription,
+        avatarUrl: settingsForm.avatarUrl.trim() || null,
       });
       qc.invalidateQueries({ queryKey: ['bot', id] });
       qc.invalidateQueries({ queryKey: ['bots'] });
@@ -314,6 +317,16 @@ export default function BotEditorPage() {
                   hint={t('{count} of 120. Shown on the bot\'s profile and when it is shared.', { count: settingsForm.shortDescription.length })}
                   onChange={(e) => setSettingsForm((s) => ({ ...s, shortDescription: e.target.value }))}
                 />
+                <ImageField
+                  label={t('Profile picture')}
+                  value={settingsForm.avatarUrl}
+                  onValue={(avatarUrl) => setSettingsForm((s) => ({ ...s, avatarUrl }))}
+                  hint={t('The round picture at the top of the chat. A JPG or PNG, square works best.')}
+                />
+                <p className="text-xs text-gray-500">
+                  {t('The big picture above the text can only be changed in BotFather: send /setdescriptionpic to')}{' '}
+                  <a href="https://t.me/BotFather" target="_blank" rel="noreferrer" className="font-semibold text-hob-indigo underline">@BotFather</a>.
+                </p>
                 {/* How it looks in Telegram */}
                 <div className="mx-auto max-w-xs rounded-2xl bg-[#17212b] p-3 text-white" aria-hidden>
                   <div className="overflow-hidden rounded-xl bg-[#1f2c3a]">

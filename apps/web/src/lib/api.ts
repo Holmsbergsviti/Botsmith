@@ -84,7 +84,7 @@ export const botsApi = {
   /** Connect a practice bot to a real Telegram bot and put it live */
   connect: (id: string, token: string, startFresh?: boolean) =>
     api.post<{ bot: { id: string; username?: string; isActive: boolean } }>(`/bots/${id}/connect`, { token, startFresh }),
-  update: (id: string, data: Partial<Pick<Bot, 'name' | 'welcomeMessage' | 'avatarUrl'>> & { description?: string; shortDescription?: string }) =>
+  update: (id: string, data: Partial<Pick<Bot, 'name' | 'welcomeMessage'>> & { avatarUrl?: string | null; description?: string; shortDescription?: string }) =>
     api.patch<{ bot: Bot; warning?: string }>(`/bots/${id}`, data),
   delete: (id: string) => api.delete(`/bots/${id}`),
   activate: (id: string) => api.post<{ bot: Pick<Bot, 'id' | 'isActive'> }>(`/bots/${id}/activate`),

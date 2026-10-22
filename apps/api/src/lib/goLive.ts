@@ -25,10 +25,11 @@ export async function goLive(fastify: FastifyInstance, bot: Bot, token: string, 
   if (app && url?.startsWith('https://')) {
     await setMenuButtonWebApp(token, app.buttonText, url).catch((err) => fastify.log.warn({ err }, 'setChatMenuButton failed'));
   }
-  // The start screen and profile texts written while it was a draft
+  // The start screen, profile texts and picture chosen while it was a draft
   const problems = await syncProfile(token, {
     ...(connected.description ? { description: connected.description } : null),
     ...(connected.shortDescription ? { shortDescription: connected.shortDescription } : null),
+    ...(connected.avatarUrl ? { photoUrl: connected.avatarUrl } : null),
   });
   if (problems.length) fastify.log.warn({ problems }, 'Bot profile texts were not set');
   return connected;

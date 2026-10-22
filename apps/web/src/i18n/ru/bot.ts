@@ -1,4 +1,7 @@
 const ru: Record<string, string> = {
+  'Profile picture': 'Фото профиля',
+  'The round picture at the top of the chat. A JPG or PNG, square works best.': 'Круглое фото вверху чата. JPG или PNG, лучше квадратное.',
+  'The big picture above the text can only be changed in BotFather: send /setdescriptionpic to': 'Большую картинку над текстом можно поменять только в BotFather: отправьте /setdescriptionpic боту',
   'Start screen': 'Стартовый экран',
   'What people see in Telegram before they press Start. It is sent to Telegram when you publish.': 'Что люди видят в Telegram до нажатия «Start». Текст отправится в Telegram при публикации.',
   'What people see in Telegram before they press Start. Saving updates it in Telegram.': 'Что люди видят в Telegram до нажатия «Start». При сохранении текст обновится в Telegram.',
