@@ -84,3 +84,18 @@ export async function linkTelegramToAccount(fastify: FastifyInstance, accountId:
     return { ok: true, movedBots };
   });
 }
+
+export type UnlinkResult = { ok: true } | { ok: false; reason: 'not-found' | 'not-linked' | 'only-sign-in' };
+
+/**
+ * Take the Telegram account off a Botsmith account. Refused when Telegram is the only way into the account (one
+ * made through Telegram), because nobody could sign in again. Bots stay with the account.
+ */
+export async function unlinkTelegram(fastify: FastifyInstance, userId: string): Promise<UnlinkResult> {
+  const user = await fastify.prisma.user.findUnique({ where: { id: userId }, select: { telegramId: true, email: true, googleId: true, passwordHash: true } });
+  if (!user) return { ok: false, reason: 'not-found' };
+  if (!user.telegramId) return { ok: false, reason: 'not-linked' };
+  if (!user.email && !user.googleId && !user.passwordHash) return { ok: false, reason: 'only-sign-in' };
+  await fastify.prisma.user.update({ where: { id: userId }, data: { telegramId: null, telegramName: null } });
+  return { ok: true };
+}

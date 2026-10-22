@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { betterPlan, linkTelegramToAccount, maskEmail, splitRows } from './accountLink.js';
+import { betterPlan, linkTelegramToAccount, maskEmail, splitRows, unlinkTelegram } from './accountLink.js';
 
 describe('splitRows', () => {
   it('moves rows this account lacks and drops the ones it has', () => {
@@ -151,5 +151,38 @@ describe('linkTelegramToAccount', () => {
     expect(await linkTelegramToAccount(fakeFastify({ users: [{ ...web, telegramId: '777' }] }), 'web', tg)).toEqual({ ok: false, reason: 'already-linked' });
     expect(await linkTelegramToAccount(fakeFastify({ users: [{ ...web, telegramId: '999' }] }), 'web', tg)).toEqual({ ok: false, reason: 'other-telegram' });
     expect(await linkTelegramToAccount(fakeFastify({ users: [] }), 'web', tg)).toEqual({ ok: false, reason: 'not-found' });
+  });
+});
+
+describe('unlinkTelegram', () => {
+  const linked = { ...web, telegramId: '777', telegramName: 'Alex Doe' };
+
+  it('takes Telegram off an account that has another way in, and keeps everything else', async () => {
+    for (const how of [{}, { email: null, googleId: null, passwordHash: 'hash' }, { email: null, googleId: 'g1' }]) {
+      const users = [{ ...linked, ...how }];
+      const bots = [{ id: 'b1', userId: 'web' }];
+      expect(await unlinkTelegram(fakeFastify({ users, bots }), 'web')).toEqual({ ok: true });
+      expect(users[0]).toMatchObject({ telegramId: null, telegramName: null });
+      expect(users[0]).toMatchObject({ id: 'web', plan: 'FREE' });
+      expect(bots).toEqual([{ id: 'b1', userId: 'web' }]);
+    }
+  });
+
+  it('lets the same Telegram connect again afterwards', async () => {
+    const users = [{ ...linked }];
+    await unlinkTelegram(fakeFastify({ users }), 'web');
+    expect(await linkTelegramToAccount(fakeFastify({ users }), 'web', tg)).toEqual({ ok: true, movedBots: 0 });
+    expect(users[0]).toMatchObject({ telegramId: '777' });
+  });
+
+  it('refuses when Telegram is the only way into the account', async () => {
+    const users = [born({ telegramName: 'Alex Doe' })];
+    expect(await unlinkTelegram(fakeFastify({ users }), 'tgacc')).toEqual({ ok: false, reason: 'only-sign-in' });
+    expect(users[0]).toMatchObject({ telegramId: '777' });
+  });
+
+  it('says so when nothing is connected or the account is gone', async () => {
+    expect(await unlinkTelegram(fakeFastify({ users: [{ ...web }] }), 'web')).toEqual({ ok: false, reason: 'not-linked' });
+    expect(await unlinkTelegram(fakeFastify({ users: [] }), 'web')).toEqual({ ok: false, reason: 'not-found' });
   });
 });
