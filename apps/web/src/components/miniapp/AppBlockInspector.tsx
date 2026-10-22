@@ -1,7 +1,7 @@
 import React from 'react';
 import ImageField from '../ImageField';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
-import { GRID_COLUMNS, HOME_PAGE, appFieldTypes, blockHeights, blockStart, blockWidths, centeredStart, widthSpans, type AppBlock, type BlockHeight, type BlockWidth } from '@hob/flow';
+import { GRID_COLUMNS, HOME_PAGE, MIN_HEIGHT_PX, MIN_SPAN, appFieldTypes, blockHeightPx, blockHeights, blockSpan, blockStart, blockWidths, centeredStart, heightPixels, widthSpans, type AppBlock, type BlockHeight, type BlockWidth } from '@hob/flow';
 import Input from '../ui/Input';
 import Textarea from '../ui/Textarea';
 import Button from '../ui/Button';
@@ -437,18 +437,25 @@ function toLocalInput(d: Date): string {
 
 const WIDTH_LABEL: Record<BlockWidth, string> = { full: 'Full', twothirds: '⅔', half: '½', third: '⅓' };
 const HEIGHT_LABEL: Record<BlockHeight | 'auto', string> = { auto: 'Auto', small: 'S', medium: 'M', large: 'L' };
+const percent = (columns: number) => Math.round((columns / GRID_COLUMNS) * 100);
+const columns = (percentage: number) => Math.round((percentage / 100) * GRID_COLUMNS);
 
-/** Width (how much of the row) and height of any block. Blocks narrower than a row sit side by side. */
+/** Width (how much of the row), position and height of any block, to the exact size. Blocks narrower than a row sit side by side. */
 function SizeControls({ block, onChange }: { block: AppBlock; onChange: (block: AppBlock) => void }) {
   const { t } = useT();
-  const width = block.width ?? 'full';
-  const height = block.height ?? 'auto';
-  const span = widthSpans[width];
+  const span = blockSpan(block);
+  const px = blockHeightPx(block);
   const start = blockStart(block);
-  const centered = centeredStart(block.width);
-  const place = (col: number | undefined) => onChange({ ...block, col });
+  // The older preset fields are replaced by the exact ones as soon as a size is changed
+  const resize = (patch: { w?: number; x?: number; h?: number }) => onChange({ ...block, width: undefined, col: undefined, height: undefined, w: block.w ?? (span < GRID_COLUMNS ? span : undefined), x: start, h: px, ...patch });
+  const setWidth = (cols: number) => {
+    const w = Math.min(Math.max(cols, MIN_SPAN), GRID_COLUMNS);
+    resize({ w: w >= GRID_COLUMNS ? undefined : w, x: w >= GRID_COLUMNS || start === undefined ? undefined : Math.min(start, GRID_COLUMNS - w + 1) });
+  };
+  const place = (x: number | undefined) => resize({ x });
   const segment = (active: boolean) =>
     `flex-1 px-2 py-1.5 text-sm rounded-lg ${active ? 'bg-hob-indigo text-white' : 'text-gray-600 hover:text-hob-indigo'}`;
+  const range = 'w-full accent-hob-indigo';
   return (
     <div className="space-y-3 border-t border-gray-100 pt-4">
       <p className="text-sm font-semibold text-hob-charcoal">{t('Size')}</p>
@@ -456,38 +463,69 @@ function SizeControls({ block, onChange }: { block: AppBlock; onChange: (block: 
         <p className="mb-1 text-xs text-gray-500">{t('Width. Narrow blocks sit side by side.')}</p>
         <div className="flex gap-1 rounded-xl border border-gray-200 bg-white p-0.5" role="group" aria-label={t('Width')}>
           {blockWidths.map((w) => (
-            <button key={w} type="button" aria-pressed={width === w} className={segment(width === w)} onClick={() => onChange({ ...block, width: w === 'full' ? undefined : w, col: blockStart({ width: w, col: block.col }) })}>
+            <button key={w} type="button" aria-pressed={span === widthSpans[w]} className={segment(span === widthSpans[w])} onClick={() => setWidth(widthSpans[w])}>
               {w === 'full' ? t('Full') : WIDTH_LABEL[w]}
             </button>
           ))}
         </div>
+        <div className="mt-2 flex items-center gap-3">
+          <input type="range" className={range} aria-label={t('Width')} min={percent(MIN_SPAN)} max={100} value={percent(span)} onChange={(e) => setWidth(columns(Number(e.target.value)))} />
+          <span className="w-12 shrink-0 text-right text-sm tabular-nums text-gray-600">{percent(span)}%</span>
+        </div>
       </div>
-      {width !== 'full' && (
+      {span < GRID_COLUMNS && (
         <div>
           <p className="mb-1 text-xs text-gray-500">{t('Position in the row. Auto follows the block before it.')}</p>
           <div className="flex gap-1 rounded-xl border border-gray-200 bg-white p-0.5" role="group" aria-label={t('Position')}>
-            <button type="button" aria-label={t('Move left')} title={t('Move left')} className={`${segment(false)} flex-none px-2`} onClick={() => place(Math.max((start ?? 1) - 1, 1))}>
+            <button type="button" aria-label={t('Move left')} title={t('Move left')} className={`${segment(false)} flex-none px-2`} onClick={() => place(Math.max((start ?? 1) - 3, 1))}>
               <ChevronLeft className="mx-auto w-4 h-4" />
             </button>
-            {([['auto', undefined], ['left', 1], ['center', centered], ['right', GRID_COLUMNS - span + 1]] as const).map(([key, col]) => (
-              <button key={key} type="button" aria-pressed={start === col} className={segment(start === col)} onClick={() => place(col)}>
+            {([['auto', undefined], ['left', 1], ['center', centeredStart(span)], ['right', GRID_COLUMNS - span + 1]] as const).map(([key, x]) => (
+              <button key={key} type="button" aria-pressed={start === x} className={segment(start === x)} onClick={() => place(x)}>
                 {key === 'auto' ? t('Auto') : key === 'left' ? t('Left') : key === 'center' ? t('Center') : t('Right')}
               </button>
             ))}
-            <button type="button" aria-label={t('Move right')} title={t('Move right')} className={`${segment(false)} flex-none px-2`} onClick={() => place(Math.min((start ?? 1) + 1, GRID_COLUMNS - span + 1))}>
+            <button type="button" aria-label={t('Move right')} title={t('Move right')} className={`${segment(false)} flex-none px-2`} onClick={() => place(Math.min((start ?? 1) + 3, GRID_COLUMNS - span + 1))}>
               <ChevronRight className="mx-auto w-4 h-4" />
             </button>
+          </div>
+          <div className="mt-2 flex items-center gap-3">
+            <input
+              type="range"
+              className={range}
+              aria-label={t('Position')}
+              min={0}
+              max={GRID_COLUMNS - span}
+              value={(start ?? 1) - 1}
+              onChange={(e) => place(Number(e.target.value) + 1)}
+            />
+            <span className="w-12 shrink-0 text-right text-sm tabular-nums text-gray-600">{start === undefined ? t('Auto') : `${percent(start - 1)}%`}</span>
           </div>
         </div>
       )}
       <div>
         <p className="mb-1 text-xs text-gray-500">{t('Height. Pictures and videos are cropped to fit.')}</p>
         <div className="flex gap-1 rounded-xl border border-gray-200 bg-white p-0.5" role="group" aria-label={t('Height')}>
-          {(['auto', ...blockHeights] as const).map((h) => (
-            <button key={h} type="button" aria-pressed={height === h} className={segment(height === h)} onClick={() => onChange({ ...block, height: h === 'auto' ? undefined : h })}>
-              {h === 'auto' ? t('Auto') : HEIGHT_LABEL[h]}
-            </button>
-          ))}
+          {(['auto', ...blockHeights] as const).map((h) => {
+            const value = h === 'auto' ? undefined : heightPixels[h];
+            return (
+              <button key={h} type="button" aria-pressed={px === value} className={segment(px === value)} onClick={() => resize({ h: value })}>
+                {h === 'auto' ? t('Auto') : HEIGHT_LABEL[h]}
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-2 flex items-center gap-3">
+          <input
+            type="range"
+            className={range}
+            aria-label={t('Height')}
+            min={MIN_HEIGHT_PX}
+            max={600}
+            value={Math.min(px ?? MIN_HEIGHT_PX, 600)}
+            onChange={(e) => resize({ h: Number(e.target.value) })}
+          />
+          <span className="w-12 shrink-0 text-right text-sm tabular-nums text-gray-600">{px === undefined ? t('Auto') : `${px} px`}</span>
         </div>
       </div>
       <p className="text-xs text-gray-400">{t('You can also drag the blue handles on the selected block in the preview.')}</p>

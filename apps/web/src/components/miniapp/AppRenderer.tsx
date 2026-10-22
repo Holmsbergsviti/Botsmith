@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Copy, Menu, Plus, Trash2, X } from 'lucide-react';
-import { GRID_COLUMNS, HOME_PAGE, appPages, blockStart, blockWidths, videoEmbedUrl, widthSpans, type AppBlock, type AppListOp, type ListItemView, type AppStats, type BlockHeight, type BlockWidth, type MiniApp } from '@hob/flow';
+import { GRID_COLUMNS, HOME_PAGE, MAX_HEIGHT_PX, MIN_HEIGHT_PX, MIN_SPAN, appPages, blockHeightPx, blockSpan, blockStart, videoEmbedUrl, type AppBlock, type AppListOp, type ListItemView, type AppStats, type MiniApp } from '@hob/flow';
 import SortableList from '../ui/SortableList';
 import { useT } from '../../i18n';
 
@@ -14,6 +14,16 @@ export interface AppHandlers {
   onList?: (blockId: string, op: AppListOp) => Promise<ListItemView[]>;
   onLink: (url: string) => void;
   onClose: () => void;
+}
+
+/** A new size for a block: any width (columns of 120), start and height (pixels). The older preset fields are cleared. */
+export interface SizePatch {
+  w?: number;
+  x?: number;
+  h?: number;
+  width?: undefined;
+  height?: undefined;
+  col?: undefined;
 }
 
 interface Props {
@@ -36,23 +46,35 @@ interface Props {
     duplicate: (id: string) => void;
     remove: (id: string) => void;
     /** Resize: drag the block's left or right edge (width, and where it starts) or its bottom edge (height) */
-    resize: (id: string, patch: { width?: BlockWidth; height?: BlockHeight; col?: number }) => void;
+    resize: (id: string, patch: SizePatch) => void;
   };
 }
 
-// Blocks sit on a twelve-column grid: a block takes 12 (full), 8 (two thirds), 6 (half) or 4 (a third) of them,
-// starting at its own column when it has one (left, centred, right...) or right after the previous block
+// Blocks sit on a grid of 120 columns: a block takes as many as its width needs, starting at its own
+// column when it has one (left, centred, right, anywhere) or right after the previous block.
+// Each block sits in a cell with 8px of padding all round, which makes the 16px gap between blocks.
 const gridColumn = (block: AppBlock): string => {
-  const span = widthSpans[block.width ?? 'full'];
+  const span = blockSpan(block);
   const start = blockStart(block);
   return start ? `${start} / span ${span}` : `span ${span}`;
 };
-const WIDTH_SPANS = blockWidths.map((w): [BlockWidth, number] => [w, widthSpans[w]]);
-const MIN_HEIGHT: Record<BlockHeight, string> = { small: '6rem', medium: '10rem', large: '16rem' };
-// Heights of pictures and videos (a header's round picture and a gallery's tiles scale with it)
-const MEDIA_HEIGHT: Record<BlockHeight, string> = { small: 'h-28', medium: 'h-44', large: 'h-72' };
-const HEIGHT_PX: [BlockHeight, number][] = [['small', 112], ['medium', 176], ['large', 288]];
-const nearest = <V,>(options: [V, number][], target: number): V => options.reduce((best, o) => (Math.abs(o[1] - target) < Math.abs(best[1] - target) ? o : best))[0];
+const CELL_PAD = 8;
+const cellStyle = (block: AppBlock): React.CSSProperties => ({ gridColumn: gridColumn(block), padding: CELL_PAD });
+const gridStyle: React.CSSProperties = { gridTemplateColumns: `repeat(${GRID_COLUMNS}, minmax(0, 1fr))` };
+/** Dragging a width or height edge sticks to these when it comes close, so the usual sizes are easy to hit */
+const SNAP_SPANS = [40, 60, 80, 120];
+const SNAP_HEIGHTS = [112, 176, 288];
+const snap = (value: number, targets: number[], tolerance: number) => targets.find((n) => Math.abs(n - value) <= tolerance) ?? value;
+const clamp = (n: number, min: number, max: number) => Math.min(Math.max(n, min), max);
+/** Pictures and videos become as tall as the block; a header's round picture steps through three sizes */
+const mediaStyle = (block: AppBlock): React.CSSProperties | undefined => {
+  const px = blockHeightPx(block);
+  return px ? { height: px } : undefined;
+};
+const roundSize = (block: AppBlock) => {
+  const px = blockHeightPx(block);
+  return px === undefined ? 'w-24 h-24' : px <= 130 ? 'w-16 h-16' : px >= 260 ? 'w-40 h-40' : 'w-24 h-24';
+};
 
 // Telegram passes its theme as CSS variables; fall back to a light theme elsewhere
 const T = {
@@ -82,51 +104,52 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
   };
   const nav = pages.length > 1 ? (app.nav ?? 'menu') : null;
 
-  // Drag a block's left or right edge: it snaps to a third, half, two thirds or the full row, and the
-  // edge you did not touch stays where it is, so a block can grow or shrink towards either side
+  // Drag a block's left or right edge to any width. The edge you did not touch stays where it is, so a block
+  // can grow or shrink towards either side. It sticks to a third, half, two thirds and the full row when close.
   const dragWidth = (e: React.PointerEvent, block: AppBlock, side: 'left' | 'right') => {
     e.preventDefault();
     e.stopPropagation();
-    const grid = (e.currentTarget as HTMLElement).closest('.grid');
-    const el = (e.currentTarget as HTMLElement).closest('[data-block]');
-    if (!grid || !el || !controls) return;
+    const cell = (e.currentTarget as HTMLElement).closest('[data-block]')?.parentElement;
+    const grid = cell?.parentElement;
+    if (!cell || !grid || !controls) return;
     const row = grid.getBoundingClientRect();
-    const box = el.getBoundingClientRect();
-    const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
-    const step = (row.width + gap) / GRID_COLUMNS;
+    const box = cell.getBoundingClientRect();
+    const step = row.width / GRID_COLUMNS;
     const startCol = Math.round((box.left - row.left) / step) + 1;
-    const endCol = Math.round((box.right - row.left + gap) / step); // last column the block covers
-    let last = `${block.width ?? 'full'}/${block.col ?? ''}`;
+    const endCol = Math.round((box.right - row.left) / step); // last column the block covers
+    const placed = block.x !== undefined || block.col !== undefined;
+    let last = '';
     const move = (ev: PointerEvent) => {
-      const room = side === 'right' ? Math.max(GRID_COLUMNS - startCol + 1, 4) : Math.max(endCol, 4);
-      const options = WIDTH_SPANS.filter(([, n]) => n <= room);
-      const width =
-        side === 'right'
-          ? nearest(options, (ev.clientX - box.left + gap) / step)
-          : nearest(options, endCol - Math.min(Math.max(Math.round((ev.clientX - row.left) / step) + 1, 1), endCol - 3) + 1);
-      const n = widthSpans[width];
-      const col = n >= GRID_COLUMNS ? undefined : side === 'left' ? endCol - n + 1 : block.col === undefined ? undefined : startCol;
-      const key = `${width}/${col ?? ''}`;
+      // The pointer is on the block's own edge, CELL_PAD inside its cell
+      const edge = (ev.clientX + (side === 'right' ? CELL_PAD : -CELL_PAD) - row.left) / step;
+      const span = snap(
+        side === 'right' ? clamp(Math.round(edge) - startCol + 1, MIN_SPAN, GRID_COLUMNS - startCol + 1) : clamp(endCol - Math.round(edge), MIN_SPAN, endCol),
+        SNAP_SPANS.filter((n) => n <= (side === 'right' ? GRID_COLUMNS - startCol + 1 : endCol)),
+        3,
+      );
+      const full = span >= GRID_COLUMNS;
+      const x = full ? undefined : side === 'left' ? endCol - span + 1 : placed ? startCol : undefined;
+      const key = `${span}/${x ?? ''}`;
       if (key !== last) {
         last = key;
-        controls.resize(block.id, { width, col });
+        controls.resize(block.id, { w: full ? undefined : span, x, width: undefined, col: undefined });
       }
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', () => window.removeEventListener('pointermove', move), { once: true });
   };
-  // Drag the bottom edge: the block becomes small, medium or large
+  // Drag the bottom edge to any height
   const dragHeight = (e: React.PointerEvent, block: AppBlock) => {
     e.preventDefault();
     e.stopPropagation();
     const top = (e.currentTarget as HTMLElement).closest('[data-block]')?.getBoundingClientRect().top;
     if (top === undefined || !controls) return;
-    let last = block.height;
+    let last: number | undefined;
     const move = (ev: PointerEvent) => {
-      const height = nearest(HEIGHT_PX, ev.clientY - top);
-      if (height !== last) {
-        last = height;
-        controls.resize(block.id, { height });
+      const h = snap(clamp(Math.round(ev.clientY - top), MIN_HEIGHT_PX, MAX_HEIGHT_PX), SNAP_HEIGHTS, 8);
+      if (h !== last) {
+        last = h;
+        controls.resize(block.id, { h, height: undefined });
       }
     };
     window.addEventListener('pointermove', move);
@@ -135,9 +158,8 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
 
   const wrap = (block: AppBlock, index: number, handle?: React.ReactNode) => (
     <div
-      key={block.id}
       data-block
-      style={{ ...(block.height ? { minHeight: MIN_HEIGHT[block.height] } : null), ...(preview ? null : { gridColumn: gridColumn(block) }) }}
+      style={blockHeightPx(block) ? { minHeight: blockHeightPx(block) } : undefined}
       onClickCapture={
         preview
           ? (e) => {
@@ -251,17 +273,22 @@ export default function AppRenderer({ app, stats, handlers, selectedId, onSelect
       )}
       {onReorder ? (
         <SortableList
-          className="grid grid-cols-12 gap-4"
+          className="grid -m-2"
+          style={gridStyle}
           grid
           items={blocks}
           getId={(b) => b.id}
           onReorder={onReorder}
-          itemStyle={(b) => ({ gridColumn: gridColumn(b) })}
+          itemStyle={cellStyle}
           renderItem={(block, i, handle) => wrap(block, i, handle)}
         />
       ) : (
-        <div className="grid grid-cols-12 gap-4">
-          {blocks.map((block, i) => wrap(block, i))}
+        <div className="grid -m-2" style={gridStyle}>
+          {blocks.map((block, i) => (
+            <div key={block.id} style={cellStyle(block)}>
+              {wrap(block, i)}
+            </div>
+          ))}
         </div>
       )}
       {preview && controls && (
@@ -314,7 +341,7 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
             <img
               src={block.imageUrl}
               alt=""
-              className={`mx-auto rounded-full object-cover ${block.height === 'small' ? 'w-16 h-16' : block.height === 'large' ? 'w-40 h-40' : 'w-24 h-24'}`}
+              className={`mx-auto rounded-full object-cover ${roundSize(block)}`}
             />
           )}
           <h1 className="text-2xl font-bold" style={{ fontFamily: 'inherit' }}>{block.title}</h1>
@@ -326,7 +353,7 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
     case 'image':
       return (
         <figure>
-          <img src={block.url} alt={block.caption ?? ''} className={`w-full rounded-xl object-cover ${block.height ? MEDIA_HEIGHT[block.height] : ''}`} />
+          <img src={block.url} alt={block.caption ?? ''} className="w-full rounded-xl object-cover" style={mediaStyle(block)} />
           {block.caption && <figcaption style={{ color: T.hint }} className="text-xs mt-1 text-center">{block.caption}</figcaption>}
         </figure>
       );
@@ -405,7 +432,7 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
         <div className="grid grid-cols-2 gap-2">
           {block.images.map((image, i) => (
             <figure key={i}>
-              <img src={image.url} alt={image.caption ?? ''} className={`w-full rounded-xl object-cover ${block.height ? MEDIA_HEIGHT[block.height] : 'aspect-square'}`} />
+              <img src={image.url} alt={image.caption ?? ''} className={`w-full rounded-xl object-cover ${blockHeightPx(block) ? '' : 'aspect-square'}`} style={mediaStyle(block)} />
               {image.caption && <figcaption style={{ color: T.hint }} className="text-xs mt-1 text-center">{image.caption}</figcaption>}
             </figure>
           ))}
@@ -439,12 +466,13 @@ function Block({ block, app, stats, handlers, onPage }: { block: AppBlock; app: 
             <iframe
               src={embed}
               title={block.caption ?? t('Video')}
-              className={`w-full rounded-xl ${block.height ? MEDIA_HEIGHT[block.height] : 'aspect-video'}`}
+              className={`w-full rounded-xl ${blockHeightPx(block) ? '' : 'aspect-video'}`}
+              style={mediaStyle(block)}
               allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
               allowFullScreen
             />
           ) : (
-            <video src={block.url} controls playsInline className={`w-full rounded-xl object-cover ${block.height ? MEDIA_HEIGHT[block.height] : ''}`} />
+            <video src={block.url} controls playsInline className="w-full rounded-xl object-cover" style={mediaStyle(block)} />
           )}
           {block.caption && <figcaption style={{ color: T.hint }} className="text-xs mt-1 text-center">{block.caption}</figcaption>}
         </figure>
