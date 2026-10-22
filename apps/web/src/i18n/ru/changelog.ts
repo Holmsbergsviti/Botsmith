@@ -1,5 +1,10 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Bold, italic and more in your messages and app texts': 'Жирный, курсив и другое в сообщениях и текстах приложения',
+  'Select words in a chat message, a question or an app text block and press Bold, Italic, Underline, Strikethrough, Spoiler, Code or Link (or Ctrl/Cmd+B, I, U)': 'Выделите слова в сообщении чата, вопросе или текстовом блоке приложения и нажмите «Жирный», «Курсив», «Подчёркнутый», «Зачёркнутый», «Спойлер», «Код» или «Ссылка» (или Ctrl/Cmd+B, I, U)',
+  'A small preview under the box shows how it will look. In Telegram it is sent as real formatting; in the test chat and the Mini App it looks the same': 'Небольшой предпросмотр под полем показывает, как это будет выглядеть. В Telegram текст уходит с настоящим форматированием, а в тестовом чате и Mini App выглядит так же',
+  'What people answer can never change the formatting of your message': 'То, что отвечают люди, никогда не изменит оформление вашего сообщения',
+  'The marks are plain characters, like **bold** and __italic__, so you can also type them anywhere in the app builder': 'Отметки — обычные символы, например **жирный** и __курсив__, поэтому их можно вводить и вручную в любом тексте конструктора приложения',
   'Set your bot\'s profile picture from Botsmith': 'Задавайте фото профиля бота прямо в Botsmith',
   'In Bot settings, Start screen, choose a profile picture: it is set in Telegram when you save (or when you publish a draft)': 'В настройках бота, «Стартовый экран», выберите фото профиля: оно установится в Telegram при сохранении (или при публикации черновика)',
   'The big picture above the start text can only be changed in BotFather with /setdescriptionpic: Telegram offers no other way': 'Большую картинку над стартовым текстом можно поменять только в BotFather командой /setdescriptionpic: других способов у Telegram нет',

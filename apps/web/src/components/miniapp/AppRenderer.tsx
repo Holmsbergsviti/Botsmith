@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { ChevronDown, ChevronUp, Copy, Menu, Plus, Trash2, X } from 'lucide-react';
 import { BLOCK_PART, GRID_COLUMNS, allBlocks, resolveBooking, HOME_PAGE, MAX_HEIGHT_PX, MIN_HEIGHT_PX, appPages, blockHeightPx, blockSpan, blockStart, bookingDates, bookingSlots, heightPresetPx, partStyle, rowGroup, rowPart, videoEmbedUrl, type AnimDelay, type AnimSpeed, type AppBlock, type AppListOp, type ListItemView, type AppStats, type BlockAnimation, type MiniApp, type MyBooking, type PartStyle, type SizePatch } from '@hob/flow';
 import SortableList from '../ui/SortableList';
+import RichText from '../RichText';
 import { SNAP_PIXELS, clamp, dragEdge, snap } from './resize';
 import { fontsUrl, partCss, usedFonts } from './partStyle';
 import { hasPickableParts } from './parts';
@@ -587,7 +588,8 @@ function Part({
     <Tag {...props}>
       {icon && look?.iconSide !== 'right' && <Icon style={look} />}
       {icon && (look?.emoji || look?.imageUrl) && look.iconSide !== 'right' ? ' ' : null}
-      {children}
+      {/* Words with bold, italic and the like in them (see RichText) show as formatted, in every part */}
+      {typeof children === 'string' ? <RichText text={children} /> : children}
       {icon && (look?.emoji || look?.imageUrl) && look.iconSide === 'right' ? ' ' : null}
       {icon && look?.iconSide === 'right' && <Icon style={look} />}
     </Tag>

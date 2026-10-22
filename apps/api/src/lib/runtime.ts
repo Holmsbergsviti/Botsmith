@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { isPublicHttpsUrl, resolvesToPublicAddress } from './netSafety.js';
 import { Prisma } from '@hob/db';
-import { flowSchema, newSession, step, type Flow, type FlowEvent, type Session } from '@hob/flow';
+import { flowSchema, newSession, step, stripRich, type Flow, type FlowEvent, type Session } from '@hob/flow';
 import { botApi, sendFlowMessage, sendInvoice } from './telegram.js';
 import { sendMembershipOffer } from './memberships.js';
 import { loadPublishedApp, miniAppUrl } from './app.js';
@@ -144,7 +144,7 @@ export async function runFlow(
           const buttons = resolveOwnApp(action.buttons, appUrl);
           await sendFlowMessage(ctx.token, ctx.chatId, { ...action, buttons, keyboard: buttons ? action.keyboard : undefined });
           await fastify.prisma.message.create({
-            data: { botId: ctx.botId, botUserId: ctx.botUserId, direction: 'OUT', text: action.text },
+            data: { botId: ctx.botId, botUserId: ctx.botUserId, direction: 'OUT', text: action.rich ? stripRich(action.text) : action.text },
           });
           break;
         }

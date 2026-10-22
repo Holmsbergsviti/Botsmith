@@ -3,6 +3,7 @@ import { RotateCcw, Send } from 'lucide-react';
 import { LIST_DEFAULTS, MAX_ITEMS, cleanText, newSession, renderList, step, type Action, type Flow, type FlowEvent, type OutButton, type Session } from '@hob/flow';
 import { useT, type TFn } from '../../i18n';
 import { linkTarget, splitLinks } from './links';
+import RichText from '../RichText';
 
 // Runs the flow in the browser with the same engine the live bot uses, so people
 // can try their bot without Telegram. Payments and saved answers are simulated.
@@ -18,7 +19,7 @@ type ListRef = { nodeId: string; list: string; title?: string; emptyText?: strin
 type Bubble =
   | { from: 'user'; text: string }
   | { from: 'list'; ref: ListRef }
-  | { from: 'bot'; text: string; imageUrl?: string; buttons?: OutButton[]; inline: boolean }
+  | { from: 'bot'; text: string; rich?: boolean; imageUrl?: string; buttons?: OutButton[]; inline: boolean }
   | { from: 'system'; text: string };
 
 interface Props {
@@ -224,7 +225,7 @@ export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
               <div className="rounded-2xl rounded-bl-sm bg-white shadow-sm overflow-hidden">
                 {b.imageUrl && <img src={b.imageUrl} alt="" className="w-full max-h-48 object-cover" />}
                 <p className="px-3 py-1.5 text-sm whitespace-pre-wrap break-words">
-                  {splitLinks(b.text).map((part, k) =>
+                  {b.rich ? <RichText text={b.text} autolink /> : splitLinks(b.text).map((part, k) =>
                     part.href ? (
                       <a key={k} href={part.href} target="_blank" rel="noopener noreferrer" className="text-sky-700 underline">
                         {part.text}
@@ -315,7 +316,7 @@ function render(action: Action, setKeyboard: (k: OutButton[]) => void, t: TFn): 
     case 'send':
       if (action.keyboard === 'reply') setKeyboard((action.buttons ?? []).filter((b) => !b.url || b.app || b.ownApp));
       return [
-        { from: 'bot', text: action.text, imageUrl: action.imageUrl, buttons: action.buttons, inline: action.keyboard !== 'reply' },
+        { from: 'bot', text: action.text, rich: action.rich, imageUrl: action.imageUrl, buttons: action.buttons, inline: action.keyboard !== 'reply' },
       ];
     case 'invoice':
       return [
