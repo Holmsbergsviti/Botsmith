@@ -418,6 +418,44 @@ export function stylePart<B extends { styles?: Record<string, PartStyle> }>(bloc
   return { ...block, styles: Object.keys(all).length ? all : undefined };
 }
 
+// Rows inside a block (FAQ questions, list points, prices, reviews, form fields, gallery pictures) are styled by
+// their place in the list: "items.2.q" is the third question's text, and "items.q" every question at once.
+// A row's own style wins over the one for all rows.
+
+/** The style key of one field of one row */
+export const rowPart = (array: string, index: number, field: string) => `${array}.${index}.${field}`;
+/** The style key of one field of every row */
+export const rowGroup = (array: string, field: string) => `${array}.${field}`;
+/** Which row and field a style key is about; `index` is left out for the key that covers every row */
+export function parseRowPart(key: string): { array: string; index?: number; field: string } | null {
+  const row = /^([a-zA-Z]+)\.(\d+)\.([a-zA-Z]+)$/.exec(key);
+  if (row) return { array: row[1]!, index: Number(row[2]), field: row[3]! };
+  const group = /^([a-zA-Z]+)\.([a-zA-Z]+)$/.exec(key);
+  return group ? { array: group[1]!, field: group[2]! } : null;
+}
+
+/** Where a row went when the list changed: its new place, or null when it was removed */
+export type RowRemap = (index: number) => number | null;
+
+/** The block with its rows' styles moved to follow the rows when they are reordered, removed or inserted */
+export function reindexRows<B extends { styles?: Record<string, PartStyle> }>(block: B, array: string, remap: RowRemap | undefined): B {
+  if (!remap || !block.styles) return block;
+  const moved: Record<string, PartStyle> = {};
+  let touched = false;
+  for (const [key, style] of Object.entries(block.styles)) {
+    const parsed = parseRowPart(key);
+    if (!parsed || parsed.array !== array || parsed.index === undefined) {
+      moved[key] = style;
+      continue;
+    }
+    touched = true;
+    const to = remap(parsed.index);
+    if (to !== null) moved[rowPart(array, to, parsed.field)] = style;
+  }
+  if (!touched) return block;
+  return { ...block, styles: Object.keys(moved).length ? moved : undefined };
+}
+
 /** What a visitor can do with their list in a Mini App */
 export type AppListOp = { op: 'list' } | { op: 'add'; text: string } | { op: 'toggle'; itemId: string } | { op: 'remove'; itemId: string };
 
