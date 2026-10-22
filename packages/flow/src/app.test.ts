@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME_PAGE, allBlocks, appPages, appSchema, blockHeightPx, blockSpan, blockStart, centeredStart, heightPresetPx, resizeBlock, videoEmbedUrl, withPageBlocks } from './app';
+import { HOME_PAGE, allBlocks, appPages, appSchema, blockHeightPx, blockSpan, blockStart, centeredStart, heightPresetPx, partStyle, resizeBlock, stylePart, videoEmbedUrl, withPageBlocks } from './app';
 
 describe('video links', () => {
   it('turns YouTube and Vimeo links into players', () => {
@@ -144,5 +144,37 @@ describe('animations', () => {
     expect(appSchema.safeParse({ ...base, blocks: [{ ...block, anim: 'spin' }] }).success).toBe(false);
     expect(appSchema.safeParse({ ...base, blocks: [{ ...block, animSpeed: 'warp' }] }).success).toBe(false);
     expect(appSchema.safeParse({ ...base, transition: 'flip', blocks: [block] }).success).toBe(false);
+  });
+});
+
+describe('looks', () => {
+  const base = { version: 1, buttonText: 'Open', accent: '#112233' };
+  const block = { id: 'b', type: 'button', label: 'Go', action: 'close' };
+  it('accepts styles for a block and its parts', () => {
+    const styles = { block: { bg: '#ffffff', radius: 12, shadow: 'soft' }, button: { color: '#ff0000', font: 'serif', emoji: '🎬', borderWidth: 2, borderColor: '#000000' } };
+    expect(appSchema.safeParse({ ...base, blocks: [{ ...block, styles }] }).success).toBe(true);
+  });
+  it('rejects colours, sizes and fonts that do not exist', () => {
+    const bad = (style: unknown) => appSchema.safeParse({ ...base, blocks: [{ ...block, styles: { button: style } }] }).success;
+    expect(bad({ color: 'red' })).toBe(false);
+    expect(bad({ size: 5 })).toBe(false);
+    expect(bad({ size: 200 })).toBe(false);
+    expect(bad({ font: 'comic' })).toBe(false);
+    expect(bad({ radius: -1 })).toBe(false);
+    expect(bad({ imageUrl: 'not a url' })).toBe(false);
+  });
+  it('limits how many parts one block can style', () => {
+    const many = Object.fromEntries(Array.from({ length: 41 }, (_, i) => [`part${i}`, { size: 14 }]));
+    expect(appSchema.safeParse({ ...base, blocks: [{ ...block, styles: many }] }).success).toBe(false);
+  });
+  it('sets, merges and removes a part style, dropping what is left empty', () => {
+    const one = stylePart({ id: 'b' }, 'button', { color: '#ff0000', size: 20 });
+    expect(partStyle(one, 'button')).toEqual({ color: '#ff0000', size: 20 });
+    const two = stylePart(one, 'button', { size: undefined, italic: true });
+    expect(partStyle(two, 'button')).toEqual({ color: '#ff0000', italic: true });
+    const other = stylePart(two, 'block', { bg: '#ffffff' });
+    expect(Object.keys(other.styles ?? {})).toEqual(['button', 'block']);
+    const gone = stylePart(stylePart(other, 'button', { color: undefined, italic: undefined }), 'block', { bg: undefined });
+    expect(gone.styles).toBeUndefined();
   });
 });
