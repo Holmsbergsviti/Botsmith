@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-10-23',
+    title: 'Edit what people see before they press Start',
+    tag: 'New',
+    items: [
+      'In Bot settings, a new Start screen section: the text Telegram shows in an empty chat, and the short line on the bot profile',
+      'A small preview shows how it looks in Telegram. On a live bot, saving updates it in Telegram at once; on a draft it is sent when you publish',
+      'Changing the bot name now changes it in Telegram too. No visit to BotFather needed',
+    ],
+  },
+  {
     date: '2026-10-22',
     title: 'Reset your testing data from Analytics',
     tag: 'Improved',

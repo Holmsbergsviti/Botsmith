@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Edit what people see before they press Start': 'Меняйте то, что люди видят до нажатия «Start»',
+  'In Bot settings, a new Start screen section: the text Telegram shows in an empty chat, and the short line on the bot profile': 'В настройках бота появился раздел «Стартовый экран»: текст, который Telegram показывает в пустом чате, и короткая строка в профиле бота',
+  'A small preview shows how it looks in Telegram. On a live bot, saving updates it in Telegram at once; on a draft it is sent when you publish': 'Небольшой предпросмотр показывает, как это выглядит в Telegram. У запущенного бота сохранение сразу обновляет текст в Telegram, у черновика текст отправится при публикации',
+  'Changing the bot name now changes it in Telegram too. No visit to BotFather needed': 'Смена имени бота теперь меняет его и в Telegram. Заходить в BotFather не нужно',
   'Reset your testing data from Analytics': 'Сбрасывайте данные проверок в «Аналитике»',
   'The "Start fresh" tick box is gone from publishing: going live never deletes anything': 'Галочки «Начать с чистого листа» при публикации больше нет: запуск ничего не удаляет',
   'To clear the chats, sign-ups and numbers from your testing, press Reset data at the top of Analytics': 'Чтобы очистить чаты, заявки и цифры от проверок, нажмите «Сбросить данные» вверху «Аналитики»',

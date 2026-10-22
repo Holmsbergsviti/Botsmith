@@ -9,6 +9,7 @@ import { idleState, lastActivity } from '../lib/idle.js';
 import { SEEN_AREAS, markSeen, newCounts } from '../lib/seen.js';
 import { RESET_PARTS, dataSummary, resetData } from '../lib/resetData.js';
 import { goLive } from '../lib/goLive.js';
+import { syncProfile } from '../lib/botProfile.js';
 import { managerInfo, newBotLink, startPending, suggestUsername, validUsername } from '../lib/managedBots.js';
 
 const createBotSchema = z.object({
@@ -20,6 +21,9 @@ const updateBotSchema = z.object({
   name: z.string().min(1).optional(),
   welcomeMessage: z.string().optional(),
   avatarUrl: z.string().url().optional().nullable(),
+  // What Telegram shows in the empty chat (512) and on the profile (120); empty puts Telegram's own text back
+  description: z.string().trim().max(512).optional(),
+  shortDescription: z.string().trim().max(120).optional(),
 });
 
 const botRoutes: FastifyPluginAsync = async (fastify) => {
@@ -135,6 +139,8 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
         username: bot.username,
         avatarUrl: bot.avatarUrl,
         welcomeMessage: bot.welcomeMessage,
+        description: bot.description,
+        shortDescription: bot.shortDescription,
         isActive: bot.isActive,
         templateId: bot.templateId,
         createdAt: bot.createdAt,
@@ -229,10 +235,27 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.status(404).send({ error: 'Bot not found' });
     }
 
+    // An empty text means "Telegram's own", kept as nothing
+    const { description, shortDescription, ...rest } = result.data;
     const updated = await fastify.prisma.bot.update({
       where: { id },
-      data: result.data,
+      data: {
+        ...rest,
+        ...(description !== undefined ? { description: description || null } : null),
+        ...(shortDescription !== undefined ? { shortDescription: shortDescription || null } : null),
+      },
     });
+
+    // A live bot gets the change in Telegram at once; a draft sends it when it goes live
+    let warning: string | undefined;
+    if (!updated.isDemo) {
+      const problems = await syncProfile(decryptToken(updated.token), {
+        ...(result.data.name !== undefined && result.data.name !== bot.name ? { name: result.data.name } : null),
+        ...(description !== undefined && (description || null) !== bot.description ? { description } : null),
+        ...(shortDescription !== undefined && (shortDescription || null) !== bot.shortDescription ? { shortDescription } : null),
+      });
+      if (problems.length) warning = `Saved, but Telegram did not take: ${problems.join('; ')}`;
+    }
 
     return reply.send({
       bot: {
@@ -241,9 +264,12 @@ const botRoutes: FastifyPluginAsync = async (fastify) => {
         username: updated.username,
         avatarUrl: updated.avatarUrl,
         welcomeMessage: updated.welcomeMessage,
+        description: updated.description,
+        shortDescription: updated.shortDescription,
         isActive: updated.isActive,
         updatedAt: updated.updatedAt,
       },
+      warning,
     });
   });
 
