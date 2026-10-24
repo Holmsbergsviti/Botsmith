@@ -32,6 +32,7 @@ import {
 } from './gameKit';
 import { DUNGEON_RPG, HOUSE_CUP } from './games';
 import { MURDER_MYSTERY } from './mystery';
+import { TREASURE_HUNT } from './hunt';
 
 // Templates for teenage LARPers and game masters: running a live-action game, a character sheet, dice, a
 // treasure hunt, a murder mystery... Each is a chat bot and a Mini App made to go together (a bundle), written
@@ -45,7 +46,7 @@ export { LARP_RU };
 const LARPS: Larp[] = [];
 
 // The two with the most depth come first
-LARPS.push(DUNGEON_RPG, HOUSE_CUP, MURDER_MYSTERY);
+LARPS.push(DUNGEON_RPG, HOUSE_CUP, MURDER_MYSTERY, TREASURE_HUNT);
 
 // ---- 1. A LARP weekend ----
 
@@ -228,74 +229,6 @@ LARPS.push({
       ]),
       faq('fq', ['How do I roll?', 'Как бросать?'], [[['In the chat with the bot', 'В чате с ботом'], ['Send /d20, or /roll to pick any die.', 'Отправьте /d20 или /roll, чтобы выбрать любой кубик.']]]),
       { id: 'n', type: 'mylist', title: tr('Game notes', 'Заметки к игре'), list: tr('Game notes', 'Заметки к игре'), placeholder: tr('Write a note…', 'Напишите заметку…') },
-      ...closeButton(withChat),
-    ],
-  }),
-});
-
-// ---- 5. A treasure hunt ----
-
-const CLUES: { word: string; clue: Pair; hint: Pair }[] = [
-  { word: 'dragon', clue: ['Where the water meets the stone, a tiny door is hiding. Find it and read the word on it.', 'Там, где вода встречается с камнем, прячется крошечная дверца. Найдите её и прочитайте слово на ней.'], hint: ['Look low, near the old bridge.', 'Смотрите пониже, у старого моста.'] },
-  { word: 'lantern', clue: ['I have no legs, but I stand on one foot. I give light when the sun goes down. Find me!', 'У меня нет ног, но я стою на одной. Я свечу, когда садится солнце. Найдите меня!'], hint: ['Follow the path to the bench.', 'Идите по тропе к скамейке.'] },
-  { word: 'crown', clue: ['The last clue is hidden where the tallest tree casts its shadow at noon.', 'Последняя подсказка спрятана там, где в полдень падает тень самого высокого дерева.'], hint: ['Stand under the tree and look up.', 'Встаньте под деревом и посмотрите вверх.'] },
-];
-
-LARPS.push({
-  id: 'treasure_hunt',
-  name: ['Treasure hunt', 'Охота за сокровищами'],
-  emoji: '🗺️',
-  description: ['Teams solve clues and type the secret word at each stop. A wrong word gets a hint, and you hear when a team finishes.', 'Команды разгадывают подсказки и вводят секретное слово на каждой точке. За неверное слово — подсказка, а о финише команды вы узнаёте сразу.'],
-  appDescription: ['The rules, the prizes, a countdown and a team registration form.', 'Правила, призы, обратный отсчёт и форма регистрации команды.'],
-  flow: [
-    start('/start', ['Start the hunt', 'Начать охоту'], 'intro'),
-    m('intro', ['🗺️ Welcome to the Treasure Hunt! Find each clue, then type its secret word here.', '🗺️ Добро пожаловать на охоту за сокровищами! Найдите каждую подсказку и введите её секретное слово здесь.'], [
-      { id: 'go', label: ["🚀 Let's go", '🚀 Поехали'], next: 'team' },
-      { id: 'app', label: ['📱 Rules and prizes', '📱 Правила и призы'], app: true },
-    ]),
-    q('team', ['What is your team name?', 'Как называется ваша команда?'], 'team', 'text', 'c1'),
-    ...CLUES.flatMap((c, i) => {
-      const n = i + 1;
-      const next = n < CLUES.length ? `c${n + 1}` : 'finish';
-      return [
-        m(`c${n}`, [`Clue ${n}: ${c.clue[0]}`, `Подсказка ${n}: ${c.clue[1]}`], undefined, `a${n}`),
-        q(`a${n}`, ['Type the secret word:', 'Введите секретное слово:'], `word${n}`, 'text', `check${n}`),
-        when(`check${n}`, `word${n}`, 'equals', c.word, next, `wrong${n}`),
-        m(`wrong${n}`, ['Not quite! Read the clue again. Want a hint?', 'Не совсем! Прочитайте подсказку ещё раз. Нужен намёк?'], [
-          { id: 'hint', label: ['💡 A hint', '💡 Намёк'], next: `hint${n}` },
-          { id: 'retry', label: ['🔁 Try again', '🔁 Попробовать снова'], next: `a${n}` },
-        ]),
-        m(`hint${n}`, [`Hint: ${c.hint[0]}`, `Намёк: ${c.hint[1]}`], [{ id: 'retry', label: ['🔁 Try again', '🔁 Попробовать снова'], next: `a${n}` }]),
-      ];
-    }),
-    form('finish', ['Treasure hunt finishers', 'Финишировали на охоте'], ['team'], 'notify'),
-    notify('notify', ['🏆 Team {{team}} found the treasure!', '🏆 Команда {{team}} нашла сокровища!'], 'done'),
-    m('done', ['🏆 You found it, {{team}}! Show this message to a game master to claim your prize.', '🏆 Вы нашли его, {{team}}! Покажите это сообщение мастеру, чтобы получить приз.']),
-  ],
-  app: (withChat) => ({
-    version: 1,
-    buttonText: tr('Rules and prizes', 'Правила и призы'),
-    accent: '#047857',
-    blocks: [
-      header('The Great Treasure Hunt', ['Teams of 2 to 5. Solve the clues. Find the chest.', 'Команды по 2–5 человек. Разгадайте подсказки. Найдите сундук.']),
-      { id: 'cd', type: 'countdown', label: tr('The hunt starts in', 'Охота начнётся через'), until: SOON(), doneText: tr('The hunt is on! 🗺️', 'Охота началась! 🗺️') },
-      list('ru', ['Rules', 'Правила'], [
-        { emoji: '👥', title: ['Play in teams of 2 to 5', 'Играйте командами по 2–5 человек'] },
-        { emoji: '🚫', title: ['No digging, no climbing', 'Не копайте и не лазайте'] },
-        { emoji: '⏱️', title: ['You have 90 minutes', 'У вас 90 минут'] },
-        { emoji: '🆘', title: ['Stuck? Ask for a hint in the chat', 'Застряли? Попросите намёк в чате'] },
-      ]),
-      rows('pz', ['Prizes', 'Призы'], [
-        [['1st place', '1 место'], ['The golden chest', 'Золотой сундук']],
-        [['2nd place', '2 место'], ['The silver chest', 'Серебряный сундук']],
-        [['3rd place', '3 место'], ['The bronze chest', 'Бронзовый сундук']],
-      ]),
-      appForm('fin', ['Treasure hunt finishers', 'Финишировали на охоте'], ['We found it!', 'Мы нашли!'], ['Great! Show this to a game master for your prize.', 'Отлично! Покажите это мастеру, чтобы получить приз.'], [field('team', ['Team name', 'Название команды'], 'text', true)]),
-      appForm('f', ['Hunt teams', 'Команды охоты'], ['Register team', 'Зарегистрировать команду'], ['Team registered! See you at the start.', 'Команда зарегистрирована! До встречи на старте.'], [
-        field('team', ['Team name', 'Название команды'], 'text', true),
-        field('captain', ['Captain', 'Капитан'], 'text', true),
-        field('parent', PARENT_PHONE, 'phone', true),
-      ]),
       ...closeButton(withChat),
     ],
   }),
