@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { useConfirm } from '../context/ConfirmContext';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
+import BackButton from '../components/BackButton';
 import Button from '../components/ui/Button';
 import { FLOW_TEMPLATES, FLOW_CATEGORIES } from '../components/flow/templates';
 import { APP_TEMPLATES, APP_CATEGORIES } from '../components/miniapp/appBlocks';
@@ -100,6 +101,7 @@ export default function TemplatesPage() {
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+        <BackButton />
         <div className="mb-8">
           <h1 className="font-serif text-3xl sm:text-4xl font-bold text-hob-indigo mb-3">{t('Templates')}</h1>
           <p className="text-gray-500 text-lg">

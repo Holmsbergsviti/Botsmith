@@ -7,6 +7,7 @@ import { useLogout } from '../lib/useLogout';
 import { useConfirm } from '../context/ConfirmContext';
 import { useToast } from '../context/ToastContext';
 import Navbar from '../components/layout/Navbar';
+import BackButton from '../components/BackButton';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Spinner from '../components/ui/Spinner';
@@ -101,6 +102,7 @@ export default function AccountPage() {
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6">
+        <BackButton />
         <h1 className="font-serif text-2xl sm:text-3xl font-bold text-hob-indigo">{t('Your account')}</h1>
 
         <section className="flex flex-wrap items-center gap-4 rounded-2xl border border-gray-100 bg-white p-5 sm:p-6 shadow-sm">
