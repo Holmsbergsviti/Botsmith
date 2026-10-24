@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-10-28',
+    title: 'A real treasure hunt game',
+    tag: 'New',
+    items: [
+      'The Lost Crown of Eldermoor: four teams race through five real places. A riddle leads to each place, a code on a sign there unlocks the next riddle, points and a letter',
+      'Every team goes round a different way, so they cannot follow each other, and the five letters come in a different order for each: at the end they unscramble them into the name of the treasure',
+      'Hints cost a point. The Mini App shows how far each team has got, live, and the game master gets every code, the routes and the answer by sending /gm with a password',
+    ],
+  },
+  {
     date: '2026-10-27',
     title: 'A real murder mystery game',
     tag: 'New',

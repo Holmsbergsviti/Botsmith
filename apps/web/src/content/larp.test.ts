@@ -100,19 +100,6 @@ describe('playing the games', () => {
     expect(play(flow, ['/d20'], 0.999).said.join('\n')).toContain('d20: 20');
   });
 
-  it('the treasure hunt: a wrong word gives a hint, the right one moves on to the next clue', () => {
-    const flow = flowOf('treasure_hunt');
-    const start: Move[] = [['intro', 'go'], 'Dragon Slayers'];
-    const wrong = play(flow, [...start, 'cat']);
-    expect(wrong.said.join('\n')).toContain('Not quite');
-    expect(wrong.session.nodeId).toBe('wrong1');
-    const right = play(flow, [...start, 'Dragon']);
-    expect(right.said.join('\n')).toContain('Clue 2');
-    expect(right.session.nodeId).toBe('a2');
-    const finish = play(flow, [...start, 'dragon', 'lantern', 'crown']);
-    expect(finish.said.join('\n')).toContain('You found it, Dragon Slayers');
-  });
-
   it('the quest board: an accepted quest lands in the quest log', () => {
     const flow = flowOf('quest_board');
     const board = step(flow, newSession(), { kind: 'text', text: '/start' });
@@ -356,6 +343,119 @@ describe('playing the games', () => {
     it('lets a practice player deal themselves a role', () => {
       const run = play(flow(), [['intro', 'deal']], 0);
       expect(run.session.vars.role).toBe('vivienne');
+    });
+  });
+
+  describe('the treasure hunt', () => {
+    const flow = () => flowOf('treasure_hunt');
+    const CODES = ['ACORN', 'RIPPLE', 'EMBER', 'ARCH', 'FLAME'];
+    const TEAMS = [
+      { id: 'red', from: 1, name: '🔴 Red Foxes', form: 'Red Foxes progress' },
+      { id: 'blue', from: 2, name: '🔵 Blue Herons', form: 'Blue Herons progress' },
+      { id: 'green', from: 3, name: '🟢 Green Owls', form: 'Green Owls progress' },
+      { id: 'gold', from: 4, name: '🟡 Gold Eagles', form: 'Gold Eagles progress' },
+    ];
+    const team = (id: string): Session => {
+      const t = TEAMS.find((x) => x.id === id)!;
+      return newSession({ team: id, tname: t.name, cur: String(t.from), step: '1', points: '0', hints: '0', letters: '', captain: 'Mia' });
+    };
+    const enter = (session: Session, word: string) => step(flow(), step(flow(), session, { kind: 'text', text: '/code' }).session, { kind: 'text', text: word });
+    const ask = (session: Session, command: string) => step(flow(), session, { kind: 'text', text: command });
+
+    it('registers a team: its colour, where its route starts, and the captain with a parent contact', () => {
+      const run = play(flow(), [['intro', 'blue'], 'Mia', '+15550100']);
+      expect(run.session.vars).toMatchObject({ team: 'blue', tname: '🔵 Blue Herons', cur: '2', step: '1', points: '0', letters: '', captain: 'Mia' });
+      expect(run.actions).toContainEqual({ type: 'submit', formName: 'Hunt teams', data: { captain: 'Mia', tname: '🔵 Blue Herons', parent: '+15550100' } });
+      expect(run.actions.some((a) => a.type === 'send' && a.keyboard === 'reply' && a.buttons?.length === 4)).toBe(true);
+    });
+
+    it('gives each team the riddle for the place its route starts at', () => {
+      expect(sent(ask(team('red'), '/riddle')).join('\n')).toContain('Riddle 1 of 5');
+      expect(sent(ask(team('red'), '/riddle')).join('\n')).toContain('I am old and tall');
+      expect(sent(ask(team('blue'), '/riddle')).join('\n')).toContain('I never sleep');
+      expect(sent(ask(team('gold'), '/riddle')).join('\n')).toContain('I connect two sides');
+    });
+
+    it('turns away a wrong code and keeps the team where it is', () => {
+      const wrong = enter(team('red'), 'RIPPLE');
+      expect(sent(wrong).join('\n')).toContain('not the code for this place');
+      expect(wrong.session.vars).toMatchObject({ points: '0', step: '1', letters: '' });
+    });
+
+    it('accepts the right code in any case: a letter, points, the team\'s progress, and the next riddle', () => {
+      const done = enter(team('red'), 'acorn');
+      expect(done.session.vars).toMatchObject({ letters: 'O', points: '5', step: '2', cur: '2', hints: '0' });
+      const said = sent(done).join('\n');
+      expect(said).toContain('You found the Old Oak');
+      expect(said).toContain('New letter: **O**');
+      expect(said).toContain('Riddle 2 of 5');
+      expect(said).toContain('I never sleep');
+      expect(done.actions).toContainEqual({ type: 'submit', formName: 'Red Foxes progress', data: { tname: '🔴 Red Foxes', step: '1', points: '5' } });
+    });
+
+    it('adds each team\'s progress to its own list', () => {
+      for (const t of TEAMS) {
+        const done = enter(team(t.id), CODES[t.from - 1]!);
+        expect(done.actions.find((a) => a.type === 'submit'), t.id).toMatchObject({ formName: t.form });
+      }
+    });
+
+    it('charges a point for each hint, two at most per place, and never takes a station below one point', () => {
+      const first = ask(team('red'), '/hint');
+      expect(sent(first).join('\n')).toContain('Hint 1');
+      expect(first.session.vars.hints).toBe('1');
+      const second = ask(first.session, '/hint');
+      expect(sent(second).join('\n')).toContain('Hint 2');
+      expect(sent(ask(second.session, '/hint')).join('\n')).toContain('No more hints');
+      const done = enter(second.session, 'ACORN');
+      expect(done.session.vars).toMatchObject({ points: '3', hints: '0' });
+    });
+
+    it('sends each team round the circle, so the letters come in a different order', () => {
+      const orders: Record<string, string> = {};
+      for (const t of TEAMS) {
+        let session = team(t.id);
+        for (let k = 0; k < 5; k++) session = enter(session, CODES[(t.from - 1 + k) % 5]!).session;
+        orders[t.id] = session.vars.letters!;
+        expect(session.vars).toMatchObject({ step: '6', points: '25' });
+      }
+      expect(orders).toEqual({ red: 'OWRNC', blue: 'WRNCO', green: 'RNCOW', gold: 'NCOWR' });
+      expect(Object.values(orders)).not.toContain('CROWN');
+    });
+
+    it('asks for the word once all five letters are in, and wraps the route round', () => {
+      let session = team('gold');
+      session = enter(session, 'ARCH').session;
+      expect(session.vars.cur).toBe('5');
+      session = enter(session, 'FLAME').session;
+      expect(session.vars.cur).toBe('1');
+      const end = Array.from({ length: 3 }).reduce<Session>((s, _, k) => enter(s, CODES[k]!).session, session);
+      expect(end.nodeId).toBe('final_q');
+      expect(end.vars.letters).toBe('NCOWR');
+    });
+
+    it('finishes with the right word: bonus points, the hiding place, and the finish list', () => {
+      let session = team('red');
+      for (let k = 0; k < 5; k++) session = enter(session, CODES[k]!).session;
+      const wrong = step(flow(), session, { kind: 'text', text: 'OWRNC' });
+      expect(sent(wrong).join('\n')).toContain('Not yet');
+      const win = step(flow(), session, { kind: 'text', text: 'Crown' });
+      expect(win.session.vars.points).toBe('35');
+      expect(sent(win).join('\n')).toContain('under the bench by the north gate');
+      expect(win.actions).toContainEqual({ type: 'submit', formName: 'Hunt finishers', data: { captain: 'Mia', tname: '🔴 Red Foxes', points: '35' } });
+      expect(win.actions.some((a) => a.type === 'notify')).toBe(true);
+    });
+
+    it('feeds a race board with one bar per team, and one for the finishers', () => {
+      const bars = bundle('treasure_hunt').app.blocks.filter((b) => b.type === 'progress').map((b) => (b.type === 'progress' ? b.formName : ''));
+      expect(bars).toEqual(['Red Foxes progress', 'Blue Herons progress', 'Green Owls progress', 'Gold Eagles progress', 'Hunt finishers']);
+    });
+
+    it('shows the game master the codes, routes and answer, but only with the password', () => {
+      const asked = ask(newSession(), '/gm');
+      expect(sent(step(flow(), asked.session, { kind: 'text', text: 'letmein' })).join('\n')).toContain('not the password');
+      const said = sent(step(flow(), asked.session, { kind: 'text', text: 'Eldermoor' })).join('\n');
+      for (const word of [...CODES, 'CROWN', 'north gate']) expect(said).toContain(word);
     });
   });
 });
