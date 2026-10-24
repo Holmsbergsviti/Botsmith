@@ -36,6 +36,7 @@ import { TREASURE_HUNT } from './hunt';
 import { GUILD_BOARD } from './guild';
 import { HERO_FORGE } from './forge';
 import { LARP_WEEKEND } from './weekend';
+import { TOURNAMENT } from './tournament';
 
 // Templates for teenage LARPers and game masters: running a live-action game, a character sheet, dice, a
 // treasure hunt, a murder mystery... Each is a chat bot and a Mini App made to go together (a bundle), written
@@ -49,7 +50,7 @@ export { LARP_RU };
 const LARPS: Larp[] = [];
 
 // The two with the most depth come first
-LARPS.push(DUNGEON_RPG, HOUSE_CUP, MURDER_MYSTERY, TREASURE_HUNT, GUILD_BOARD, HERO_FORGE, LARP_WEEKEND);
+LARPS.push(DUNGEON_RPG, HOUSE_CUP, MURDER_MYSTERY, TREASURE_HUNT, GUILD_BOARD, HERO_FORGE, LARP_WEEKEND, TOURNAMENT);
 
 // ---- 3. A dice roller ----
 
@@ -151,68 +152,6 @@ LARPS.push({
         field('parent', PARENT_PHONE, 'phone', true),
       ]),
       contact({ email: 'guild@example.com', address: ['Behind the old library', 'За старой библиотекой'] }),
-      ...closeButton(withChat),
-    ],
-  }),
-});
-
-// ---- 10. A battle tournament ----
-
-LARPS.push({
-  id: 'tournament',
-  name: ['Battle tournament', 'Турнир'],
-  emoji: '🛡️',
-  description: ['Team registration with a safety pledge, the rules and the schedule. For foam-weapon tournaments and field games.', 'Регистрация команд с обещанием соблюдать безопасность, правила и расписание. Для турниров на мягком оружии и полевых игр.'],
-  appDescription: ['The schedule, the safety rules, a weapons FAQ and a team registration form.', 'Расписание, правила безопасности, вопросы об оружии и форма регистрации команды.'],
-  flow: [
-    start('/start', ['Open the tournament menu', 'Открыть меню турнира'], 'home'),
-    m('home', ['Hi {{first_name}}! 🛡️ Welcome to the Shield Cup. What do you need?', 'Привет, {{first_name}}! 🛡️ Добро пожаловать на «Кубок щита». Что вам нужно?'], [
-      { id: 'app', label: ['📱 Open the tournament page', '📱 Открыть страницу турнира'], app: true },
-      { id: 'reg', label: ['📝 Register a team', '📝 Зарегистрировать команду'], next: 'team' },
-      { id: 'rules', label: ['📋 Rules', '📋 Правила'], next: 'rules' },
-      { id: 'when', label: ['🗓 Schedule', '🗓 Расписание'], next: 'schedule' },
-    ]),
-    m('rules', ['• Teams of 3 to 8 players.\n• Foam or padded weapons only, checked at the gate.\n• A hit on the body counts. Head and hands are off limits.\n• When a game master calls HOLD, everyone freezes.\n• Fair play above winning.', '• Команды по 3–8 игроков.\n• Только мягкое оружие, его проверяют на входе.\n• Засчитываются удары по телу. Голова и руки — запретная зона.\n• Когда мастер кричит «СТОЯТЬ», все замирают.\n• Честная игра важнее победы.'], BACK('home')),
-    m('schedule', ['09:30 Weapon check\n10:00 Opening and team photo\n10:30 Round one\n13:00 Lunch\n14:00 Semi-finals\n16:00 The final and prizes', '09:30 Проверка оружия\n10:00 Открытие и фото команд\n10:30 Первый раунд\n13:00 Обед\n14:00 Полуфиналы\n16:00 Финал и награждение'], BACK('home')),
-    q('team', ['What is your team name?', 'Как называется ваша команда?'], 'team', 'text', 'captain'),
-    q('captain', ["Who is the captain? Name and age, please.", 'Кто капитан? Напишите имя и возраст.'], 'captain', 'text', 'size'),
-    q('size', ['How many players are in your team?', 'Сколько игроков в вашей команде?'], 'size', 'number', 'check'),
-    when('check', 'size', 'gt', '8', 'toobig', 'pledge'),
-    m('toobig', ['Teams can have 8 players at most. Please split into two teams and register each.', 'В команде может быть не больше 8 игроков. Разделитесь на две команды и зарегистрируйте каждую.'], [{ id: 'again', label: ['🔁 Register again', '🔁 Зарегистрировать снова'], next: 'team' }]),
-    m('pledge', ['One last thing: do you promise to play safe and follow the rules?', 'Последнее: вы обещаете играть безопасно и соблюдать правила?'], [
-      { id: 'yes', label: ['✅ We promise', '✅ Обещаем'], next: 'parent' },
-      { id: 'no', label: ['📋 Read the rules again', '📋 Прочитать правила ещё раз'], next: 'rules' },
-    ]),
-    q('parent', ["A parent or guardian's phone number for the captain?", 'Телефон родителя или опекуна капитана?'], 'parent', 'phone', 'save'),
-    form('save', ['Tournament teams', 'Команды турнира'], ['team', 'captain', 'size', 'parent'], 'notify'),
-    notify('notify', ['New team: {{team}} ({{size}} players), captain {{captain}}', 'Новая команда: {{team}} ({{size}} игроков), капитан {{captain}}'], 'done'),
-    m('done', ["{{team}} is registered! 🛡️ Bring your weapons to the check at 09:30.", '{{team}} зарегистрирована! 🛡️ Приносите оружие на проверку в 09:30.']),
-  ],
-  app: (withChat) => ({
-    version: 1,
-    buttonText: tr('Open the tournament page', 'Страница турнира'),
-    accent: '#1D4ED8',
-    blocks: [
-      header('Shield Cup', ['A foam-weapon team tournament', 'Командный турнир на мягком оружии']),
-      { id: 'cd', type: 'countdown', label: tr('The first round starts in', 'Первый раунд начнётся через'), until: SOON(), doneText: tr("It's on! 🛡️", 'Турнир идёт! 🛡️') },
-      rows('s', ['Schedule', 'Расписание'], [
-        [['09:30', '09:30'], ['Weapon check', 'Проверка оружия']],
-        [['10:30', '10:30'], ['Round one', 'Первый раунд']],
-        [['14:00', '14:00'], ['Semi-finals', 'Полуфиналы']],
-        [['16:00', '16:00'], ['The final and prizes', 'Финал и награждение']],
-      ]),
-      list('sf', ['Safety rules', 'Правила безопасности'], [
-        { emoji: '🛡️', title: ['Foam or padded weapons only', 'Только мягкое оружие'] },
-        { emoji: '🚫', title: ['No hits to the head or hands', 'Не бить по голове и рукам'] },
-        { emoji: '✋', title: ['When you hear HOLD, freeze', 'Услышали «СТОЯТЬ» — замрите'] },
-      ]),
-      faq('fq', ['Weapons', 'Оружие'], [[['Can I bring my own?', 'Можно принести своё?'], ['Yes, if it is soft and passes the check at 09:30.', 'Да, если оно мягкое и проходит проверку в 09:30.']]]),
-      appForm('f', ['Tournament teams', 'Команды турнира'], ['Register team', 'Зарегистрировать команду'], ['Team registered! See you at the check.', 'Команда зарегистрирована! До встречи на проверке.'], [
-        field('team', ['Team name', 'Название команды'], 'text', true),
-        field('captain', ['Captain, name and age', 'Капитан: имя и возраст'], 'text', true),
-        field('size', ['Players (3 to 8)', 'Игроков (3–8)'], 'text', true),
-        field('parent', PARENT_PHONE, 'phone', true),
-      ]),
       ...closeButton(withChat),
     ],
   }),
