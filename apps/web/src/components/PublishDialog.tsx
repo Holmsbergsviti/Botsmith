@@ -11,6 +11,18 @@ import { useT } from '../i18n';
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
 
+/**
+ * Whether this is a phone or tablet. There a link is only handed to the Telegram app when it is tapped: opening a
+ * blank tab first and sending it to Telegram afterwards (which works on a computer) leaves a blank page instead.
+ */
+const onTouchDevice = (): boolean => {
+  try {
+    return window.matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  } catch {
+    return false;
+  }
+};
+
 /** Asks for the Telegram bot token only now, at the end, and walks through getting one from @BotFather. */
 export default function PublishDialog({ botId, onClose }: { botId: string; onClose: () => void }) {
   const { t } = useT();
@@ -30,6 +42,7 @@ export default function PublishDialog({ botId, onClose }: { botId: string; onClo
   const [creating, setCreating] = useState<{ url: string; username: string; since: number } | null>(null);
   const [starting, setStarting] = useState(false);
   const [showKey, setShowKey] = useState(false);
+  const touch = onTouchDevice();
   // While they confirm in Telegram, look at the bot every couple of seconds until it is live (for up to 30 minutes)
   const { data: current } = useQuery({
     queryKey: ['bot', botId],
@@ -60,8 +73,9 @@ export default function PublishDialog({ botId, onClose }: { botId: string; onClo
   const createInTelegram = async () => {
     setStarting(true);
     setError('');
-    // Opened now, while the tap still counts, and pointed at Telegram once the link is ready
-    const tab = window.open('', '_blank');
+    // On a computer: a tab opened now, while the tap still counts, and pointed at Telegram once the link is ready.
+    // On a phone the person taps "Open Telegram" themselves once it is ready
+    const tab = onTouchDevice() ? null : window.open('', '_blank');
     try {
       const { data } = await botsApi.managedLink(botId, {});
       setCreating({ url: data.url, username: data.username, since: Date.now() });
@@ -159,14 +173,27 @@ export default function PublishDialog({ botId, onClose }: { botId: string; onClo
               <>
                 {creating ? (
                   <div className="space-y-3">
-                    <p className="text-sm text-gray-600">{t('Telegram should be open with your new bot ready. Confirm it there and this page goes live by itself.')}</p>
+                    <p className="text-sm text-gray-600">
+                      {touch
+                        ? t('Tap the button to open Telegram. Confirm your new bot there, then come back: this page goes live by itself.')
+                        : t('Telegram should be open with your new bot ready. Confirm it there and this page goes live by itself.')}
+                    </p>
                     <p className="text-sm">
                       <span className="text-gray-500">{t('Its username')}: </span>
                       <span className="font-semibold text-hob-charcoal">@{creating.username}</span>
                     </p>
-                    <a href={creating.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-hob-indigo underline">
-                      {t('Open Telegram again')} <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
+                    {touch ? (
+                      <a
+                        href={creating.url}
+                        className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#229ED9] text-sm font-semibold text-white shadow-sm active:scale-[0.99]"
+                      >
+                        <Send className="w-4 h-4" /> {t('Open Telegram')}
+                      </a>
+                    ) : (
+                      <a href={creating.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-hob-indigo underline">
+                        {t('Open Telegram again')} <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    )}
                     <p className="text-xs text-gray-400 animate-pulse">{t('Waiting for Telegram…')}</p>
                     {slow && <p className="text-sm text-amber-700">{t('Nothing happened in Telegram? You can use a bot key instead.')}</p>}
                     <button type="button" className="text-sm text-gray-500 underline hover:text-hob-indigo" onClick={() => { setCreating(null); setShowKey(true); }}>

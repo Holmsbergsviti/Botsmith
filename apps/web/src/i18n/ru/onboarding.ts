@@ -7,6 +7,8 @@ const ru: Record<string, string> = {
   'Telegram should be open with your new bot ready. Confirm it there and this page goes live by itself.': 'Telegram должен открыться с готовым ботом. Подтвердите его там, и эта страница сама перейдёт к запуску.',
   'Its username': 'Его имя пользователя',
   'Open Telegram again': 'Открыть Telegram ещё раз',
+  'Tap the button to open Telegram. Confirm your new bot there, then come back: this page goes live by itself.': 'Нажмите кнопку, чтобы открыть Telegram. Подтвердите там нового бота и вернитесь: эта страница сама перейдёт к запуску.',
+  'Open Telegram': 'Открыть Telegram',
   'Waiting for Telegram…': 'Ждём Telegram…',
   'Use a bot key instead': 'Использовать ключ бота',
   'That took too long. Try again, or use a bot key.': 'Это заняло слишком много времени. Попробуйте ещё раз или используйте ключ бота.',
