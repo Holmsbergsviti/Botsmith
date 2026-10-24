@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-10-31',
+    title: 'A real LARP weekend game',
+    tag: 'New',
+    items: [
+      'The Emberfall weekend for ages 12 to 17, from sign-up to goodbye: the age is checked, a parent or guardian is asked for and has to agree, health notes are logged, and a packing list is ticked off, shared with the Mini App',
+      'At the gate a code checks players in. Two factions, the Silver Eagles and the Iron Wolves, take four missions: the game master calls a word to start one, each faction reads its own briefing, and a word found in the field finishes it and wins points on a live scoreboard',
+      'A Help button alerts the game masters at once with the parent to call, or takes a private report, and a goodbye code asks for feedback. The game master gets every code from /gm',
+    ],
+  },
+  {
     date: '2026-10-30',
     title: 'Hero Forge: a real character sheet',
     tag: 'New',
