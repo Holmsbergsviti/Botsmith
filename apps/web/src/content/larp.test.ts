@@ -710,4 +710,136 @@ describe('playing the games', () => {
       expect(bars).toEqual(['Characters']);
     });
   });
+
+  describe('the LARP weekend', () => {
+    const flow = () => flowOf('larp_weekend');
+    const player = (overrides: Record<string, string> = {}): Session =>
+      newSession({ registered: '1', name: 'Ana', age: '14', character: 'Mira', faction: 'eagles', factionlabel: '🦅 Silver Eagles', mypts: '0', checkstatus: '⬜', m1s: '⬜', m2s: '⬜', m3s: '⬜', m4s: '⬜', ...overrides });
+    const go = (session: Session, move: Move) =>
+      step(flow(), session, typeof move === 'string' ? { kind: 'text', text: move } : { kind: 'callback', data: callbackData(move[0], move[1]) });
+    const said = (r: ReturnType<typeof step>) => sent(r).join('\n');
+    /** Types a code, as a player would, from the start of a "Enter a code" */
+    const code = (session: Session, word: string) => go(go(session, '/code').session, word);
+
+    it('signs a player up: age checked, parent asked, consent needed, then logged and the game master told', () => {
+      const run = play(flow(), [['intro', 'join'], 'Ana', '14', 'Mira', ['pick_faction', 'wolves'], 'peanut allergy', 'Maria', '+3725551234', ['consent', 'yes']]);
+      expect(run.session.vars).toMatchObject({ name: 'Ana', age: '14', character: 'Mira', faction: 'wolves', factionlabel: '🐺 Iron Wolves', guardian: 'Maria', registered: '1', mypts: '0', m1s: '⬜', m4s: '⬜' });
+      expect(run.actions).toContainEqual({
+        type: 'submit',
+        formName: 'LARP sign-ups',
+        data: { name: 'Ana', age: '14', character: 'Mira', factionlabel: '🐺 Iron Wolves', medical: 'peanut allergy', guardian: 'Maria', parent: '+3725551234' },
+      });
+      expect(run.actions.some((a) => a.type === 'notify' && /peanut allergy/.test(a.text))).toBe(true);
+    });
+
+    it('turns away players outside 12 to 17, and does not sign up without consent', () => {
+      expect(play(flow(), [['intro', 'join'], 'Tim', '9']).said.join('\n')).toContain('for ages 12 to 17');
+      expect(play(flow(), [['intro', 'join'], 'Tim', '30']).said.join('\n')).toContain('for ages 12 to 17');
+      const unsure = play(flow(), [['intro', 'join'], 'Ana', '14', 'Mira', ['pick_faction', 'eagles'], 'none', 'Maria', '+3725551234', ['consent', 'no']]);
+      expect(unsure.session.vars.registered).toBeUndefined();
+      expect(unsure.actions.some((a) => a.type === 'submit')).toBe(false);
+    });
+
+    it('welcomes a signed-up player back', () => {
+      expect(said(go(player(), '/start'))).toContain('Welcome back, **Mira**');
+    });
+
+    it('checks a player in at the gate, once', () => {
+      const first = code(player(), 'gate');
+      expect(first.session.vars).toMatchObject({ checked: '1', checkstatus: '✅' });
+      expect(first.actions).toContainEqual({ type: 'submit', formName: 'Check-ins', data: { name: 'Ana', factionlabel: '🦅 Silver Eagles' } });
+      expect(said(code(first.session, 'GATE'))).toContain('already used');
+    });
+
+    it('gives each faction its own briefing when a mission starts', () => {
+      const eagles = code(player(), 'ember');
+      expect(eagles.session.vars).toMatchObject({ m1s: '🟡', m1u: '1' });
+      expect(said(eagles)).toContain("Eagles' scouts");
+      const wolves = code(player({ faction: 'wolves', factionlabel: '🐺 Iron Wolves' }), 'EMBER');
+      expect(said(wolves)).toContain('The Wolves want the beacon');
+      expect(said(code(eagles.session, 'EMBER'))).toContain('already used');
+    });
+
+    it('keeps a mission closed until it has been started', () => {
+      const early = code(player(), 'SPARK');
+      expect(said(early)).toContain('has not started');
+      expect(early.actions.some((a) => a.type === 'submit')).toBe(false);
+    });
+
+    it('finishing a mission wins points for the faction, one row per point, and only once', () => {
+      const started = code(player(), 'RITUAL');
+      const done = code(started.session, 'dawn');
+      expect(done.session.vars).toMatchObject({ m4s: '✅', mypts: '3' });
+      expect(done.actions.filter((a) => a.type === 'submit' && a.formName === 'Eagles points')).toHaveLength(3);
+      expect(done.actions.some((a) => a.type === 'submit' && a.formName === 'Wolves points')).toBe(false);
+      expect(said(done)).toContain('+3 points for 🦅 Silver Eagles');
+      const again = code(done.session, 'DAWN');
+      expect(said(again)).toContain('already used');
+      expect(again.actions.some((a) => a.type === 'submit')).toBe(false);
+    });
+
+    it('scores a Wolf for the Wolves', () => {
+      const wolf = player({ faction: 'wolves', factionlabel: '🐺 Iron Wolves' });
+      const done = code(code(wolf, 'RAVEN').session, 'SEALED');
+      expect(done.actions.filter((a) => a.type === 'submit' && a.formName === 'Wolves points')).toHaveLength(1);
+      expect(done.actions.some((a) => a.type === 'submit' && a.formName === 'Eagles points')).toBe(false);
+      expect(done.session.vars.mypts).toBe('1');
+    });
+
+    it('shows the player card with progress', () => {
+      const text = said(go(code(code(player(), 'BRIDGE').session, 'HOLD').session, '/card'));
+      expect(text).toContain('Mira');
+      expect(text).toContain('Missions: ⬜ ⬜ ✅ ⬜');
+      expect(text).toContain('won for your faction: 2');
+    });
+
+    it('rejects unknown codes, and asks strangers to sign up first', () => {
+      expect(said(code(player(), 'XYZZY'))).toContain("doesn't exist");
+      expect(said(code(newSession(), 'GATE'))).toContain('Sign up first');
+    });
+
+    it('lists the packing list once, then shows it', () => {
+      const first = go(player(), ['hud', 'pack']);
+      expect(first.actions.filter((a) => a.type === 'listAdd')).toHaveLength(8);
+      expect(first.actions.some((a) => a.type === 'listShow')).toBe(true);
+      const second = go(first.session, ['hud', 'pack']);
+      expect(second.actions.filter((a) => a.type === 'listAdd')).toHaveLength(0);
+      expect(second.actions.some((a) => a.type === 'listShow')).toBe(true);
+    });
+
+    it('the help button alerts the game masters at once, with the parent to call', () => {
+      const run = go(go(player({ guardian: 'Maria', parent: '+3725551234' }), '/help').session, ['help', 'sos']);
+      const note = run.actions.find((a) => a.type === 'notify');
+      expect(note).toMatchObject({ type: 'notify' });
+      expect(note && note.type === 'notify' && note.text).toContain('Maria');
+      expect(run.actions).toContainEqual({ type: 'submit', formName: 'Safety reports', data: { name: 'Ana', character: 'Mira', concern: '🚨' } });
+    });
+
+    it('takes a private report, logs it and tells the game masters', () => {
+      const asked = go(go(player(), '/help').session, ['help', 'report']);
+      const sentIn = go(asked.session, 'someone keeps following me');
+      expect(sentIn.actions).toContainEqual({ type: 'submit', formName: 'Safety reports', data: { name: 'Ana', character: 'Mira', concern: 'someone keeps following me' } });
+      expect(sentIn.actions.some((a) => a.type === 'notify' && /following me/.test(a.text))).toBe(true);
+    });
+
+    it('asks for feedback after the goodbye code', () => {
+      const asked = code(player(), 'goodbye');
+      const rated = go(asked.session, ['fb', 's4']);
+      expect(rated.session.vars.rating).toBe('⭐⭐⭐⭐');
+      const done = go(rated.session, 'the bridge fight');
+      expect(done.actions).toContainEqual({ type: 'submit', formName: 'Weekend feedback', data: { name: 'Ana', character: 'Mira', rating: '⭐⭐⭐⭐', fav: 'the bridge fight' } });
+    });
+
+    it('shows the game master the codes, but only with the password', () => {
+      const asked = go(newSession(), '/gm');
+      expect(said(go(asked.session, 'letmein'))).toContain('not the password');
+      const text = said(go(asked.session, 'Emberfall'));
+      for (const word of ['GATE', 'EMBER', 'SPARK', 'RAVEN', 'SEALED', 'BRIDGE', 'HOLD', 'RITUAL', 'DAWN', 'GOODBYE']) expect(text).toContain(word);
+    });
+
+    it('shows the scoreboards live in the Mini App', () => {
+      const bars = bundle('larp_weekend').app.blocks.filter((b) => b.type === 'progress').map((b) => (b.type === 'progress' ? b.formName : ''));
+      expect(bars).toEqual(['Check-ins', 'Eagles points', 'Wolves points']);
+    });
+  });
 });

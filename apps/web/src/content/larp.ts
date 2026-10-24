@@ -35,6 +35,7 @@ import { MURDER_MYSTERY } from './mystery';
 import { TREASURE_HUNT } from './hunt';
 import { GUILD_BOARD } from './guild';
 import { HERO_FORGE } from './forge';
+import { LARP_WEEKEND } from './weekend';
 
 // Templates for teenage LARPers and game masters: running a live-action game, a character sheet, dice, a
 // treasure hunt, a murder mystery... Each is a chat bot and a Mini App made to go together (a bundle), written
@@ -48,72 +49,7 @@ export { LARP_RU };
 const LARPS: Larp[] = [];
 
 // The two with the most depth come first
-LARPS.push(DUNGEON_RPG, HOUSE_CUP, MURDER_MYSTERY, TREASURE_HUNT, GUILD_BOARD, HERO_FORGE);
-
-// ---- 1. A LARP weekend ----
-
-LARPS.push({
-  id: 'larp_weekend',
-  name: ['LARP weekend sign-up', 'Запись на ролевой уик-энд'],
-  emoji: '🏕️',
-  description: ['Sign-ups with a parent contact, the schedule, what to bring and the safety rules, in the chat and in an app.', 'Запись с контактом родителя, расписание, что взять с собой и правила безопасности, в чате и в приложении.'],
-  appDescription: ['A countdown, the schedule, what to bring, the safety rules and a sign-up form with a parent contact.', 'Обратный отсчёт, расписание, что взять с собой, правила безопасности и форма записи с контактом родителя.'],
-  flow: [
-    start('/start', ['Open the menu', 'Открыть меню'], 'home'),
-    m('home', ['Hi {{first_name}}! 🏕️ The Emberfall weekend is coming. What do you need?', 'Привет, {{first_name}}! 🏕️ Скоро уик-энд «Эмберфолл». Что вам нужно?'], [
-      { id: 'app', label: ['📱 Open the event page', '📱 Открыть страницу события'], app: true },
-      { id: 'join', label: ['✍️ Sign up', '✍️ Записаться'], next: 'name' },
-      { id: 'when', label: ['🗓 Schedule', '🗓 Расписание'], next: 'schedule' },
-      { id: 'bring', label: ['🎒 What to bring', '🎒 Что взять с собой'], next: 'bring' },
-      { id: 'rules', label: ['🛡 Safety rules', '🛡 Правила безопасности'], next: 'rules' },
-    ]),
-    m('schedule', ['Friday 18:00 Arrival and character check-in\nSaturday 10:00 Opening story\nSaturday 14:00 Quest rounds\nSaturday 20:00 The great battle\nSunday 12:00 Closing ceremony', 'Пятница 18:00 Приезд и регистрация персонажей\nСуббота 10:00 Открытие и вступительная история\nСуббота 14:00 Раунды квестов\nСуббота 20:00 Великая битва\nВоскресенье 12:00 Закрытие'], BACK('home')),
-    m('bring', ['• Your costume and props (soft and padded only)\n• A water bottle and snacks\n• Warm clothes and a rain jacket\n• A sleeping bag if you stay overnight\n• The signed permission note from a parent', '• Костюм и реквизит (только мягкий)\n• Бутылка воды и перекус\n• Тёплая одежда и дождевик\n• Спальник, если остаётесь на ночь\n• Подписанное разрешение от родителей'], BACK('home')),
-    m('rules', SAFETY_POINTS, BACK('home')),
-    q('name', ['Your name?', 'Ваше имя?'], 'name', 'text', 'age'),
-    q('age', ['How old are you?', 'Сколько вам лет?'], 'age', 'number', 'character'),
-    q('character', ["What is your character's name? You can change it later.", 'Как зовут вашего персонажа? Потом его можно изменить.'], 'character', 'text', 'parent'),
-    q('parent', ["A parent or guardian's phone number? We only call it if we need to.", 'Телефон родителя или опекуна? Мы звоним только в случае необходимости.'], 'parent', 'phone', 'save'),
-    form('save', ['LARP sign-ups', 'Записи на игру'], ['name', 'age', 'character', 'parent'], 'notify'),
-    notify('notify', ['New sign-up: {{name}} ({{age}}) as {{character}}', 'Новая запись: {{name}} ({{age}}), персонаж {{character}}'], 'done'),
-    m('done', ["You're in, {{character}}! 🗡️ See you at Emberfall. Bring the signed permission note.", 'Вы в игре, {{character}}! 🗡️ До встречи на «Эмберфолле». Возьмите подписанное разрешение.']),
-  ],
-  app: (withChat) => ({
-    version: 1,
-    buttonText: tr('Join the weekend', 'Записаться на игру'),
-    accent: '#7C3AED',
-    blocks: [
-      header('Emberfall Weekend', ['A fantasy LARP for ages 12–17', 'Фэнтезийная ролёвка для 12–17 лет']),
-      { id: 'cd', type: 'countdown', label: tr('The gates open in', 'Врата откроются через'), until: SOON(), doneText: tr("It's happening now! ⚔️", 'Игра уже идёт! ⚔️') },
-      rows('s', ['Schedule', 'Расписание'], [
-        [['Fri 18:00', 'Пт 18:00'], ['Arrival and check-in', 'Приезд и регистрация']],
-        [['Sat 10:00', 'Сб 10:00'], ['Opening story', 'Вступительная история']],
-        [['Sat 14:00', 'Сб 14:00'], ['Quest rounds', 'Раунды квестов']],
-        [['Sat 20:00', 'Сб 20:00'], ['The great battle', 'Великая битва']],
-        [['Sun 12:00', 'Вс 12:00'], ['Closing ceremony', 'Закрытие']],
-      ]),
-      list('b', ['What to bring', 'Что взять с собой'], [
-        { emoji: '🧙', title: ['Costume and props', 'Костюм и реквизит'], text: ['Soft and padded only', 'Только мягкий'] },
-        { emoji: '💧', title: ['Water and snacks', 'Вода и перекус'] },
-        { emoji: '🧥', title: ['Warm clothes and a rain jacket', 'Тёплая одежда и дождевик'] },
-        { emoji: '📝', title: ['Signed permission note', 'Подписанное разрешение'], text: ['From a parent or guardian', 'От родителей или опекуна'] },
-      ]),
-      list('r', ['Safety first', 'Безопасность прежде всего'], [
-        { emoji: '🛑', title: ['Say STOP and the game freezes', 'Скажите «СТОП», и игра замирает'] },
-        { emoji: '🛡️', title: ['Soft props only', 'Только мягкий реквизит'] },
-        { emoji: '🤝', title: ['Be kind, in and out of character', 'Будьте добры, в игре и вне её'] },
-      ]),
-      appForm('f', ['LARP sign-ups', 'Записи на игру'], ['Sign up', 'Записаться'], ['Thanks! A game master will confirm.', 'Спасибо! Мастер подтвердит запись.'], [
-        field('name', NAME, 'text', true),
-        field('age', AGE, 'text', true),
-        field('character', ['Your character', 'Ваш персонаж'], 'text'),
-        field('parent', PARENT_PHONE, 'phone', true),
-      ]),
-      contact({ email: 'gamemaster@example.com' }),
-      ...closeButton(withChat),
-    ],
-  }),
-});
+LARPS.push(DUNGEON_RPG, HOUSE_CUP, MURDER_MYSTERY, TREASURE_HUNT, GUILD_BOARD, HERO_FORGE, LARP_WEEKEND);
 
 // ---- 3. A dice roller ----
 
