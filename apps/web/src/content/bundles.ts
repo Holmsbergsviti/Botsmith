@@ -1,5 +1,6 @@
 import type { FlowNode, MiniApp } from '@hob/flow';
 import { APP_TEMPLATES } from '../components/miniapp/appBlocks';
+import { INDUSTRY_BUNDLES } from './industries';
 
 // A bundle is a chat bot and a Mini App for the same business, made to go together: the chat
 // has a button that opens the app, the app has a way back to the chat, and where both collect
@@ -31,7 +32,7 @@ const appOf = (id: string): MiniApp => {
 const START = (description: string, next = 'home'): FlowNode => ({ id: 'start', type: 'start', trigger: '/start', description, next });
 const BACK = [{ id: 'back', label: '⬅️ Back to the menu', next: 'home' }];
 
-export const BUNDLES: Bundle[] = [
+const BASE_BUNDLES: Bundle[] = [
   {
     id: 'barbershop',
     name: 'Barbershop',
@@ -648,5 +649,18 @@ export const BUNDLES: Bundle[] = [
     ],
   },
 ];
+
+/** Every chat + app template: the hand-made ones, then one for each kind of business */
+export const BUNDLES: Bundle[] = [...BASE_BUNDLES, ...INDUSTRY_BUNDLES];
+
+/** The chat of a bundle on its own: the buttons that open the Mini App are left out, since there is no app to open */
+export function chatOnly(nodes: FlowNode[]): FlowNode[] {
+  return nodes.map((node) => {
+    if (node.type !== 'message' || !node.buttons?.some((b) => b.openOwnApp)) return node;
+    const buttons = node.buttons.filter((b) => !b.openOwnApp);
+    const { buttons: _gone, ...rest } = node;
+    return buttons.length ? { ...rest, buttons } : rest;
+  });
+}
 
 export const BUNDLE_CATEGORIES = [...new Set(BUNDLES.map((b) => b.category))];

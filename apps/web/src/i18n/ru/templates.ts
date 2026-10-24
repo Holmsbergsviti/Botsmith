@@ -1,5 +1,8 @@
 // Bot and Mini App templates: their names, and the texts that become the owner's bot when one is loaded
 const ru: Record<string, string> = {
+  'Search templates': 'Поиск шаблонов',
+  'No templates match that.': 'Подходящих шаблонов нет.',
+  'The chat from a Chat + app template, on its own. It works without the Mini App.': 'Чат из шаблона «Чат + приложение» отдельно. Он работает и без Mini App.',
   // Bot templates (components/flow/templates.ts)
   'Quiz with a score': 'Квиз с подсчётом очков',
   Fun: 'Развлечения',

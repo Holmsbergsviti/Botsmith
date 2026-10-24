@@ -14,8 +14,11 @@ import errors from './errors';
 import templates from './templates';
 import changelog from './changelog';
 import onboarding from './onboarding';
+import { INDUSTRY_RU } from '../../content/industries';
 
 export const RU: Record<string, string> = {
+  // Templates for fifty kinds of business: written once, in both languages, in content/industries.ts
+  ...INDUSTRY_RU,
   ...errors,
   ...common,
   ...landing,

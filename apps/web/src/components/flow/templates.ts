@@ -1,4 +1,5 @@
 import type { FlowNode } from '@hob/flow';
+import { BUNDLES, chatOnly } from '../../content/bundles';
 
 export interface FlowTemplate {
   id: string;
@@ -12,7 +13,7 @@ export interface FlowTemplate {
 // Starter flows. Positions are left out so the editor lays them out automatically.
 // Telegram Stars may only be used for digital goods and services, so paid
 // templates sell digital things; physical orders are collected and paid on delivery.
-export const FLOW_TEMPLATES: FlowTemplate[] = [
+const BASE_FLOW_TEMPLATES: FlowTemplate[] = [
   {
     id: 'scored-quiz',
     name: 'Quiz with a score',
@@ -651,6 +652,13 @@ export const FLOW_TEMPLATES: FlowTemplate[] = [
       },
     ],
   },
+];
+
+// The chat of every Chat + app template, on its own, for people who only want a chat bot
+const CHAT_ONLY_DESCRIPTION = 'The chat from a Chat + app template, on its own. It works without the Mini App.';
+export const FLOW_TEMPLATES: FlowTemplate[] = [
+  ...BASE_FLOW_TEMPLATES,
+  ...BUNDLES.map((b) => ({ id: `${b.id}_chat`, name: b.name, emoji: b.emoji, category: b.category, description: CHAT_ONLY_DESCRIPTION, nodes: chatOnly(b.flow) })),
 ];
 
 export const FLOW_CATEGORIES = [...new Set(FLOW_TEMPLATES.map((t) => t.category))];

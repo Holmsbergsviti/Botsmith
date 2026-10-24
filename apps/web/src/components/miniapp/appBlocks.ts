@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import type { AppBlock, AppBlockType, AppNavStyle, MiniApp } from '@hob/flow';
 import { english, type TFn } from '../../i18n';
+import { INDUSTRY_APPS } from '../../content/industries';
 
 export const APP_BLOCKS: Record<AppBlockType, { label: string; hint: string; icon: LucideIcon }> = {
   header: { label: 'Header', hint: 'Title, subtitle and round picture', icon: Heading },
@@ -911,7 +912,11 @@ const PAGE_LAYOUTS: Record<string, PageLayout> = {
   },
 };
 
-export const APP_TEMPLATES: AppTemplate[] = SINGLE_PAGE_TEMPLATES.map((tpl) => (PAGE_LAYOUTS[tpl.id] ? { ...tpl, app: paged(tpl.app, PAGE_LAYOUTS[tpl.id]!) } : tpl));
+export const APP_TEMPLATES: AppTemplate[] = [
+  ...SINGLE_PAGE_TEMPLATES.map((tpl) => (PAGE_LAYOUTS[tpl.id] ? { ...tpl, app: paged(tpl.app, PAGE_LAYOUTS[tpl.id]!) } : tpl)),
+  // One for each kind of business (the same ones the Chat + app templates are made of)
+  ...INDUSTRY_APPS,
+];
 
 
 export const APP_CATEGORIES = [...new Set(APP_TEMPLATES.map((t) => t.category))];

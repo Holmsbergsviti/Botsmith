@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Layers, MessageSquare, Smartphone } from 'lucide-react';
+import { Layers, MessageSquare, Search, Smartphone } from 'lucide-react';
 import { botsApi } from '../lib/api';
 import { applyBundle } from '../lib/applyBundle';
 import { useAuth } from '../context/AuthContext';
@@ -58,6 +58,7 @@ export default function TemplatesPage() {
   const [kind, setKind] = useState<Kind>('both');
   const [busy, setBusy] = useState<string | null>(null);
   const [category, setCategory] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
   const [botId, setBotId] = useState<string>('');
 
   const { data: bots } = useQuery({
@@ -69,7 +70,11 @@ export default function TemplatesPage() {
 
   const cards = kind === 'both' ? BOTH_CARDS : kind === 'bot' ? BOT_CARDS : APP_CARDS;
   const categories = kind === 'both' ? BUNDLE_CATEGORIES : kind === 'bot' ? FLOW_CATEGORIES : APP_CATEGORIES;
-  const shown = useMemo(() => cards.filter((c) => !category || c.category === category), [cards, category]);
+  const shown = useMemo(() => {
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    // What people see is what they search: the names and descriptions in their language
+    return cards.filter((c) => (!category || c.category === category) && words.every((w) => `${t(c.name)} ${t(c.description)} ${t(c.category)}`.toLowerCase().includes(w)));
+  }, [cards, category, query, t]);
 
   // Opens the builder with the template loaded as an unsaved draft
   const use = async (templateId: string) => {
@@ -133,6 +138,18 @@ export default function TemplatesPage() {
             ))}
           </div>
 
+          <label className="relative min-w-[12rem] flex-1 sm:max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('Search templates')}
+              aria-label={t('Search templates')}
+              className="h-10 w-full rounded-xl border border-gray-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-hob-indigo"
+            />
+          </label>
+
           {user && bots && bots.length > 1 && (
             <label className="ml-auto flex items-center gap-2 text-sm text-gray-600">
               {t('Use in')}
@@ -162,6 +179,7 @@ export default function TemplatesPage() {
           ))}
         </div>
 
+        {shown.length === 0 && <p className="text-gray-500">{t('No templates match that.')}</p>}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {shown.map((card) => (
             <div key={card.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 flex flex-col gap-3 hover:shadow-md transition-shadow">
