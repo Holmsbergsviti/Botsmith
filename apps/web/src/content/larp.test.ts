@@ -842,4 +842,132 @@ describe('playing the games', () => {
       expect(bars).toEqual(['Check-ins', 'Eagles points', 'Wolves points']);
     });
   });
+
+  describe('the Shield Cup tournament', () => {
+    const flow = () => flowOf('tournament');
+    const team = (overrides: Record<string, string> = {}): Session =>
+      newSession({ team: 'Red Foxes', captain: 'Ana', capage: '14', size: '5', parent: '+3725551234', wst: '⬜', r1: '⬜', r2: '⬜', r3: '⬜', slot: '❔', ...overrides });
+    const go = (session: Session, move: Move) =>
+      step(flow(), session, typeof move === 'string' ? { kind: 'text', text: move } : { kind: 'callback', data: callbackData(move[0], move[1]) });
+    const said = (r: ReturnType<typeof step>) => sent(r).join('\n');
+    const code = (session: Session, word: string) => go(go(session, '/code').session, word);
+    const submits = (r: ReturnType<typeof step>, formName: string) => r.actions.filter((a) => a.type === 'submit' && a.formName === formName);
+
+    it('registers a team after the safety quiz and a pledge, then logs it and tells the game masters', () => {
+      const run = play(flow(), [['intro', 'reg'], 'Red Foxes', 'Ana', '14', '5', ['qz0', 'go'], ['qz1', 'right'], ['qz2', 'right'], ['qz3', 'right'], ['pledge', 'yes'], '+3725551234']);
+      expect(run.session.vars).toMatchObject({ team: 'Red Foxes', captain: 'Ana', size: '5', wst: '⬜', r1: '⬜', slot: '❔' });
+      expect(run.actions).toContainEqual({ type: 'submit', formName: 'Tournament teams', data: { team: 'Red Foxes', captain: 'Ana', capage: '14', size: '5', parent: '+3725551234' } });
+      expect(run.actions.some((a) => a.type === 'notify' && /Red Foxes/.test(a.text))).toBe(true);
+    });
+
+    it('turns away teams that are too small, too big, or whose captain is too young', () => {
+      expect(play(flow(), [['intro', 'reg'], 'Foxes', 'Ana', '14', '2']).said.join('\n')).toContain('at least 3 players');
+      expect(play(flow(), [['intro', 'reg'], 'Foxes', 'Ana', '14', '9']).said.join('\n')).toContain('8 players at most');
+      expect(play(flow(), [['intro', 'reg'], 'Foxes', 'Ana', '10']).said.join('\n')).toContain('12 and up');
+    });
+
+    it('explains a wrong quiz answer and asks again, and does not register without passing', () => {
+      const wrong = go(team({ team: '' }), ['qz1', 'w0']);
+      expect(said(wrong)).toContain('never counts');
+      expect(wrong.session.nodeId).toBe('qz1x');
+      const run = play(flow(), [['intro', 'reg'], 'Foxes', 'Ana', '14', '5', ['qz0', 'go'], ['qz1', 'w0']]);
+      expect(run.actions.some((a) => a.type === 'submit')).toBe(false);
+    });
+
+    it('welcomes a registered team back', () => {
+      expect(said(go(team(), '/start'))).toContain('captain of **Red Foxes**');
+    });
+
+    it('needs the weapon check before a slot can be drawn, then draws it once and says who is first', () => {
+      expect(said(code(team(), 'SLOT3'))).toContain('weapon check first');
+      const checked = code(team(), 'weapons');
+      expect(checked.session.vars.wst).toBe('✅');
+      expect(submits(checked, 'Weapon checks')).toHaveLength(1);
+      const drawn = code(checked.session, 'SLOT3');
+      expect(drawn.session.vars).toMatchObject({ slot: '3' });
+      expect(said(drawn)).toContain('Match 2 on Field B at 10:30, against slot 4');
+      expect(submits(drawn, 'Bracket slots')).toHaveLength(1);
+      expect(said(code(drawn.session, 'SLOT5'))).toContain('already drew a slot');
+      expect(said(code(checked.session, 'WEAPONS'))).toContain('already used');
+    });
+
+    it('moves the winners of a match up the bracket, but not teams from another match', () => {
+      const t = team({ wst: '✅', slot: '3' });
+      expect(said(code(t, 'OAK'))).toContain("isn't for your match");
+      const won = code(t, 'ash');
+      expect(won.session.vars.r1).toBe('✅');
+      expect(submits(won, 'Round one winners')).toHaveLength(1);
+      expect(said(won)).toContain('against the winner of match 1');
+      expect(said(code(won.session, 'ASH'))).toContain('already used');
+      expect(said(code(team({ wst: '✅' }), 'ASH'))).toContain('Draw a slot first');
+    });
+
+    it('keeps the semi-final closed until round one is won, and each half to its own teams', () => {
+      expect(said(code(team({ wst: '✅', slot: '3' }), 'FALCON'))).toContain("hasn't won the round before");
+      const through = team({ wst: '✅', slot: '3', r1: '✅' });
+      expect(said(code(through, 'HERON'))).toContain("isn't for your match");
+      const semi = code(through, 'falcon');
+      expect(semi.session.vars.r2).toBe('✅');
+      expect(submits(semi, 'Semi-final winners')).toHaveLength(1);
+      const other = code(team({ wst: '✅', slot: '7', r1: '✅' }), 'HERON');
+      expect(other.session.vars.r2).toBe('✅');
+    });
+
+    it('crowns the champion after the final, and tells the game masters', () => {
+      expect(said(code(team({ wst: '✅', slot: '3', r1: '✅' }), 'GRIFFIN'))).toContain("hasn't won the round before");
+      const final = code(team({ wst: '✅', slot: '3', r1: '✅', r2: '✅' }), 'griffin');
+      expect(final.session.vars.r3).toBe('✅');
+      expect(submits(final, 'Champions')).toHaveLength(1);
+      expect(final.actions.some((a) => a.type === 'notify' && /won the Shield Cup/.test(a.text))).toBe(true);
+      expect(said(final)).toContain('champions of the Shield Cup');
+      expect(said(code(final.session, 'GRIFFIN'))).toContain('already used');
+    });
+
+    it('shows the team card with progress', () => {
+      const text = said(go(team({ wst: '✅', slot: '3', r1: '✅' }), '/team'));
+      expect(text).toContain('Red Foxes');
+      expect(text).toContain('Weapon check: ✅');
+      expect(text).toContain('Slot: 3');
+      expect(text).toContain('Round one ✅ · Semi-final ⬜ · Final ⬜');
+    });
+
+    it('rejects unknown codes, and asks strangers to register first', () => {
+      expect(said(code(team(), 'XYZZY'))).toContain("doesn't exist");
+      expect(said(code(newSession(), 'OAK'))).toContain('Register a team first');
+    });
+
+    it('the injury button alerts the game masters at once with the parent to call', () => {
+      const run = go(go(team(), '/help').session, ['help', 'hurt']);
+      const note = run.actions.find((a) => a.type === 'notify');
+      expect(note && note.type === 'notify' && note.text).toContain('+3725551234');
+      expect(run.actions).toContainEqual({ type: 'submit', formName: 'Incident reports', data: { team: 'Red Foxes', captain: 'Ana', concern: '🩹 injury' } });
+    });
+
+    it('takes a foul report, logs it and tells the game masters', () => {
+      const asked = go(go(team(), '/help').session, ['help', 'foul']);
+      const sentIn = go(asked.session, 'Blue Bears hit our head');
+      expect(submits(sentIn, 'Incident reports')).toHaveLength(1);
+      expect(sentIn.actions.some((a) => a.type === 'notify' && /Blue Bears hit our head/.test(a.text))).toBe(true);
+    });
+
+    it('lets a team vote for fair play once', () => {
+      const asked = go(team(), '/vote');
+      const voted = go(asked.session, 'Blue Bears');
+      expect(submits(voted, 'Fair play votes')[0]).toMatchObject({ data: { team: 'Red Foxes', votefor: 'Blue Bears' } });
+      expect(voted.session.vars.voted).toBe('1');
+      expect(said(go(voted.session, '/vote'))).toContain('already voted');
+    });
+
+    it('shows the game master the codes, but only with the password', () => {
+      const asked = go(newSession(), '/gm');
+      expect(said(go(asked.session, 'letmein'))).toContain('not the password');
+      const text = said(go(asked.session, 'Shield'));
+      for (const word of ['WEAPONS', 'SLOT1', 'SLOT8', 'OAK', 'ASH', 'ELM', 'YEW', 'FALCON', 'HERON', 'GRIFFIN']) expect(text).toContain(word);
+    });
+
+    it('shows the whole bracket live in the Mini App', () => {
+      const bars = bundle('tournament').app.blocks.filter((b) => b.type === 'progress').map((b) => (b.type === 'progress' ? b.formName : ''));
+      expect(bars).toEqual(['Tournament teams', 'Weapon checks', 'Bracket slots', 'Round one winners', 'Semi-final winners', 'Champions']);
+    });
+  });
 });

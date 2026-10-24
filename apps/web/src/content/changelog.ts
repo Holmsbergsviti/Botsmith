@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-11-01',
+    title: 'A real foam-weapon tournament',
+    tag: 'New',
+    items: [
+      'The Shield Cup for eight teams: a captain registers a team (3 to 8 players, aged 12 or over, with a parent\'s phone) after a three-question safety quiz and a pledge. Wrong answers explain why and ask again',
+      'At the gate the game master gives out a weapon-check code, and each team draws a slot card from a hat that sets its first match. After a match the referee hands the winners a card, and typing its code moves the team up the bracket: round one, semi-finals, the final',
+      'The Mini App counts teams, weapon checks, slots and every round live. An injury button alerts the game masters at once with the parent to call, foul reports are logged, and teams vote for the fairest rival. The game master gets every code from /gm',
+    ],
+  },
+  {
     date: '2026-10-31',
     title: 'A real LARP weekend game',
     tag: 'New',
