@@ -31,6 +31,7 @@ import {
   type Pair,
 } from './gameKit';
 import { DUNGEON_RPG, HOUSE_CUP } from './games';
+import { MURDER_MYSTERY } from './mystery';
 
 // Templates for teenage LARPers and game masters: running a live-action game, a character sheet, dice, a
 // treasure hunt, a murder mystery... Each is a chat bot and a Mini App made to go together (a bundle), written
@@ -44,7 +45,7 @@ export { LARP_RU };
 const LARPS: Larp[] = [];
 
 // The two with the most depth come first
-LARPS.push(DUNGEON_RPG, HOUSE_CUP);
+LARPS.push(DUNGEON_RPG, HOUSE_CUP, MURDER_MYSTERY);
 
 // ---- 1. A LARP weekend ----
 
@@ -295,68 +296,6 @@ LARPS.push({
         field('captain', ['Captain', 'Капитан'], 'text', true),
         field('parent', PARENT_PHONE, 'phone', true),
       ]),
-      ...closeButton(withChat),
-    ],
-  }),
-});
-
-// ---- 6. A murder mystery ----
-
-const ROLES: { id: string; role: Pair; secret: Pair }[] = [
-  { id: 'butler', role: ['the Butler', 'Дворецкий'], secret: ['you saw someone near the library at nine. Share it only if asked the right question.', 'вы видели кого-то у библиотеки в девять. Расскажите об этом, только если зададут правильный вопрос.'] },
-  { id: 'gardener', role: ['the Gardener', 'Садовник'], secret: ['you found muddy footprints by the window, and they are not yours.', 'вы нашли у окна следы в грязи, и они не ваши.'] },
-  { id: 'heir', role: ['the Heir', 'Наследник'], secret: ["you argued with the victim that evening. You didn't do it, but nobody knows that.", 'вы в тот вечер поссорились с жертвой. Это сделали не вы, но никто этого не знает.'] },
-  { id: 'chef', role: ['the Chef', 'Повар'], secret: ['a knife is missing from your kitchen, and you have told no one.', 'в вашей кухне пропал нож, и вы никому об этом не сказали.'] },
-];
-const CLUE_TEXTS: Pair[] = [
-  ['🔍 Clue: a torn page was found in the fireplace. It mentions "midnight".', '🔍 Улика: в камине нашли обрывок страницы. В нём упоминается «полночь».'],
-  ['🔍 Clue: the clock in the hall stopped at ten past nine.', '🔍 Улика: часы в холле остановились в десять минут десятого.'],
-  ['🔍 Clue: someone left a glove with a green stain on the stairs.', '🔍 Улика: на лестнице кто-то оставил перчатку с зелёным пятном.'],
-];
-
-LARPS.push({
-  id: 'murder_mystery',
-  name: ['Murder mystery party', 'Детективная игра'],
-  emoji: '🕵️',
-  description: ['Secret role cards dealt by fate, clues on demand and a vote for the culprit. Great for a party or a club night.', 'Секретные карточки ролей по жребию, улики по запросу и голосование за виновного. Отлично для вечеринки или клуба.'],
-  appDescription: ['The story, the suspects and the timeline, for everyone to read.', 'История, подозреваемые и хронология, которые может прочитать каждый.'],
-  flow: [
-    start('/start', ['Join the mystery', 'Присоединиться к игре'], 'intro'),
-    m('intro', ['🕵️ Murder at Blackwood Manor! Someone has stolen the Heir\'s crown, and one of the guests did it. Ready to get your secret role?', '🕵️ Тайна поместья Блэквуд! Кто-то украл корону наследника, и это один из гостей. Готовы получить секретную роль?'], [
-      { id: 'go', label: ['🎭 Get my role', '🎭 Получить роль'], next: 'deal' },
-      { id: 'app', label: ['📱 The story so far', '📱 История на сегодня'], app: true },
-    ]),
-    { id: 'deal', type: 'random', branches: ROLES.map((r) => ({ id: r.id, label: r.id, weight: 25, next: `role_${r.id}` })) },
-    ...ROLES.flatMap((r) => [setv(`role_${r.id}`, 'role', 'set', t(r.role), `secret_${r.id}`), setv(`secret_${r.id}`, 'secret', 'set', t(r.secret), 'card')]),
-    m('card', ['🎭 You are {{role}}.\n\n🤫 Your secret: {{secret}}', '🎭 Вы — {{role}}.\n\n🤫 Ваш секрет: {{secret}}'], undefined, 'hub'),
-    m('hub', ['What would you like to do?', 'Что вы хотите сделать?'], [
-      { id: 'card', label: ['🎭 My role card', '🎭 Моя карточка роли'], next: 'card' },
-      { id: 'clue', label: ['🔍 Look for a clue', '🔍 Искать улику'], next: 'clue' },
-      { id: 'vote', label: ['🗳️ Vote for the culprit', '🗳️ Голосовать за виновного'], next: 'vote' },
-    ]),
-    { id: 'clue', type: 'random', branches: CLUE_TEXTS.map((_, i) => ({ id: `c${i}`, label: `Clue ${i + 1}`, weight: 33, next: `clue${i}` })) },
-    ...CLUE_TEXTS.map((c, i) => m(`clue${i}`, c, undefined, 'hub')),
-    m('vote', ['Who did it?', 'Кто это сделал?'], [
-      ...ROLES.map((r) => ({ id: r.id, label: r.role, next: 'cast' })),
-    ]),
-    form('cast', ['Votes', 'Голоса'], ['role', 'last_choice'], 'notify'),
-    notify('notify', ['🗳️ A vote: {{last_choice}} (voter was {{role}})', '🗳️ Голос: {{last_choice}} (голосовал(а): {{role}})'], 'done'),
-    m('done', ['Vote cast! The game master reveals the answer at the end. 🕵️', 'Голос принят! Мастер раскроет ответ в конце игры. 🕵️']),
-  ],
-  app: (withChat) => ({
-    version: 1,
-    buttonText: tr('The story so far', 'История на сегодня'),
-    accent: '#1F2937',
-    blocks: [
-      header('Blackwood Manor', ['A mystery for the whole table', 'Загадка для всего стола']),
-      text('t', ["The Heir's crown has vanished from the study during the party. Everyone was in the manor. Everyone has a secret. Find the culprit before midnight!", 'Корона наследника исчезла из кабинета во время вечеринки. Все были в поместье. У каждого есть секрет. Найдите виновного до полуночи!']),
-      list('sp', ['The suspects', 'Подозреваемые'], ROLES.map((r, i) => ({ emoji: ['🎩', '🌱', '👑', '🍳'][i]!, title: r.role }))),
-      rows('tl', ['Timeline', 'Хронология'], [
-        [['8:00 pm', '20:00'], ['Guests arrive', 'Гости приезжают']],
-        [['9:10 pm', '21:10'], ['The hall clock stops', 'Часы в холле останавливаются']],
-        [['11:00 pm', '23:00'], ['The crown is missing', 'Пропажа короны']],
-      ]),
-      appForm('f', ['Votes', 'Голоса'], ['Cast my vote', 'Проголосовать'], ['Vote cast! The answer comes at the end.', 'Голос принят! Ответ будет в конце.'], [field('role', ['Who are you?', 'Кто вы?'], 'text', true), field('last_choice', ['Who did it?', 'Кто это сделал?'], 'text', true)]),
       ...closeButton(withChat),
     ],
   }),

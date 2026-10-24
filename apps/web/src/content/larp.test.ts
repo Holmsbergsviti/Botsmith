@@ -113,13 +113,6 @@ describe('playing the games', () => {
     expect(finish.said.join('\n')).toContain('You found it, Dragon Slayers');
   });
 
-  it('the murder mystery: a role is dealt and the card can be read again', () => {
-    const run = play(flowOf('murder_mystery'), [['intro', 'go'], ['hub', 'card']], 0);
-    expect(run.said.join('\n')).toContain('You are the Butler');
-    expect(run.said.join('\n')).toContain('Your secret');
-    expect(run.session.vars.role).toBe('the Butler');
-  });
-
   it('the quest board: an accepted quest lands in the quest log', () => {
     const flow = flowOf('quest_board');
     const board = step(flow, newSession(), { kind: 'text', text: '/start' });
@@ -270,6 +263,99 @@ describe('playing the games', () => {
     it('feeds a scoreboard that counts each house list', () => {
       const bars = bundle('house_cup').app.blocks.filter((b) => b.type === 'progress');
       expect(bars.map((b) => (b.type === 'progress' ? b.formName : ''))).toEqual(['Ember tokens', 'Tide tokens', 'Thorn tokens', 'Storm tokens']);
+    });
+  });
+
+  describe('the murder mystery', () => {
+    const flow = () => flowOf('murder_mystery');
+    /** Sends a code, as one message after /code */
+    const enter = (session: Session, word: string, random: () => number = () => 0.5) => {
+      const asked = step(flow(), session, { kind: 'text', text: '/code' }, { random });
+      return step(flow(), asked.session, { kind: 'text', text: word }, { random });
+    };
+    const guest = (word = 'THOMAS') => enter(newSession({ first_name: 'Ana' }), word).session;
+
+    it('hands out a character from a card code, with everything the player needs', () => {
+      const result = enter(newSession({ first_name: 'Ana' }), 'grey');
+      expect(result.session.vars).toMatchObject({ role: 'grey', rname: 'Cassian Grey', killer: '1', found: '0', score: '0' });
+      const said = sent(result).join('\n');
+      expect(said).toContain('Cassian Grey');
+      expect(said).toContain('YOU DID IT');
+      expect(result.actions.some((a) => a.type === 'send' && a.keyboard === 'reply')).toBe(true);
+    });
+
+    it('makes exactly one of the six the killer', () => {
+      const killers = ['VIVIENNE', 'THOMAS', 'ALDER', 'VOSS', 'ROSA', 'GREY'].filter((code) => enter(newSession({ first_name: 'Ana' }), code).session.vars.killer === '1');
+      expect(killers).toEqual(['GREY']);
+    });
+
+    it('does not give a second character to someone who already has one', () => {
+      const again = enter(guest('THOMAS'), 'GREY');
+      expect(sent(again).join('\n')).toContain('already have a character');
+      expect(again.session.vars.role).toBe('thomas');
+    });
+
+    it('needs a character before a clue', () => {
+      expect(sent(enter(newSession({ first_name: 'Ana' }), 'GLOVE')).join('\n')).toContain('character card first');
+    });
+
+    it('adds a clue to the notebook and the score, once', () => {
+      const first = enter(guest(), 'glove');
+      expect(first.actions).toContainEqual({ type: 'listAdd', list: 'Case notebook', text: 'A grey glove under the desk' });
+      expect(first.session.vars).toMatchObject({ found: '1', score: '1' });
+      expect(sent(first).join('\n')).toContain('The glove');
+      const again = enter(first.session, 'GLOVE');
+      expect(sent(again).join('\n')).toContain('already used');
+      expect(again.session.vars).toMatchObject({ found: '1', score: '1' });
+      expect(enter(first.session, 'LEDGER').session.vars).toMatchObject({ found: '2', score: '2' });
+    });
+
+    it('gives each player their own twist in a round', () => {
+      expect(sent(enter(guest('THOMAS'), 'LIGHTS')).join('\n')).toContain('smelled smoke');
+      expect(sent(enter(guest('GREY'), 'LIGHTS')).join('\n')).toContain('You left a glove');
+      expect(sent(enter(guest('ROSA'), 'THUNDER')).join('\n')).toContain('grey coat asking about the wine cellar');
+    });
+
+    it('takes one final accusation, tells the game master, and does not take another', () => {
+      const asked = step(flow(), guest('ROSA'), { kind: 'text', text: '🕵️ Accuse' });
+      expect(asked.session.nodeId).toBe('acc_pick');
+      const accused = step(flow(), asked.session, { kind: 'callback', data: callbackData('acc_pick', 'grey') });
+      expect(accused.session.vars).toMatchObject({ accused: 'grey', accused_name: 'Cassian Grey' });
+      expect(accused.actions).toContainEqual({ type: 'submit', formName: 'Accusations', data: expect.objectContaining({ first_name: 'Ana', accused_name: 'Cassian Grey' }) });
+      expect(accused.actions.some((a) => a.type === 'notify')).toBe(true);
+      const second = step(flow(), accused.session, { kind: 'text', text: '🕵️ Accuse' });
+      expect(sent(second).join('\n')).toContain('already accused');
+    });
+
+    it('reveals the solution, scores the right accusation, and records the score', () => {
+      const accused = (who: string) => {
+        const picked = step(flow(), enter(newSession({ first_name: 'Ana' }), 'ROSA').session, { kind: 'callback', data: callbackData('acc_pick', who) });
+        return enter(picked.session, 'GAVEL');
+      };
+      const right = accused('grey');
+      expect(sent(right).join('\n')).toContain('The killer was **Cassian Grey**');
+      expect(sent(right).join('\n')).toContain('You named the killer');
+      expect(right.session.vars.score).toBe('5');
+      expect(right.actions).toContainEqual({ type: 'submit', formName: 'Detective scores', data: expect.objectContaining({ score: '5', rname: 'Chef Rosa' }) });
+      const wrong = accused('thomas');
+      expect(sent(wrong).join('\n')).toContain('accusation was wrong');
+      expect(wrong.session.vars.score).toBe('0');
+      expect(sent(enter(guest(), 'GAVEL')).join('\n')).toContain('did not accuse anyone');
+    });
+
+    it('shows the game master every code, but only with the password', () => {
+      const asked = step(flow(), newSession(), { kind: 'text', text: '/gm' });
+      const wrong = step(flow(), asked.session, { kind: 'text', text: 'letmein' });
+      expect(sent(wrong).join('\n')).toContain('not the password');
+      const right = step(flow(), asked.session, { kind: 'text', text: 'Blackwood' });
+      const said = sent(right).join('\n');
+      for (const code of ['VIVIENNE', 'GREY', 'DECANTER', 'LETTER', 'LIGHTS', 'THUNDER', 'GAVEL']) expect(said).toContain(code);
+      expect(said).toContain('The killer is Cassian Grey');
+    });
+
+    it('lets a practice player deal themselves a role', () => {
+      const run = play(flow(), [['intro', 'deal']], 0);
+      expect(run.session.vars.role).toBe('vivienne');
     });
   });
 });

@@ -187,7 +187,8 @@ export const setvarNodeSchema = z.object({
   type: z.literal('setvar'),
   variable: variableName,
   mode: z.enum(setvarModes),
-  value: z.string().max(200),
+  // A number, a word, or longer text (a character's backstory) with saved values in it
+  value: z.string().max(1000),
   // A number, or a saved value like {{maxhp}}
   min: z.union([z.number().int().min(-1_000_000).max(1_000_000), z.string().min(1).max(40)]).optional(),
   max: z.union([z.number().int().min(-1_000_000).max(1_000_000), z.string().min(1).max(40)]).optional(),
