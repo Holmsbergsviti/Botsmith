@@ -55,7 +55,7 @@ import Inspector from '../components/flow/Inspector';
 import StepsView from '../components/flow/StepsView';
 import { addCommand, commandsToBlocks, insertStep, removeCommand, removeStep, type Slot } from '../components/flow/steps';
 import TestChat from '../components/flow/TestChat';
-import { FLOW_TEMPLATES, type FlowTemplate } from '../components/flow/templates';
+import { FLOW_CATEGORIES, FLOW_TEMPLATES, type FlowTemplate } from '../components/flow/templates';
 import { localizeNodes } from '../components/flow/localize';
 import { BLOCKS, PALETTE_GROUPS, connect, createBlock, layout, newId, outHandles } from '../components/flow/blocks';
 import { isTyping, useHistory, type UpdateOptions } from '../lib/useHistory';
@@ -917,6 +917,7 @@ function TemplatePicker({
   onClose: () => void;
 }) {
   const { t } = useT();
+  const [category, setCategory] = useState('All');
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-2xl shadow-xl max-w-3xl w-full p-6 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
@@ -929,8 +930,19 @@ function TemplatePicker({
             </span>
           )}
         </p>
+        <div className="flex flex-wrap gap-1.5 mb-4">
+          {['All', ...FLOW_CATEGORIES].map((c) => (
+            <button
+              key={c}
+              onClick={() => setCategory(c)}
+              className={`px-3 py-1 rounded-full text-sm border ${category === c ? 'bg-hob-indigo text-white border-hob-indigo' : 'border-gray-200 text-gray-600 hover:border-hob-indigo'}`}
+            >
+              {c === 'All' ? t('All') : t(c)}
+            </button>
+          ))}
+        </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {FLOW_TEMPLATES.map((tpl) => (
+          {FLOW_TEMPLATES.filter((tpl) => category === 'All' || tpl.category === category).map((tpl) => (
             <button
               key={tpl.id}
               onClick={() => onPick(tpl)}

@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  '100 more templates, for 50 kinds of business': 'Ещё 100 шаблонов для 50 видов бизнеса',
+  'Fifty new businesses, from a hair salon, a dentist and a yoga studio to a pizzeria, a florist, a plumber and a law office: each is a chat bot and a Mini App made to go together': 'Пятьдесят новых видов бизнеса, от парикмахерской, стоматолога и студии йоги до пиццерии, цветочного магазина, сантехника и юридической конторы: у каждого есть чат-бот и Mini App, созданные друг для друга',
+  'Every Chat + app template can also be used for just the chat or just the Mini App, so a chat-only bot can start from any of them': 'Любой шаблон «Чат + приложение» можно взять только как чат или только как Mini App, так что бот без приложения может начать с любого из них',
+  'Search the Templates page, and filter the templates in the flow builder by category': 'На странице шаблонов появился поиск, а в конструкторе сценариев шаблоны можно фильтровать по категориям',
   'Extra fields in price lists': 'Дополнительные поля в прайс-листах',
   'A price list can now have extra fields for every row, such as a short description: add them under Extra fields, then fill in a box per row': 'В прайс-листе теперь можно добавить к каждой строке дополнительные поля, например короткое описание: добавьте их в разделе «Дополнительные поля» и заполните поле в каждой строке',
   'The extras show in small text under the name; empty ones are left out': 'Дополнения показываются мелким текстом под названием; пустые не отображаются',
