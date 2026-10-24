@@ -18,6 +18,8 @@ import {
 import '@xyflow/react/dist/style.css';
 import {
   ChevronLeft,
+  LayoutDashboard,
+  Smartphone,
   Save,
   Rocket,
   AlertTriangle,
@@ -591,7 +593,7 @@ function FlowEditor() {
         </span>
         <Link
           to={`/bots/${botId}`}
-          className="inline-flex items-center gap-1 min-w-0 text-sm text-gray-500 hover:text-hob-indigo"
+          className="inline-flex items-center gap-1 min-w-0 text-sm text-gray-500 max-sm:font-medium max-sm:text-hob-indigo hover:text-hob-indigo"
           title={t('Back to the bot')}
         >
           <ChevronLeft className="w-5 h-5 sm:w-4 sm:h-4 shrink-0" />
@@ -646,6 +648,9 @@ function FlowEditor() {
               { label: t('Tidy up the blocks'), icon: <Wand2 className="w-4 h-4" />, onClick: tidyUp },
               { label: t('How it works'), icon: <Pencil className="w-4 h-4" />, onClick: () => { selectOnly([]); setMobileSheet('edit'); } },
               { label: t('Submissions'), icon: <ClipboardList className="w-4 h-4" />, onClick: () => navigate(`/bots/${botId}/submissions`) },
+              // A way out of the builder: inside Telegram there is no browser back button
+              { label: t('App builder'), icon: <Smartphone className="w-4 h-4" />, onClick: () => navigate(`/bots/${botId}/app`) },
+              { label: t('Your bot'), icon: <LayoutDashboard className="w-4 h-4" />, onClick: () => navigate(`/bots/${botId}`) },
             ]}
           />
           <Button variant="ghost" size="sm" className="hidden lg:inline-flex" onClick={() => setShowTemplates(true)}>
