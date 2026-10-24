@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-10-30',
+    title: 'Hero Forge: a real character sheet',
+    tag: 'New',
+    items: [
+      'Forge a hero in the chat: a name, stats rolled with dice (with one reroll), a race and a class that each add to them, a trait, a pet and a motto. Your class gives a starting kit and a power',
+      'Then use the sheet at the table: ability checks with a real d20 and natural 20s and 1s, hit points to damage and heal, a gear list shared with the Mini App, and level ups the game master unlocks with a code',
+      'Every new hero is logged for the game master, who also gets the level-up codes from /gm. The Mini App is the codex of races, classes and traits',
+    ],
+  },
+  {
     date: '2026-10-29',
     title: 'A real guild quest board',
     tag: 'New',

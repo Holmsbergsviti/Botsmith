@@ -34,6 +34,7 @@ import { DUNGEON_RPG, HOUSE_CUP } from './games';
 import { MURDER_MYSTERY } from './mystery';
 import { TREASURE_HUNT } from './hunt';
 import { GUILD_BOARD } from './guild';
+import { HERO_FORGE } from './forge';
 
 // Templates for teenage LARPers and game masters: running a live-action game, a character sheet, dice, a
 // treasure hunt, a murder mystery... Each is a chat bot and a Mini App made to go together (a bundle), written
@@ -47,7 +48,7 @@ export { LARP_RU };
 const LARPS: Larp[] = [];
 
 // The two with the most depth come first
-LARPS.push(DUNGEON_RPG, HOUSE_CUP, MURDER_MYSTERY, TREASURE_HUNT, GUILD_BOARD);
+LARPS.push(DUNGEON_RPG, HOUSE_CUP, MURDER_MYSTERY, TREASURE_HUNT, GUILD_BOARD, HERO_FORGE);
 
 // ---- 1. A LARP weekend ----
 
@@ -109,78 +110,6 @@ LARPS.push({
         field('parent', PARENT_PHONE, 'phone', true),
       ]),
       contact({ email: 'gamemaster@example.com' }),
-      ...closeButton(withChat),
-    ],
-  }),
-});
-
-// ---- 2. A character creator ----
-
-const CLASSES: { id: string; label: Pair; hp: number }[] = [
-  { id: 'warrior', label: ['⚔️ Warrior', '⚔️ Воин'], hp: 24 },
-  { id: 'mage', label: ['🔮 Mage', '🔮 Маг'], hp: 14 },
-  { id: 'rogue', label: ['🗡️ Rogue', '🗡️ Плут'], hp: 18 },
-  { id: 'healer', label: ['💚 Healer', '💚 Лекарь'], hp: 16 },
-];
-
-LARPS.push({
-  id: 'character_creator',
-  name: ['Character creator', 'Создание персонажа'],
-  emoji: '🧙',
-  description: ['Pick a class, name your hero and roll their stats with dice. /sheet shows the character any time.', 'Выберите класс, назовите героя и бросьте кубики для характеристик. /sheet покажет персонажа в любой момент.'],
-  appDescription: ['The classes, a place to register your character, and your own inventory list.', 'Классы, место для регистрации персонажа и свой список инвентаря.'],
-  flow: [
-    start('/start', ['Create a character', 'Создать персонажа'], 'intro'),
-    start('/sheet', ['Show my character', 'Показать моего персонажа'], 'has', 'sheet_cmd'),
-    start('/roll', ['Roll a d20', 'Бросить d20'], 'd20', 'roll_cmd'),
-    m('intro', ["Welcome, adventurer! 🧙 Let's build your hero. First, pick a class:", 'Добро пожаловать, искатель приключений! 🧙 Создадим героя. Сначала выберите класс:'], [
-      ...CLASSES.map((c) => ({ id: c.id, label: c.label, next: `set_${c.id}` })),
-      { id: 'app', label: ['📱 Open the class guide', '📱 Открыть справочник классов'], app: true },
-    ]),
-    ...CLASSES.flatMap((c) => [setv(`set_${c.id}`, 'class', 'set', '{{last_choice}}', `hp_${c.id}`), setv(`hp_${c.id}`, 'hp', 'set', String(c.hp), 'name')]),
-    q('name', ["What is your hero's name?", 'Как зовут вашего героя?'], 'name', 'text', 'rolling'),
-    m('rolling', ['Nice to meet you, {{name}}! Rolling your stats… 🎲', 'Приятно познакомиться, {{name}}! Бросаем кубики для характеристик… 🎲'], undefined, 'str'),
-    dice('str', 2, 6, 'str', ['💪 Strength: {{str}}', '💪 Сила: {{str}}'], 'mag'),
-    dice('mag', 2, 6, 'mag', ['🔮 Magic: {{mag}}', '🔮 Магия: {{mag}}'], 'luck'),
-    dice('luck', 2, 6, 'luck', ['🍀 Luck: {{luck}}', '🍀 Удача: {{luck}}'], 'sheet'),
-    m('sheet', ['📜 {{name}}, the {{class}}\n❤️ Hit points: {{hp}}\n💪 Strength: {{str}}\n🔮 Magic: {{mag}}\n🍀 Luck: {{luck}}', '📜 {{name}}, класс: {{class}}\n❤️ Здоровье: {{hp}}\n💪 Сила: {{str}}\n🔮 Магия: {{mag}}\n🍀 Удача: {{luck}}'], [
-      { id: 'roll', label: ['🎲 Roll a d20', '🎲 Бросить d20'], next: 'd20' },
-      { id: 'save', label: ['💾 Register my character', '💾 Зарегистрировать персонажа'], next: 'save' },
-      { id: 'again', label: ['🔁 Start over', '🔁 Начать заново'], next: 'intro' },
-    ]),
-    dice('d20', 1, 20, 'roll', ['🎲 d20: {{roll}}', '🎲 d20: {{roll}}'], 'after'),
-    m('after', ['Roll again, or look at your sheet?', 'Бросить ещё раз или посмотреть лист персонажа?'], [
-      { id: 'again', label: ['🎲 Roll again', '🎲 Бросить ещё раз'], next: 'd20' },
-      { id: 'sheet', label: ['📜 My sheet', '📜 Мой лист'], next: 'sheet' },
-    ]),
-    when('has', 'name', 'exists', '', 'sheet', 'none'),
-    m('none', ["You don't have a character yet. Send /start to create one.", 'У вас пока нет персонажа. Отправьте /start, чтобы создать.']),
-    form('save', ['Characters', 'Персонажи'], ['name', 'class', 'hp', 'str', 'mag', 'luck'], 'saved'),
-    m('saved', ['Registered! The game masters can see {{name}} now. ✅', 'Зарегистрировано! Мастера теперь видят героя {{name}}. ✅'], BACK('sheet', 'sheet')),
-  ],
-  app: (withChat) => ({
-    version: 1,
-    buttonText: tr('Open the class guide', 'Справочник классов'),
-    accent: '#4338CA',
-    blocks: [
-      header('Hero Workshop', ['Pick a class, roll your stats, keep your gear', 'Выберите класс, бросьте характеристики, храните снаряжение']),
-      rows('cl', ['The four classes', 'Четыре класса'], [
-        [['⚔️ Warrior', '⚔️ Воин'], ['Strong and tough', 'Сильный и стойкий']],
-        [['🔮 Mage', '🔮 Маг'], ['Spells and wisdom', 'Заклинания и мудрость']],
-        [['🗡️ Rogue', '🗡️ Плут'], ['Quick and sneaky', 'Быстрый и хитрый']],
-        [['💚 Healer', '💚 Лекарь'], ['Keeps the team alive', 'Спасает команду']],
-      ]),
-      faq('fq', ['What do the numbers mean?', 'Что значат числа?'], [
-        [['Strength', 'Сила'], ['Used for fighting and carrying heavy things.', 'Нужна в бою и чтобы носить тяжёлое.']],
-        [['Magic', 'Магия'], ['Used for spells and puzzles.', 'Нужна для заклинаний и загадок.']],
-        [['Luck', 'Удача'], ['Used when the story leaves it to chance.', 'Нужна, когда история полагается на случай.']],
-      ]),
-      { id: 'inv', type: 'mylist', title: tr('My inventory', 'Мой инвентарь'), list: tr('Inventory', 'Инвентарь'), placeholder: tr('Add an item…', 'Добавьте предмет…') },
-      appForm('f', ['Characters', 'Персонажи'], ['Register', 'Зарегистрировать'], ['Registered! See you in the game.', 'Зарегистрировано! До встречи в игре.'], [
-        field('name', ['Hero name', 'Имя героя'], 'text', true),
-        field('class', ['Class', 'Класс'], 'text', true),
-        field('story', ['A line of backstory', 'Пара слов о прошлом'], 'longtext'),
-      ]),
       ...closeButton(withChat),
     ],
   }),
