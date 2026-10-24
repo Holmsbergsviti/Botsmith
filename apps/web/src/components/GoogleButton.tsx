@@ -66,25 +66,23 @@ export default function GoogleButton({ onDone, divider = true, compact = false }
   }, []);
 
   if (hidden) return null;
-  const button = (
-    <div className="group relative mx-auto h-10 w-full max-w-[400px]">
-      {/* Google's own button sits invisibly under ours, so a click is a real Google sign-in. Ours is opaque and lets clicks through, which also hides whatever Google draws (a signed-in account's name and picture) */}
-      <div ref={holder} className="absolute inset-0 overflow-hidden rounded-xl opacity-[0.01]" />
-      <div
-        aria-hidden
-        className="pointer-events-none relative flex h-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-hob-charcoal shadow-sm transition group-hover:border-hob-indigo/40 group-hover:shadow-md group-active:scale-[0.99]"
-      >
-        <GoogleLogo />
-        {compact ? 'Google' : t('Continue with Google')}
-      </div>
-    </div>
-  );
-  if (compact) return button;
+  // One tree whether or not it is `compact`: Google draws its button into the holder once, so the holder must
+  // stay the same element when the page switches between the two (it does, when the Telegram button turns up)
   return (
-    <div className={divider ? 'mb-5' : undefined}>
-      {button}
-      <GoogleTerms />
-      {divider && (
+    <div className={!compact && divider ? 'mb-5' : undefined}>
+      <div className="group relative mx-auto h-10 w-full max-w-[400px]">
+        {/* Google's own button sits invisibly under ours, so a click is a real Google sign-in. Ours is opaque and lets clicks through, which also hides whatever Google draws (a signed-in account's name and picture) */}
+        <div ref={holder} className="absolute inset-0 overflow-hidden rounded-xl opacity-[0.01]" />
+        <div
+          aria-hidden
+          className="pointer-events-none relative flex h-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-hob-charcoal shadow-sm transition group-hover:border-hob-indigo/40 group-hover:shadow-md group-active:scale-[0.99]"
+        >
+          <GoogleLogo />
+          {compact ? 'Google' : t('Continue with Google')}
+        </div>
+      </div>
+      {!compact && <GoogleTerms />}
+      {!compact && divider && (
         <div className="flex items-center gap-3 mt-5 text-xs text-gray-400">
           <span className="flex-1 h-px bg-gray-200" /> {t('or with email')} <span className="flex-1 h-px bg-gray-200" />
         </div>
