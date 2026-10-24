@@ -100,13 +100,6 @@ describe('playing the games', () => {
     expect(play(flow, ['/d20'], 0.999).said.join('\n')).toContain('d20: 20');
   });
 
-  it('the quest board: an accepted quest lands in the quest log', () => {
-    const flow = flowOf('quest_board');
-    const board = step(flow, newSession(), { kind: 'text', text: '/start' });
-    const accepted = step(flow, board.session, { kind: 'callback', data: callbackData('read_herbs', 'take') });
-    expect(accepted.actions.find((a) => a.type === 'listAdd')).toMatchObject({ list: 'Quest log', text: 'Quest: gather the moon herbs' });
-  });
-
   describe('the dungeon RPG', () => {
     const flow = () => flowOf('dungeon_rpg');
     const hero = { name: 'Rhea', class: '⚔️ Warrior', hp: '30', maxhp: '30', atk: '3', gold: '5', potions: '2', xp: '0', lvl: '1', room: '0', kills: '0' };
@@ -456,6 +449,160 @@ describe('playing the games', () => {
       expect(sent(step(flow(), asked.session, { kind: 'text', text: 'letmein' })).join('\n')).toContain('not the password');
       const said = sent(step(flow(), asked.session, { kind: 'text', text: 'Eldermoor' })).join('\n');
       for (const word of [...CODES, 'CROWN', 'north gate']) expect(said).toContain(word);
+    });
+  });
+
+  describe('the guild quest board', () => {
+    const flow = () => flowOf('quest_board');
+    const hero = (overrides: Record<string, string> = {}): Session =>
+      newSession({ name: 'Ana', role: 'fighter', rolelabel: '⚔️ Fighter', skill: 'might', xp: '0', gold: '5', rank: '1', rankname: '🥉 Novice', stamina: '3', luck: '0', done: '0', ...overrides });
+    /** One move from a session: a button press (node, button) or a message */
+    const go = (session: Session, move: Move, random: () => number = () => 0.5) =>
+      step(flow(), session, typeof move === 'string' ? { kind: 'text', text: move } : { kind: 'callback', data: callbackData(move[0], move[1]) }, { random });
+    const said = (r: ReturnType<typeof step>) => sent(r).join('\n');
+
+    it('joins the guild: a role sets the skill, and the stats start fresh', () => {
+      const run = play(flow(), [['intro', 'join'], 'Ana', ['pick_role', 'scout']]);
+      expect(run.session.vars).toMatchObject({ name: 'Ana', role: 'scout', rolelabel: '🏹 Scout', skill: 'stealth', xp: '0', gold: '5', rank: '1', rankname: '🥉 Novice', stamina: '3', luck: '0', done: '0' });
+      expect(run.actions).toContainEqual({ type: 'submit', formName: 'Guild members', data: { name: 'Ana', rolelabel: '🏹 Scout' } });
+      expect(run.actions.some((a) => a.type === 'send' && a.keyboard === 'reply' && a.buttons?.length === 4)).toBe(true);
+    });
+
+    it('picks a member up where they left off', () => {
+      expect(said(step(flow(), hero(), { kind: 'text', text: '/start' }))).toContain('Welcome back, **Ana**');
+    });
+
+    it('keeps a quest closed until the rank is high enough, until it is done, and while out of stamina', () => {
+      expect(said(go(hero(), ['board', 'q4']))).toContain('needs the rank **🥈 Apprentice**');
+      expect(said(go(hero(), ['board', 'q6']))).toContain('needs the rank **🏅 Veteran**');
+      expect(said(go(hero({ q1done: '1' }), ['board', 'q1']))).toContain('already finished');
+      expect(said(go(hero({ stamina: '0' }), ['board', 'q1']))).toContain('out of stamina');
+      expect(go(hero(), ['board', 'q1']).session.vars.stamina).toBe('2');
+    });
+
+    it('a skill check adds +3 for the right role, and luck', () => {
+      // d20 at 0.3 is 7: a Fighter has 10, which does not beat 10; with a lucky charm (+2) it does
+      const start = go(hero(), ['board', 'q1']);
+      expect(start.session.vars).toMatchObject({ qid: '1', qskill: 'might', dc: '10' });
+      const miss = go(start.session, ['go1d', 'roll'], () => 0.3);
+      expect(said(miss)).toContain('You roll **10**');
+      expect(said(miss)).toContain('You fail');
+      const lucky = go(go(hero({ luck: '2' }), ['board', 'q1']).session, ['go1d', 'roll'], () => 0.3);
+      expect(said(lucky)).toContain('You roll **12**');
+      expect(said(lucky)).toContain('Quest complete: Rats in the cellar');
+      // d20 at 0.5 is 11: a Scout, with no bonus on a quest of might, just beats 10
+      const scout = go(go(hero({ role: 'scout', skill: 'stealth' }), ['board', 'q1']).session, ['go1d', 'roll'], () => 0.5);
+      expect(said(scout)).toContain('You roll **11**');
+      // the same 11 fails the tower for a Fighter (needs more than 13) and passes it for a Scout (+3)
+      const tower = hero({ rank: '2', xp: '20', rankname: '🥈 Apprentice' });
+      expect(said(go(go(tower, ['board', 'q4']).session, ['go4d', 'roll'], () => 0.5))).toContain('You fail');
+      expect(said(go(go({ ...tower, vars: { ...tower.vars, role: 'scout', skill: 'stealth' } }, ['board', 'q4']).session, ['go4d', 'roll'], () => 0.5))).toContain('Quest complete');
+    });
+
+    it('pays XP and gold, writes the quest log and the guild list when a quest is done', () => {
+      const done = go(go(hero(), ['board', 'q1']).session, ['go1d', 'roll'], () => 0.5);
+      expect(done.session.vars).toMatchObject({ xp: '10', gold: '13', done: '1', q1done: '1', stamina: '2' });
+      expect(done.actions).toContainEqual({ type: 'listAdd', list: 'Quest log', text: '✅ Rats in the cellar' });
+      expect(done.actions).toContainEqual({ type: 'submit', formName: 'Quest completions', data: { name: 'Ana', rtitle: 'Rats in the cellar', rx: '10' } });
+    });
+
+    it('a riddle takes the right answer in any case, a Scholar gets a free hint, and a wrong answer can be tried again', () => {
+      const plain = go(hero(), ['board', 'q2']);
+      expect(said(plain)).toContain('I am tall when I am young');
+      expect(said(plain)).not.toContain('free hint');
+      expect(said(go(hero({ role: 'scholar', skill: 'lore' }), ['board', 'q2']))).toContain('free hint');
+      const wrong = go(plain.session, 'a tree');
+      expect(said(wrong)).toContain('Not quite');
+      const right = go(wrong.session, ['pzw2', 'again']);
+      expect(right.session.nodeId).toBe('ask2');
+      const done = go(right.session, 'CANDLE');
+      expect(done.session.vars).toMatchObject({ xp: '12', gold: '11', q2done: '1' });
+    });
+
+    it('the blacksmith\'s seal word pays a Bard five more gold', () => {
+      const ask = (vars: Record<string, string> = {}) => go(go(hero(vars), ['board', 'q3']).session, 'anvil');
+      expect(ask().session.vars).toMatchObject({ xp: '15', gold: '15' });
+      const bard = ask({ role: 'bard', skill: 'charm' });
+      expect(bard.session.vars).toMatchObject({ xp: '15', gold: '20' });
+      expect(said(bard)).toContain('+5 🪙 bonus');
+      expect(said(go(go(hero(), ['board', 'q3']).session, 'hammer'))).toContain('not the word');
+    });
+
+    it('a cipher needs the rank of an Adept', () => {
+      expect(said(go(hero({ rank: '2' }), ['board', 'q5']))).toContain('needs the rank **🥇 Adept**');
+      const adept = hero({ rank: '3', xp: '50', rankname: '🥇 Adept' });
+      const start = go(adept, ['board', 'q5']);
+      expect(said(start)).toContain('FDVWOH');
+      expect(go(start.session, 'Castle').session.vars).toMatchObject({ xp: '80', gold: '25', q5done: '1' });
+    });
+
+    it('raises the rank at the right XP and says so', () => {
+      const win = (xp: string, rank: string) => go(go(hero({ xp, rank }), ['board', 'q2']).session, 'candle');
+      const promoted = win('15', '1');
+      expect(promoted.session.vars).toMatchObject({ xp: '27', rank: '2', rankname: '🥈 Apprentice' });
+      expect(said(promoted)).toContain('Promoted to 🥈 Apprentice');
+      // 12 more XP: 37 is still an Apprentice, 38 and over 50 is not reached yet; 40 + 12 = 52 is an Adept
+      expect(win('25', '2').session.vars.rank).toBe('2');
+      expect(win('40', '2').session.vars).toMatchObject({ rank: '3', rankname: '🥇 Adept' });
+      expect(said(win('5', '1'))).not.toContain('Promoted');
+    });
+
+    it('the boss falls to two hits out of three, and a loss costs ten gold', () => {
+      const veteran = hero({ rank: '4', xp: '80', rankname: '🏅 Veteran', gold: '20' });
+      const start = go(veteran, ['board', 'q6']);
+      expect(start.session.vars).toMatchObject({ qid: '6', wins: '0', round: '1', dc: '12' });
+      // hit, miss, hit: d20 at 0.9 is 19 (+3), at 0 is 1 (+3 = 4)
+      let r = go(start.session, ['go6d', 'roll'], () => 0.9);
+      expect(r.session.vars.wins).toBe('1');
+      r = go(r.session, ['boss_prompt', 'roll'], () => 0);
+      expect(said(r)).toContain('The drake dodges');
+      r = go(r.session, ['boss_prompt', 'roll'], () => 0.9);
+      expect(said(r)).toContain('Quest complete: The Ember Drake');
+      expect(r.session.vars).toMatchObject({ xp: '140', gold: '70', rank: '5', rankname: '👑 Legend' });
+      expect(r.actions).toContainEqual({ type: 'listAdd', list: 'Satchel', text: 'A drake scale' });
+      expect(r.actions.some((a) => a.type === 'submit' && a.formName === 'Guild legends')).toBe(true);
+      // three misses
+      let lost = go(start.session, ['go6d', 'roll'], () => 0);
+      lost = go(lost.session, ['boss_prompt', 'roll'], () => 0);
+      lost = go(lost.session, ['boss_prompt', 'roll'], () => 0);
+      expect(said(lost)).toContain('The drake wins this fight');
+      expect(lost.session.vars.gold).toBe('10');
+    });
+
+    it('a tavern code refills stamina once, and a treasure code pays once', () => {
+      const tavern = (session: Session) => go(go(session, '/code').session, 'tavern1');
+      const rested = tavern(hero({ stamina: '0' }));
+      expect(rested.session.vars.stamina).toBe('3');
+      expect(said(tavern({ ...rested.session, vars: { ...rested.session.vars, stamina: '0' } }))).toContain('already used');
+      expect(tavern(hero({ stamina: '1' })).session.vars.stamina).toBe('3');
+      const treasure = go(go(hero(), '/code').session, 'EMBERCOIN');
+      expect(treasure.session.vars.gold).toBe('15');
+      expect(said(go(go(treasure.session, '/code').session, 'embercoin'))).toContain('already used');
+      expect(said(go(go(hero(), '/code').session, 'nonsense'))).toContain("doesn't exist");
+    });
+
+    it('sells a lucky charm once, a tonic that adds stamina up to five, and a cloak', () => {
+      const rich = hero({ gold: '100' });
+      const luck = go(rich, ['shop', 'luck']);
+      expect(luck.session.vars).toMatchObject({ luck: '2', gold: '80' });
+      expect(said(go(luck.session, ['shop', 'luck']))).toContain('already have that');
+      expect(go(rich, ['shop', 'tonic']).session.vars).toMatchObject({ stamina: '4', gold: '88' });
+      expect(go(hero({ gold: '100', stamina: '5' }), ['shop', 'tonic']).session.vars.stamina).toBe('5');
+      const cloak = go(rich, ['shop', 'cloak']);
+      expect(cloak.actions).toContainEqual({ type: 'listAdd', list: 'Satchel', text: 'A guild cloak' });
+      expect(said(go(hero({ gold: '3' }), ['shop', 'luck']))).toContain('Not enough gold');
+    });
+
+    it('shows the game master the answers and codes, but only with the password', () => {
+      const asked = step(flow(), newSession(), { kind: 'text', text: '/gm' });
+      expect(said(step(flow(), asked.session, { kind: 'text', text: 'letmein' }))).toContain('not the password');
+      const text = said(step(flow(), asked.session, { kind: 'text', text: 'Ashford' }));
+      for (const word of ['ANVIL', 'candle', 'castle', 'TAVERN1', 'TAVERN4', 'EMBERCOIN', 'GOLDLEAF']) expect(text).toContain(word);
+    });
+
+    it('shows what the whole guild has done', () => {
+      const bars = bundle('quest_board').app.blocks.filter((b) => b.type === 'progress').map((b) => (b.type === 'progress' ? b.formName : ''));
+      expect(bars).toEqual(['Quest completions', 'Guild legends']);
     });
   });
 });

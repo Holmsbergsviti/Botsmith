@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-10-29',
+    title: 'A real guild quest board',
+    tag: 'New',
+    items: [
+      'The Ashford Guild: join as a Fighter, Scout, Scholar or Bard and take six quests from the board: dice skill checks (a role gives +3 on its own kind), riddles, a cipher, a word to fetch from a person, and a boss fight of three rounds',
+      'Quests cost stamina, which the game master refills by calling a tavern code. XP raises your rank from Novice to Legend, higher ranks open harder quests, and gold buys a lucky charm, an energy tonic or a cloak',
+      'Hidden treasure codes pay gold, your quest log and satchel are shared with the Mini App, and the Mini App shows what the whole guild has done. The game master gets every answer and code from /gm',
+    ],
+  },
+  {
     date: '2026-10-28',
     title: 'A real treasure hunt game',
     tag: 'New',
