@@ -347,15 +347,15 @@ export default function BotEditorPage() {
                   <div className="mt-2 rounded-full bg-sky-500 py-1.5 text-center text-sm font-semibold">{t('Start')}</div>
                 </div>
               </div>
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 <Button variant="ghost" onClick={() => setEditSettings(false)}>{t('Cancel')}</Button>
                 <Button onClick={saveSettings} loading={savingSettings}>{t('Save changes')}</Button>
                 {!botData.shared && (
-                  <Button variant="ghost" onClick={() => setResetting(true)} className="ml-auto">
+                  <Button variant="ghost" onClick={() => setResetting(true)} className="sm:ml-auto">
                     <Eraser className="w-4 h-4" /> {t('Start fresh')}
                   </Button>
                 )}
-                <Button variant="danger" onClick={deleteBot} className={botData.shared ? 'ml-auto' : ''}>
+                <Button variant="danger" onClick={deleteBot} className={botData.shared ? 'sm:ml-auto' : ''}>
                   <Trash2 className="w-4 h-4" /> {botData.shared ? t('Remove from my account') : t('Delete bot')}
                 </Button>
               </div>

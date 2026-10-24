@@ -237,7 +237,7 @@ export default function LandingPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="your@email.com"
-                className="h-12 flex-1 min-w-0 px-4 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 outline-none transition-colors focus:border-hob-gold focus:bg-white/15"
+                className="h-12 w-full sm:flex-1 min-w-0 px-4 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 outline-none transition-colors focus:border-hob-gold focus:bg-white/15"
               />
               <Button type="submit" variant="secondary" size="lg" loading={joining} className="h-12 sm:px-8">
                 {t('Notify me')}
@@ -258,7 +258,7 @@ export default function LandingPage() {
               <span className="font-serif font-bold text-white">Botsmith</span>
               <span className="hidden md:inline text-sm italic text-white/50 ml-3">{t('Your bots deserve a proper home.')}</span>
             </div>
-            <nav className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
+            <nav className="flex flex-wrap justify-center gap-x-3 gap-y-2 text-xs min-[460px]:gap-x-5 min-[460px]:text-sm">
               <Link to="/login" className="hover:text-white transition-colors">{t('Log in')}</Link>
               <Link to="/register" className="hover:text-white transition-colors">{t('Sign up')}</Link>
               <Link to="/templates" className="hover:text-white transition-colors">{t('Templates')}</Link>

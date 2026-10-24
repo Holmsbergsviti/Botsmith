@@ -6,6 +6,7 @@ import { notificationsApi, type Notice } from '../lib/api';
 import { noticeText } from '../lib/noticeText';
 import { cn } from '../lib/utils';
 import Navbar from '../components/layout/Navbar';
+import BackButton from '../components/BackButton';
 import Button from '../components/ui/Button';
 import Spinner from '../components/ui/Spinner';
 import { useT } from '../i18n';
@@ -43,6 +44,7 @@ export default function NotificationsPage() {
     <div className="min-h-screen bg-hob-cream">
       <Navbar />
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+        <BackButton />
         <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
           <h1 className="font-serif text-2xl sm:text-3xl font-bold text-hob-indigo">{t('Notifications')}</h1>
           {unread > 0 && (
