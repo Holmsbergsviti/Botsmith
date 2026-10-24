@@ -33,7 +33,8 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
     referrals: '{{referrals}}',
   });
   const meta = BLOCKS[block.type];
-  const variables = [...new Set(blocks.flatMap((b) => (b.type === 'question' ? [b.variable] : [])))];
+  // Every name the flow can fill in: answers to questions, dice results and values it sets
+  const variables = [...new Set(blocks.flatMap((b) => (b.type === 'question' || b.type === 'dice' || b.type === 'setvar' ? [b.variable] : [])))];
   // Languages after the first (main) one, from the flow's Choose-language blocks
   const otherLanguages = flowLanguages({ nodes: blocks }).slice(1);
 
@@ -463,6 +464,86 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
             </Button>
           )}
         </div>
+      )}
+
+      {block.type === 'dice' && (
+        <>
+          <div className="grid grid-cols-3 gap-2">
+            <Input label={t('Dice')} type="number" min={1} max={20} value={block.count} onChange={(e) => onChange({ ...block, count: Math.min(20, Math.max(1, Math.floor(Number(e.target.value) || 1))) })} />
+            <Input label={t('Sides')} type="number" min={2} max={1000} value={block.sides} onChange={(e) => onChange({ ...block, sides: Math.min(1000, Math.max(2, Math.floor(Number(e.target.value) || 2))) })} />
+            <Input label={t('Add')} type="number" min={-100} max={100} value={block.bonus ?? 0} onChange={(e) => onChange({ ...block, bonus: Math.min(100, Math.max(-100, Math.floor(Number(e.target.value) || 0))) || undefined })} />
+          </div>
+          <div className="flex flex-wrap gap-1.5" aria-label={t('Common dice')}>
+            {[4, 6, 8, 10, 12, 20, 100].map((sides) => (
+              <button
+                key={sides}
+                type="button"
+                onClick={() => onChange({ ...block, sides })}
+                className={`px-2.5 py-1 rounded-full text-xs border ${block.sides === sides ? 'bg-hob-indigo text-white border-hob-indigo' : 'border-gray-200 text-gray-600 hover:border-hob-indigo'}`}
+              >
+                d{sides}
+              </button>
+            ))}
+          </div>
+          <Input
+            label={t('Keep the result as')}
+            value={block.variable}
+            hint={t('The total is saved under this name, and the dice one by one under {name}_detail. Check it later with Check an answer.', { name: block.variable })}
+            onChange={(e) => /^[a-zA-Z_][a-zA-Z0-9_]{0,31}$/.test(e.target.value) && onChange({ ...block, variable: e.target.value })}
+          />
+          <RichTextarea
+            label={t('Message with the result')}
+            rows={3}
+            value={block.text}
+            hint={t('Use {name} for the total and {detail} for the dice.', { name: `{{${block.variable}}}`, detail: `{{${block.variable}_detail}}` })}
+            onValue={(text) => onChange({ ...block, text })}
+          />
+          <GoTo label={t('Then go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+        </>
+      )}
+
+      {block.type === 'setvar' && (
+        <>
+          <Input
+            label={t('Name')}
+            value={block.variable}
+            hint={t('What to remember, like hp, gold or faction. Show it in any message with {name}.', { name: `{{${block.variable}}}` })}
+            onChange={(e) => /^[a-zA-Z_][a-zA-Z0-9_]{0,31}$/.test(e.target.value) && onChange({ ...block, variable: e.target.value })}
+          />
+          <div className="flex gap-2 items-end">
+            <select aria-label={t('What to do')} className={selectClass} value={block.mode} onChange={(e) => onChange({ ...block, mode: e.target.value as typeof block.mode })}>
+              <option value="set">{t('Set to')}</option>
+              <option value="add">{t('Add')}</option>
+              <option value="subtract">{t('Subtract')}</option>
+            </select>
+            <Input label={t('Value')} value={block.value} onChange={(e) => onChange({ ...block, value: e.target.value })} />
+          </div>
+          <p className="text-xs text-gray-500">{t('A number, a word, or a saved value like {roll}.', { roll: '{{roll}}' })}</p>
+          {block.mode !== 'set' && (
+            <div className="grid grid-cols-2 gap-2">
+              <Input
+                label={t('Never below (optional)')}
+                type="number"
+                value={block.min ?? ''}
+                onChange={(e) => onChange({ ...block, min: e.target.value === '' ? undefined : Math.floor(Number(e.target.value) || 0) })}
+              />
+              <Input
+                label={t('Never above (optional)')}
+                type="number"
+                value={block.max ?? ''}
+                onChange={(e) => onChange({ ...block, max: e.target.value === '' ? undefined : Math.floor(Number(e.target.value) || 0) })}
+              />
+            </div>
+          )}
+          <RichTextarea
+            label={t('Message after (optional)')}
+            rows={2}
+            value={block.text ?? ''}
+            hint={VARS_HINT}
+            onValue={(text) => onChange({ ...block, text: text || undefined })}
+          />
+          <GoTo label={t('Then go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+        </>
       )}
 
       {block.type === 'wait' && (

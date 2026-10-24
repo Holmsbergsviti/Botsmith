@@ -162,6 +162,39 @@ export const randomNodeSchema = z.object({
     .max(6),
 });
 
+const variableName = z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]{0,31}$/);
+
+// Rolls dice (like 1d20 or 2d6+3) and sends the result. The total is kept in `variable` and the dice
+// one by one in `<variable>_detail` ("4 + 6 + 2"), so later blocks can check them or show them.
+export const diceNodeSchema = z.object({
+  ...base,
+  type: z.literal('dice'),
+  count: z.number().int().min(1).max(20),
+  sides: z.number().int().min(2).max(1000),
+  bonus: z.number().int().min(-100).max(100).optional(),
+  variable: variableName,
+  // Sent with the result; {{roll}} (or the variable's name) is the total
+  text: z.string().min(1).max(4096),
+  next: id.optional(),
+});
+
+export const setvarModes = ['set', 'add', 'subtract'] as const;
+
+// Remembers a value for this person (hit points, gold, a faction) and changes it later: set it, or add to
+// or subtract from a number. The value can use variables, e.g. {{roll}}. Add and subtract can keep it within a range.
+export const setvarNodeSchema = z.object({
+  ...base,
+  type: z.literal('setvar'),
+  variable: variableName,
+  mode: z.enum(setvarModes),
+  value: z.string().max(200),
+  min: z.number().int().min(-1_000_000).max(1_000_000).optional(),
+  max: z.number().int().min(-1_000_000).max(1_000_000).optional(),
+  // Sent after the change, e.g. "💔 You have {{hp}} hit points left"
+  text: z.string().max(1000).optional(),
+  next: id.optional(),
+});
+
 export const waitUnits = ['minutes', 'hours', 'days'] as const;
 
 // Pauses the conversation, then continues on its own later (follow-ups, reminders)
@@ -253,6 +286,8 @@ export const nodeSchema = z.discriminatedUnion('type', [
   webhookNodeSchema,
   humanNodeSchema,
   randomNodeSchema,
+  diceNodeSchema,
+  setvarNodeSchema,
   waitNodeSchema,
   subscribeNodeSchema,
   quizNodeSchema,

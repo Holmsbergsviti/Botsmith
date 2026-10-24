@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Calendar, ChevronLeft, HelpCircle, Layers, MessageCircle, Smartphone, Sparkles, ShoppingBag, Target, Utensils } from 'lucide-react';
+import { Calendar, ChevronLeft, HelpCircle, Layers, MessageCircle, Smartphone, Sparkles, ShoppingBag, Swords, Target, Utensils } from 'lucide-react';
 import { botsApi } from '../lib/api';
 import { applyApp, applyBundle, applyFlow } from '../lib/applyBundle';
 import { useToast } from '../context/ToastContext';
@@ -15,7 +15,7 @@ import { FLOW_TEMPLATES } from '../components/flow/templates';
 import { APP_TEMPLATES } from '../components/miniapp/appBlocks';
 import { useT } from '../i18n';
 
-const ICONS = { sell: ShoppingBag, book: Calendar, quiz: Sparkles, help: HelpCircle, leads: Target, other: Utensils };
+const ICONS = { sell: ShoppingBag, book: Calendar, quiz: Sparkles, help: HelpCircle, leads: Target, game: Swords, other: Utensils };
 
 type Goal = (typeof GOALS)[number];
 type Kind = 'both' | 'chat' | 'app';

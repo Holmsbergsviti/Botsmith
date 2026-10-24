@@ -1,5 +1,7 @@
 // Bot and Mini App templates: their names, and the texts that become the owner's bot when one is loaded
 const ru: Record<string, string> = {
+  'Run a game or LARP': 'Провести игру или ролёвку',
+  'Quests, dice, characters and sign-ups': 'Квесты, кубики, персонажи и запись на игру',
   'Search templates': 'Поиск шаблонов',
   'No templates match that.': 'Подходящих шаблонов нет.',
   'The chat from a Chat + app template, on its own. It works without the Mini App.': 'Чат из шаблона «Чат + приложение» отдельно. Он работает и без Mini App.',
