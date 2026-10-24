@@ -32,7 +32,8 @@ describe('i18n', () => {
 
   it('keeps the same placeholders', () => {
     const wrong = Object.entries(RU)
-      .filter(([en, ru]) => ru.split('|').some((form) => placeholders(form) !== placeholders(en)))
+      // A "|" separates plural forms, but "||" is a spoiler marker in game texts and is just characters
+      .filter(([en, ru]) => (ru.includes('||') ? [ru] : ru.split('|')).some((form) => placeholders(form) !== placeholders(en)))
       .map(([en, ru]) => `${en} -> ${ru}`);
     expect(wrong).toEqual([]);
   });

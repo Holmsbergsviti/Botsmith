@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-10-27',
+    title: 'A real murder mystery game',
+    tag: 'New',
+    items: [
+      'Murder at Blackwood Manor, for six guests and a game master: each player types the code on their character card to get a secret role with an alibi, a secret, a goal and questions to ask the others. One of them is the killer',
+      'Clue cards hidden in the room carry codes that add evidence to each player\'s notebook; the game master announces round codes for personal twists, and a final code for the reveal, the solution and the scores',
+      'Everyone accuses one person, once. The game master gets every code and the solution by sending /gm with a password, and the Mini App shows how many accusations are in',
+      'Texts can hide a secret behind a spoiler, so it is only read when tapped',
+    ],
+  },
+  {
     date: '2026-10-26',
     title: 'Two real games: a dungeon RPG and the House Cup',
     tag: 'New',
