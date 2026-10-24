@@ -18,6 +18,8 @@ import {
   Languages,
   ListPlus,
   ListTodo,
+  Dices,
+  Calculator,
   type LucideIcon,
 } from 'lucide-react';
 import type { FlowNode, NodeType } from '@hob/flow';
@@ -51,6 +53,8 @@ export const BLOCKS: Record<NodeType, BlockMeta> = {
   subscribe: { label: 'Must join channel', hint: 'Continue only after joining your channel', icon: UserCheck, accent: 'bg-cyan-100 text-cyan-800' },
   listAdd: { label: 'Save to list', hint: "Remember something in the person's own list", icon: ListPlus, accent: 'bg-rose-100 text-rose-800' },
   listShow: { label: 'Show list', hint: 'Show their list: tick off, edit, move, remove, add', icon: ListTodo, accent: 'bg-rose-100 text-rose-800' },
+  dice: { label: 'Roll dice', hint: 'd20, 2d6+3 and the like, for games and role play', icon: Dices, accent: 'bg-purple-100 text-purple-800' },
+  setvar: { label: 'Set a value', hint: 'Remember hit points, gold or a faction, and change it later', icon: Calculator, accent: 'bg-purple-100 text-purple-800' },
   random: { label: 'Random split', hint: 'A/B tests and giveaways', icon: Shuffle, accent: 'bg-indigo-100 text-indigo-800' },
   end: { label: 'End', hint: 'Stop the conversation here', icon: Square, accent: 'bg-gray-200 text-gray-700' },
 };
@@ -58,6 +62,7 @@ export const BLOCKS: Record<NodeType, BlockMeta> = {
 export const PALETTE_GROUPS: { title: string; types: NodeType[] }[] = [
   { title: 'Conversation', types: ['start', 'message', 'question', 'quiz', 'condition', 'language', 'wait', 'random', 'end'] },
   { title: 'Memory', types: ['listAdd', 'listShow'] },
+  { title: 'Games', types: ['dice', 'setvar'] },
   { title: 'Business', types: ['form', 'payment', 'membership', 'tag', 'subscribe', 'human'] },
   { title: 'Integrations', types: ['notify', 'webhook'] },
 ];
@@ -114,6 +119,10 @@ export function createBlock(type: NodeType, position: { x: number; y: number }, 
           { id: newId(), label: 'B', weight: 50 },
         ],
       };
+    case 'dice':
+      return { id, type, position, count: 1, sides: 20, variable: 'roll', text: t('🎲 You rolled {roll}!', { roll: '{{roll}}' }) };
+    case 'setvar':
+      return { id, type, position, variable: 'hp', mode: 'set', value: '10', text: t('❤️ You have {hp} hit points.', { hp: '{{hp}}' }) };
     case 'wait':
       return { id, type, position, amount: 1, unit: 'days' };
     case 'quiz': {
@@ -263,6 +272,10 @@ export function summary(node: FlowNode, t: TFn = english): string {
         hours: t('Wait {count} hours', { count: node.amount }),
         days: t('Wait {count} days', { count: node.amount }),
       }[node.unit];
+    case 'dice':
+      return `🎲 ${node.count > 1 ? node.count : ''}d${node.sides}${node.bonus ? (node.bonus > 0 ? `+${node.bonus}` : `${node.bonus}`) : ''} → ${node.variable}`;
+    case 'setvar':
+      return node.mode === 'set' ? `${node.variable} = ${node.value}` : `${node.variable} ${node.mode === 'add' ? '+' : '−'} ${node.value}`;
     case 'listAdd':
       return `${node.list}: ${node.text}`;
     case 'listShow':

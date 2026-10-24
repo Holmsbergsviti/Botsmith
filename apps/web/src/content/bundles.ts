@@ -1,6 +1,7 @@
 import type { FlowNode, MiniApp } from '@hob/flow';
 import { APP_TEMPLATES } from '../components/miniapp/appBlocks';
 import { INDUSTRY_BUNDLES } from './industries';
+import { LARP_BUNDLES } from './larp';
 
 // A bundle is a chat bot and a Mini App for the same business, made to go together: the chat
 // has a button that opens the app, the app has a way back to the chat, and where both collect
@@ -650,8 +651,8 @@ const BASE_BUNDLES: Bundle[] = [
   },
 ];
 
-/** Every chat + app template: the hand-made ones, then one for each kind of business */
-export const BUNDLES: Bundle[] = [...BASE_BUNDLES, ...INDUSTRY_BUNDLES];
+/** Every chat + app template: the hand-made ones, then one for each kind of business, then the games */
+export const BUNDLES: Bundle[] = [...BASE_BUNDLES, ...INDUSTRY_BUNDLES, ...LARP_BUNDLES];
 
 /** The chat of a bundle on its own: the buttons that open the Mini App are left out, since there is no app to open */
 export function chatOnly(nodes: FlowNode[]): FlowNode[] {

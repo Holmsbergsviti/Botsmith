@@ -16,6 +16,8 @@ export function localizeNodes(nodes: FlowNode[], t: TFn): FlowNode[] {
     if (copy.type === 'message' && copy.buttons) copy.buttons = copy.buttons.map((b) => ({ ...b, label: t(b.label) }));
     if (copy.type === 'quiz') copy.options = copy.options.map((o) => ({ ...o, label: t(o.label) }));
     if (copy.type === 'start' && copy.keywords) copy.keywords = copy.keywords.map((k) => t(k));
+    // A word a game remembers (a house, a role) is shown to players, so it is translated; numbers and {{saved values}} stay
+    if (copy.type === 'setvar' && copy.mode === 'set' && /\p{L}/u.test(copy.value.replace(/\{\{[^}]*\}\}/g, ''))) copy.value = t(copy.value);
     return copy;
   });
 }

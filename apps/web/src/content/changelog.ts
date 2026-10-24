@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-10-25',
+    title: 'Games and LARP: dice, characters and 10 game templates',
+    tag: 'New',
+    items: [
+      'Two new chat blocks under Games: Roll dice (d20, 2d6+3 and the like) and Set a value, which remembers hit points, gold or a faction for each player and can add to it, subtract from it or keep it within a range',
+      'Ten templates for LARPers and game masters, each a chat and a Mini App: a weekend sign-up, a character creator, a dice roller, faction sorting, a treasure hunt, a murder mystery, a dungeon adventure, a quest board, a club page and a battle tournament',
+      'Sign-ups ask for a parent or guardian, and every real-world game starts with safety rules',
+      'A new goal on the welcome page: Run a game or LARP',
+    ],
+  },
+  {
+    date: '2026-10-25',
     title: '100 more templates, for 50 kinds of business',
     tag: 'New',
     items: [

@@ -23,6 +23,7 @@ import {
 import type { AppBlock, AppBlockType, AppNavStyle, MiniApp } from '@hob/flow';
 import { english, type TFn } from '../../i18n';
 import { INDUSTRY_APPS } from '../../content/industries';
+import { LARP_APPS } from '../../content/larp';
 
 export const APP_BLOCKS: Record<AppBlockType, { label: string; hint: string; icon: LucideIcon }> = {
   header: { label: 'Header', hint: 'Title, subtitle and round picture', icon: Heading },
@@ -916,6 +917,8 @@ export const APP_TEMPLATES: AppTemplate[] = [
   ...SINGLE_PAGE_TEMPLATES.map((tpl) => (PAGE_LAYOUTS[tpl.id] ? { ...tpl, app: paged(tpl.app, PAGE_LAYOUTS[tpl.id]!) } : tpl)),
   // One for each kind of business (the same ones the Chat + app templates are made of)
   ...INDUSTRY_APPS,
+  // Games for young people: LARP weekends, quests, dice
+  ...LARP_APPS,
 ];
 
 

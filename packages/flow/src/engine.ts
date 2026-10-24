@@ -369,6 +369,33 @@ function advance(
         break;
       }
 
+      case 'dice': {
+        const dice = Array.from({ length: node.count }, () => 1 + Math.floor(random() * node.sides));
+        const bonus = node.bonus ?? 0;
+        vars[node.variable] = String(dice.reduce((sum, d) => sum + d, 0) + bonus);
+        vars[`${node.variable}_detail`] = dice.join(' + ') + (bonus ? ` ${bonus > 0 ? '+' : '−'} ${Math.abs(bonus)}` : '');
+        actions.push({ type: 'send', text: interpolateRich(node.text, vars), rich: true });
+        id = node.next;
+        break;
+      }
+
+      case 'setvar': {
+        const value = interpolate(node.value, vars).trim();
+        if (node.mode === 'set') {
+          vars[node.variable] = value;
+        } else {
+          const change = Number(value);
+          let total = (Number(vars[node.variable]) || 0) + (Number.isFinite(change) ? (node.mode === 'add' ? change : -change) : 0);
+          if (node.min !== undefined) total = Math.max(node.min, total);
+          if (node.max !== undefined) total = Math.min(node.max, total);
+          // Rounded so 0.1 + 0.2 stays 0.3
+          vars[node.variable] = String(Math.round(total * 1_000_000) / 1_000_000);
+        }
+        if (node.text) actions.push({ type: 'send', text: interpolateRich(node.text, vars), rich: true });
+        id = node.next;
+        break;
+      }
+
       case 'wait':
         actions.push({ type: 'wait', nodeId: node.id, delayMs: waitMs(node.amount, node.unit) });
         return node.id;

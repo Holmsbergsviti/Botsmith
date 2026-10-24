@@ -448,4 +448,59 @@ describe('analytics', () => {
       { type: 'listShow', nodeId: 'show', list: 'Films', title: 'Your films', emptyText: 'Nothing yet' },
     ]);
   });
+
+  describe('dice and numbers (for games)', () => {
+    const game = flowSchema.parse({
+      version: 1,
+      nodes: [
+        { id: 'start', type: 'start', trigger: '/start', next: 'hp' },
+        { id: 'hp', type: 'setvar', variable: 'hp', mode: 'set', value: '10', next: 'roll' },
+        { id: 'roll', type: 'dice', count: 2, sides: 6, bonus: 3, variable: 'roll', text: '🎲 You rolled {{roll}} ({{roll_detail}})', next: 'hit' },
+        { id: 'hit', type: 'setvar', variable: 'hp', mode: 'subtract', value: '{{roll}}', min: 0, text: '💔 {{hp}} hit points left' },
+      ],
+    });
+
+    it('rolls each die, keeps the total and the dice, and lets later blocks use them', () => {
+      // 0.5 → 4 on a d6, 0.99 → 6
+      const rolls = [0.5, 0.99];
+      const result = step(game, newSession(), { kind: 'text', text: '/start' }, { random: () => rolls.shift() ?? 0 });
+      // Answers and results are escaped, so a "+" can never turn into formatting (the sender removes the backslashes)
+      expect(texts(result)).toEqual(['🎲 You rolled 13 (4 \\+ 6 \\+ 3)', '💔 0 hit points left']);
+      expect(result.session.vars).toMatchObject({ roll: '13', roll_detail: '4 + 6 + 3', hp: '0' });
+    });
+
+    it('rolls between 1 and the number of sides', () => {
+      const d20 = flowSchema.parse({ version: 1, nodes: [{ id: 'start', type: 'start', trigger: '/start', next: 'd' }, { id: 'd', type: 'dice', count: 1, sides: 20, variable: 'r', text: '{{r}}' }] });
+      expect(step(d20, newSession(), { kind: 'text', text: '/start' }, { random: () => 0 }).session.vars.r).toBe('1');
+      expect(step(d20, newSession(), { kind: 'text', text: '/start' }, { random: () => 0.999999 }).session.vars.r).toBe('20');
+    });
+
+    it('adds, subtracts and sets, within the range it is given', () => {
+      const run = (node: Record<string, unknown>, vars: Record<string, string> = {}) =>
+        step(flowSchema.parse({ version: 1, nodes: [{ id: 'start', type: 'start', trigger: '/start', next: 'n' }, { id: 'n', type: 'setvar', variable: 'gold', ...node }] }), newSession(vars), { kind: 'text', text: '/start' });
+      expect(run({ mode: 'add', value: '5' }, { gold: '10' }).session.vars.gold).toBe('15');
+      expect(run({ mode: 'add', value: '5' }).session.vars.gold).toBe('5');
+      expect(run({ mode: 'subtract', value: '30', min: 0 }, { gold: '10' }).session.vars.gold).toBe('0');
+      expect(run({ mode: 'add', value: '30', max: 20 }, { gold: '10' }).session.vars.gold).toBe('20');
+      expect(run({ mode: 'add', value: '0.1' }, { gold: '0.2' }).session.vars.gold).toBe('0.3');
+      expect(run({ mode: 'set', value: 'Elves' }).session.vars.gold).toBe('Elves');
+      // Not a number: nothing changes
+      expect(run({ mode: 'add', value: 'lots' }, { gold: '10' }).session.vars.gold).toBe('10');
+    });
+
+    it('keeps the numbers between messages, so a character sheet lasts', () => {
+      const sheet = flowSchema.parse({
+        version: 1,
+        nodes: [
+          { id: 'start', type: 'start', trigger: '/start', next: 'ask' },
+          { id: 'ask', type: 'message', text: 'HP {{hp}}', buttons: [{ id: 'h', label: 'Hit me', next: 'dmg' }] },
+          { id: 'dmg', type: 'setvar', variable: 'hp', mode: 'subtract', value: '2', next: 'ask' },
+        ],
+      });
+      const first = step(sheet, newSession({ hp: '10' }), { kind: 'text', text: '/start' });
+      const second = step(sheet, first.session, { kind: 'callback', data: callbackData('ask', 'h') });
+      expect(texts(second)).toEqual(['HP 8']);
+      expect(second.session.vars.hp).toBe('8');
+    });
+  });
 });
