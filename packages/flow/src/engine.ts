@@ -297,7 +297,8 @@ function advance(
         return node.id;
 
       case 'condition':
-        id = evaluate(node.operator, vars[node.variable], node.value) ? node.next : node.elseNext;
+        // The value can be a saved value too: "hp is more than {{ehp}}"
+        id = evaluate(node.operator, vars[node.variable], node.value === undefined ? undefined : interpolate(node.value, vars)) ? node.next : node.elseNext;
         break;
 
       case 'form': {
@@ -374,7 +375,7 @@ function advance(
         const bonus = node.bonus ?? 0;
         vars[node.variable] = String(dice.reduce((sum, d) => sum + d, 0) + bonus);
         vars[`${node.variable}_detail`] = dice.join(' + ') + (bonus ? ` ${bonus > 0 ? '+' : '−'} ${Math.abs(bonus)}` : '');
-        actions.push({ type: 'send', text: interpolateRich(node.text, vars), rich: true });
+        if (node.text) actions.push({ type: 'send', text: interpolateRich(node.text, vars), rich: true });
         id = node.next;
         break;
       }
@@ -386,8 +387,11 @@ function advance(
         } else {
           const change = Number(value);
           let total = (Number(vars[node.variable]) || 0) + (Number.isFinite(change) ? (node.mode === 'add' ? change : -change) : 0);
-          if (node.min !== undefined) total = Math.max(node.min, total);
-          if (node.max !== undefined) total = Math.min(node.max, total);
+          // The limits may be saved values too, e.g. a hero's maximum hit points
+          const min = limitOf(node.min, vars);
+          const max = limitOf(node.max, vars);
+          if (min !== undefined) total = Math.max(min, total);
+          if (max !== undefined) total = Math.min(max, total);
           // Rounded so 0.1 + 0.2 stays 0.3
           vars[node.variable] = String(Math.round(total * 1_000_000) / 1_000_000);
         }
@@ -510,6 +514,13 @@ function defaultError(type: InputType): string {
     default:
       return 'Please send a text reply.';
   }
+}
+
+/** A range limit of a Set a value block: a number, or text with saved values in it; nothing when it is not a number */
+function limitOf(limit: number | string | undefined, vars: Record<string, string>): number | undefined {
+  if (limit === undefined) return undefined;
+  const value = typeof limit === 'number' ? limit : Number(interpolate(limit, vars));
+  return Number.isFinite(value) ? value : undefined;
 }
 
 function evaluate(op: string, actual: string | undefined, expected = ''): boolean {

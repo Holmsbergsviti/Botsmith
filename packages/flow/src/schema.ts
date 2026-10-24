@@ -173,8 +173,8 @@ export const diceNodeSchema = z.object({
   sides: z.number().int().min(2).max(1000),
   bonus: z.number().int().min(-100).max(100).optional(),
   variable: variableName,
-  // Sent with the result; {{roll}} (or the variable's name) is the total
-  text: z.string().min(1).max(4096),
+  // Sent with the result; {{roll}} (or the variable's name) is the total. Leave it out to roll silently.
+  text: z.string().max(4096).optional(),
   next: id.optional(),
 });
 
@@ -188,8 +188,9 @@ export const setvarNodeSchema = z.object({
   variable: variableName,
   mode: z.enum(setvarModes),
   value: z.string().max(200),
-  min: z.number().int().min(-1_000_000).max(1_000_000).optional(),
-  max: z.number().int().min(-1_000_000).max(1_000_000).optional(),
+  // A number, or a saved value like {{maxhp}}
+  min: z.union([z.number().int().min(-1_000_000).max(1_000_000), z.string().min(1).max(40)]).optional(),
+  max: z.union([z.number().int().min(-1_000_000).max(1_000_000), z.string().min(1).max(40)]).optional(),
   // Sent after the change, e.g. "💔 You have {{hp}} hit points left"
   text: z.string().max(1000).optional(),
   next: id.optional(),

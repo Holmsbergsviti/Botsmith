@@ -21,6 +21,13 @@ interface Props {
   onDelete: () => void;
 }
 
+/** What a limit box holds: a whole number, a saved value like {{maxhp}}, or nothing */
+const limitValue = (raw: string): number | string | undefined => {
+  const text = raw.trim();
+  if (!text) return undefined;
+  return /^-?\d{1,7}$/.test(text) ? Number(text) : text.slice(0, 40);
+};
+
 const selectClass =
   'w-full px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white text-hob-charcoal outline-none focus:border-hob-indigo focus:ring-2 focus:ring-hob-indigo/20';
 
@@ -492,11 +499,11 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
             onChange={(e) => /^[a-zA-Z_][a-zA-Z0-9_]{0,31}$/.test(e.target.value) && onChange({ ...block, variable: e.target.value })}
           />
           <RichTextarea
-            label={t('Message with the result')}
+            label={t('Message with the result (optional)')}
             rows={3}
-            value={block.text}
-            hint={t('Use {name} for the total and {detail} for the dice.', { name: `{{${block.variable}}}`, detail: `{{${block.variable}_detail}}` })}
-            onValue={(text) => onChange({ ...block, text })}
+            value={block.text ?? ''}
+            hint={t('Use {name} for the total and {detail} for the dice. Leave it empty to roll without a message.', { name: `{{${block.variable}}}`, detail: `{{${block.variable}_detail}}` })}
+            onValue={(text) => onChange({ ...block, text: text || undefined })}
           />
           <GoTo label={t('Then go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
         </>
@@ -520,20 +527,13 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
           </div>
           <p className="text-xs text-gray-500">{t('A number, a word, or a saved value like {roll}.', { roll: '{{roll}}' })}</p>
           {block.mode !== 'set' && (
-            <div className="grid grid-cols-2 gap-2">
-              <Input
-                label={t('Never below (optional)')}
-                type="number"
-                value={block.min ?? ''}
-                onChange={(e) => onChange({ ...block, min: e.target.value === '' ? undefined : Math.floor(Number(e.target.value) || 0) })}
-              />
-              <Input
-                label={t('Never above (optional)')}
-                type="number"
-                value={block.max ?? ''}
-                onChange={(e) => onChange({ ...block, max: e.target.value === '' ? undefined : Math.floor(Number(e.target.value) || 0) })}
-              />
-            </div>
+            <>
+              <div className="grid grid-cols-2 gap-2">
+                <Input label={t('Never below (optional)')} value={block.min ?? ''} onChange={(e) => onChange({ ...block, min: limitValue(e.target.value) })} />
+                <Input label={t('Never above (optional)')} value={block.max ?? ''} onChange={(e) => onChange({ ...block, max: limitValue(e.target.value) })} />
+              </div>
+              <p className="text-xs text-gray-500">{t('A number, or a saved value like {maxhp}.', { maxhp: '{{maxhp}}' })}</p>
+            </>
           )}
           <RichTextarea
             label={t('Message after (optional)')}

@@ -12,6 +12,19 @@ const sent = (r: ReturnType<typeof step>) => r.actions.flatMap((a) => (a.type ==
 
 type Move = string | [node: string, button: string];
 
+/** A random number source that gives the numbers in turn, then 0.5 (for scripting a fight roll by roll) */
+const rolls = (...numbers: number[]) => {
+  const queue = [...numbers];
+  return () => queue.shift() ?? 0.5;
+};
+
+/** One press of a button, or one message, from a given point in a game (the hero's saved values in `vars`) */
+function press(flow: Flow, vars: Record<string, string>, move: Move, random: () => number = () => 0.5) {
+  const event: FlowEvent = typeof move === 'string' ? { kind: 'text', text: move } : { kind: 'callback', data: callbackData(move[0], move[1]) };
+  const result = step(flow, newSession(vars), event, { random });
+  return { said: sent(result).join('\n'), vars: result.session.vars, actions: result.actions, nodeId: result.session.nodeId };
+}
+
 /** Plays a flow from /start: each move is a text or a button press, with the same "random" number every time */
 function play(flow: Flow, moves: Move[], random = 0.5, vars: Record<string, string> = {}) {
   let session: Session = newSession(vars);
@@ -70,27 +83,6 @@ describe('LARP templates', () => {
 });
 
 describe('playing the games', () => {
-  it('the dungeon: a good roll wins gold, a bad one costs hit points until you fall', () => {
-    const flow = flowOf('text_adventure');
-    const toSkeleton: Move[] = [['intro', 'go'], ['entrance', 'stairs']];
-    const win = play(flow, [...toSkeleton, ['skeleton', 'attack']], 0.99);
-    expect(win.said.join('\n')).toContain('You rolled 20');
-    expect(win.said.join('\n')).toContain('15 gold');
-    expect(win.session.vars).toMatchObject({ gold: '15', hp: '10' });
-
-    // Rolls of 1 until the hit points run out: 10, 6, 2, 0
-    const lose = play(flow, [...toSkeleton, ['skeleton', 'attack'], ['skeleton', 'attack'], ['skeleton', 'attack']], 0);
-    expect(lose.said.join('\n')).toContain('The skeleton wins');
-    expect(lose.session.vars.hp).toBe('0');
-  });
-
-  it('the dungeon: the ghost gives gold for the right answer and takes hit points for a wrong one', () => {
-    const flow = flowOf('text_adventure');
-    const toGhost: Move[] = [['intro', 'go'], ['entrance', 'door']];
-    expect(play(flow, [...toGhost, 'Piano']).session.vars).toMatchObject({ gold: '10', hp: '10' });
-    expect(play(flow, [...toGhost, 'a banana']).session.vars).toMatchObject({ gold: '0', hp: '8' });
-  });
-
   it('the character creator: picks a class, rolls the stats and shows the sheet', () => {
     const run = play(flowOf('character_creator'), [['intro', 'mage'], 'Elara'], 0.5);
     const said = run.said.join('\n');
@@ -106,14 +98,6 @@ describe('playing the games', () => {
     expect(play(flow, [['menu', 'd100']], 0.999).session.vars.roll).toBe('100');
     expect(play(flow, [['menu', 'd4']], 0).session.vars.roll).toBe('1');
     expect(play(flow, ['/d20'], 0.999).said.join('\n')).toContain('d20: 20');
-  });
-
-  it('the faction sorting: fate picks a house and tags the player, so one house can be messaged on its own', () => {
-    const flow = flowOf('faction_sorting');
-    const run = play(flow, ['Sam', ['q1', 'a'], ['q2', 'a'], ['q3', 'a']], 0.99);
-    expect(run.session.vars.faction).toBe('⚡ House Storm');
-    expect(run.actions).toContainEqual({ type: 'tag', add: ['storm'], remove: [] });
-    expect(run.said.join('\n')).toContain('you belong to ⚡ House Storm');
   });
 
   it('the treasure hunt: a wrong word gives a hint, the right one moves on to the next clue', () => {
@@ -141,5 +125,151 @@ describe('playing the games', () => {
     const board = step(flow, newSession(), { kind: 'text', text: '/start' });
     const accepted = step(flow, board.session, { kind: 'callback', data: callbackData('read_herbs', 'take') });
     expect(accepted.actions.find((a) => a.type === 'listAdd')).toMatchObject({ list: 'Quest log', text: 'Quest: gather the moon herbs' });
+  });
+
+  describe('the dungeon RPG', () => {
+    const flow = () => flowOf('dungeon_rpg');
+    const hero = { name: 'Rhea', class: '⚔️ Warrior', hp: '30', maxhp: '30', atk: '3', gold: '5', potions: '2', xp: '0', lvl: '1', room: '0', kills: '0' };
+    const goblin = { ename: '👺 Goblin', ehp: '8', eac: '8', ebonus: '0', exp: '10', egold: '4', isboss: '0' };
+
+    it('creates a hero: class, stats, a name, and the keyboard buttons', () => {
+      const run = play(flow(), [['welcome', 'mage'], 'Ilyra']);
+      expect(run.session.vars).toMatchObject({ class: '🔮 Mage', maxhp: '20', hp: '20', atk: '5', gold: '5', potions: '2', xp: '0', lvl: '1', room: '0', kills: '0', name: 'Ilyra' });
+      expect(run.said.join('\n')).toContain('Ilyra the 🔮 Mage');
+      expect(run.session.nodeId).toBe('ready');
+      expect(run.actions.some((a) => a.type === 'send' && a.keyboard === 'reply' && a.buttons?.length === 4)).toBe(true);
+    });
+
+    it('picks a hero up where they left off', () => {
+      const back = step(flow(), newSession(hero), { kind: 'text', text: '/start' });
+      expect(sent(back).join('\n')).toContain('Welcome back, Rhea!');
+    });
+
+    it('the keyboard buttons work from anywhere', () => {
+      const result = step(flow(), { nodeId: 'fight', vars: hero }, { kind: 'text', text: '📜 Sheet' });
+      expect(sent(result).join('\n')).toContain('Rhea');
+    });
+
+    it('goes deeper into a room with a monster, and shows the fight', () => {
+      const run = press(flow(), { ...hero, room: '2' }, ['camp', 'go'], rolls(0, 0));
+      expect(run.vars).toMatchObject({ room: '3', ename: '👺 Goblin', ehp: '8', isboss: '0' });
+      expect(run.said).toContain('Room 3');
+      expect(run.said).toContain('A goblin leaps');
+      expect(run.nodeId).toBe('fight');
+    });
+
+    it('fights with dice: a hit takes hit points, and winning pays XP and gold', () => {
+      // d20 20 (+3) beats armour 8; d6 6 (+1 for level 1) is 7 damage; the goblin has 8, so it lives, then misses (1)
+      const first = press(flow(), { ...hero, ...goblin }, ['fight', 'attack'], rolls(0.95, 0.99, 0));
+      expect(first.vars).toMatchObject({ ehp: '1', hp: '30' });
+      expect(first.said).toContain('Hit!');
+      // the second blow finishes it
+      const second = press(flow(), { ...hero, ...goblin, ehp: '1' }, ['fight', 'attack'], rolls(0.95, 0.5));
+      expect(second.said).toContain('Goblin defeated');
+      expect(second.vars).toMatchObject({ ehp: '0', kills: '1', xp: '10', gold: '9' });
+      expect(second.nodeId).toBe('camp');
+    });
+
+    it('misses when the roll does not beat the armour, and is hit back', () => {
+      // d20 1 (+3 = 4) against armour 8 misses; the goblin rolls 20 and hits for d6 6
+      const run = press(flow(), { ...hero, ...goblin }, ['fight', 'attack'], rolls(0, 0.99, 0.99));
+      expect(run.said).toContain('You miss');
+      expect(run.vars.hp).toBe('24');
+    });
+
+    it('levels up when the XP is enough, and heals fully', () => {
+      const run = press(flow(), { ...hero, ...goblin, ehp: '1', xp: '25', hp: '10' }, ['fight', 'attack'], rolls(0.95, 0.5));
+      expect(run.said).toContain('LEVEL UP');
+      expect(run.vars).toMatchObject({ lvl: '2', maxhp: '36', atk: '4', hp: '36' });
+    });
+
+    it('does not level up twice for the same level', () => {
+      const run = press(flow(), { ...hero, ...goblin, ehp: '1', xp: '60', lvl: '2' }, ['fight', 'attack'], rolls(0.95, 0.5));
+      expect(run.said).not.toContain('LEVEL UP');
+      expect(run.vars.lvl).toBe('2');
+    });
+
+    it('falling costs the gold and sends the hero back to camp at full health', () => {
+      const run = press(flow(), { ...hero, ...goblin, eac: '30', ebonus: '3', hp: '2' }, ['fight', 'attack'], rolls(0, 0.99, 0.99));
+      expect(run.said).toContain('You fall');
+      expect(run.vars).toMatchObject({ gold: '0', hp: '30' });
+    });
+
+    it('drinks a potion without going above the maximum', () => {
+      const run = press(flow(), { ...hero, hp: '28' }, ['ready', 'quaff']);
+      expect(run.vars).toMatchObject({ hp: '30', potions: '1' });
+      expect(press(flow(), { ...hero, potions: '0' }, ['ready', 'quaff']).said).toContain('No potions left');
+    });
+
+    it('shops and rests at camp', () => {
+      expect(press(flow(), { ...hero, gold: '25' }, ['camp', 'buy']).vars).toMatchObject({ gold: '15', potions: '3' });
+      expect(press(flow(), { ...hero, gold: '3' }, ['camp', 'buy']).said).toContain('Not enough gold');
+      expect(press(flow(), { ...hero, hp: '10' }, ['camp', 'rest']).vars.hp).toBe('18');
+    });
+
+    it('meets the dragon in the last room, and the Hall of Fame takes the winner', () => {
+      const dragon = press(flow(), { ...hero, room: '7' }, ['camp', 'go']);
+      expect(dragon.vars).toMatchObject({ room: '8', ename: '🐉 Ashen Dragon', ehp: '45', isboss: '1' });
+      const win = press(flow(), { ...hero, ename: '🐉 Ashen Dragon', ehp: '1', eac: '12', ebonus: '3', exp: '120', egold: '100', isboss: '1', room: '8' }, ['fight', 'attack'], rolls(0.95, 0.5));
+      expect(win.said).toContain('THE ASHEN DRAGON FALLS');
+      expect(win.actions).toContainEqual({ type: 'submit', formName: 'Hall of Fame', data: expect.objectContaining({ name: 'Rhea', class: '⚔️ Warrior' }) });
+    });
+
+    it('a trap hurts on a low roll and a chest pays out', () => {
+      expect(press(flow(), hero, ['trap', 'dodge'], rolls(0)).vars.hp).toBe('24');
+      expect(press(flow(), hero, ['trap', 'dodge'], rolls(0.99)).vars.hp).toBe('30');
+      expect(Number(press(flow(), { ...hero, gold: '0' }, '/camp').vars.gold)).toBe(0);
+    });
+  });
+
+  describe('the House Cup', () => {
+    const flow = () => flowOf('house_cup');
+    const member = { name: 'Sam', house: '⚡ House Storm', hid: 'storm', motto: 'x', tokens: '0' };
+
+    it('sorts a player into a house, tags them, and lists them as a member', () => {
+      const run = play(flow(), [['intro', 'go'], 'Sam', ['q1', 'a'], ['q2', 'a'], ['q3', 'a']], 0.99);
+      expect(run.session.vars).toMatchObject({ house: '⚡ House Storm', hid: 'storm', tokens: '0' });
+      expect(run.actions).toContainEqual({ type: 'tag', add: ['storm'], remove: [] });
+      expect(run.actions).toContainEqual({ type: 'submit', formName: 'House members', data: { name: 'Sam', house: '⚡ House Storm' } });
+      expect(run.said.join('\n')).toContain('you belong to **⚡ House Storm**');
+      expect(run.session.nodeId).toBe('menu');
+    });
+
+    it('gives a point to the right house for a code, once per player', () => {
+      const first = press(flow(), member, 'lantern', undefined);
+      // /code asks first; the code is the next message
+      const asked = step(flow(), newSession(member), { kind: 'text', text: '/code' });
+      const redeemed = step(flow(), asked.session, { kind: 'text', text: 'lantern' });
+      expect(first.said).toBe('');
+      expect(redeemed.actions).toContainEqual({ type: 'submit', formName: 'Storm tokens', data: { name: 'Sam', house: '⚡ House Storm' } });
+      expect(redeemed.session.vars).toMatchObject({ tokens: '1', used_0: '1' });
+      expect(sent(redeemed).join('\n')).toContain('Token accepted');
+
+      // the same code again does nothing
+      const again = step(flow(), step(flow(), redeemed.session, { kind: 'text', text: '/code' }).session, { kind: 'text', text: 'LANTERN' });
+      expect(sent(again).join('\n')).toContain('already found');
+      expect(again.actions.some((a) => a.type === 'submit')).toBe(false);
+      expect(again.session.vars.tokens).toBe('1');
+    });
+
+    it('sends each house to its own list', () => {
+      for (const [hid, house, formName] of [['ember', '🔥 House Ember', 'Ember tokens'], ['tide', '🌊 House Tide', 'Tide tokens'], ['thorn', '🌿 House Thorn', 'Thorn tokens']]) {
+        const asked = step(flow(), newSession({ ...member, hid: hid!, house: house! }), { kind: 'text', text: '/code' });
+        const done = step(flow(), asked.session, { kind: 'text', text: 'raven' });
+        expect(done.actions.find((a) => a.type === 'submit'), hid).toMatchObject({ formName });
+      }
+    });
+
+    it('turns away a code that does not exist', () => {
+      const asked = step(flow(), newSession(member), { kind: 'text', text: '/code' });
+      const wrong = step(flow(), asked.session, { kind: 'text', text: 'banana' });
+      expect(sent(wrong).join('\n')).toContain("doesn't exist");
+      expect(wrong.actions.some((a) => a.type === 'submit')).toBe(false);
+    });
+
+    it('feeds a scoreboard that counts each house list', () => {
+      const bars = bundle('house_cup').app.blocks.filter((b) => b.type === 'progress');
+      expect(bars.map((b) => (b.type === 'progress' ? b.formName : ''))).toEqual(['Ember tokens', 'Tide tokens', 'Thorn tokens', 'Storm tokens']);
+    });
   });
 });
