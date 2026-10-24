@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CalendarClock, Clipboard, ChevronLeft, ChevronUp, ChevronDown, Undo2, Redo2, Plus, Pencil, Copy, LayoutTemplate, Rocket, Settings, Smartphone, Trash2 } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Clipboard, ChevronLeft, ChevronUp, ChevronDown, Undo2, Redo2, Plus, Pencil, Copy, LayoutTemplate, Rocket, Settings, Smartphone, Trash2, LayoutDashboard, Workflow } from 'lucide-react';
 import { HOME_PAGE, allBlocks, appPages, appSchema, bookingFrom, copyBlocks, isServiceSource, mapBlocks, moveBlocksToPage, resizeBlock, withPageBlocks, type AppBlock, type AppStats, type MiniApp } from '@hob/flow';
 import { appsApi, botsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
@@ -54,6 +54,7 @@ const noop = async () => {};
 
 export default function AppBuilderPage() {
   const { id: botId } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { toast } = useToast();
   const { t, tMessage } = useT();
   const qc = useQueryClient();
@@ -474,7 +475,7 @@ export default function AppBuilderPage() {
         </span>
         <Link
           to={`/bots/${botId}`}
-          className="inline-flex items-center gap-1 min-w-0 text-sm text-gray-500 hover:text-hob-indigo"
+          className="inline-flex items-center gap-1 min-w-0 text-sm text-gray-500 max-sm:font-medium max-sm:text-hob-indigo hover:text-hob-indigo"
           title={t('Back to the bot')}
         >
           <ChevronLeft className="w-5 h-5 sm:w-4 sm:h-4 shrink-0" />
@@ -525,6 +526,9 @@ export default function AppBuilderPage() {
             items={[
               { label: t('App settings'), icon: <Settings className="w-4 h-4" />, onClick: () => { setSelectedId(null); setMobileSheet('edit'); } },
               { label: t('Templates'), icon: <LayoutTemplate className="w-4 h-4" />, onClick: () => setShowTemplates(true) },
+              // A way out of the builder: inside Telegram there is no browser back button
+              { label: t('Flow builder'), icon: <Workflow className="w-4 h-4" />, onClick: () => navigate(`/bots/${botId}/flow`) },
+              { label: t('Your bot'), icon: <LayoutDashboard className="w-4 h-4" />, onClick: () => navigate(`/bots/${botId}`) },
             ]}
           />
           <Button variant="ghost" size="sm" className="hidden lg:inline-flex" onClick={() => setShowTemplates(true)}>

@@ -174,7 +174,8 @@ async function handleUpdate(fastify: FastifyInstance, token: string, update: Upd
       const handle = claimed.bot.username ? `@${claimed.bot.username}` : claimed.bot.name;
       // Only reachable if the person has talked to the Botsmith bot; the website shows it going live either way
       await send(creator.id, `🎉 <b>${escapeHtml(handle)}</b> is live! It is your bot, and everything you built is on it.`, [
-        [openApp('🛠 Open builder', `/bots/${claimed.bot.id}/flow`)],
+        [openApp('🤖 Open my bot', `/bots/${claimed.bot.id}`)],
+        [openApp('💬 Chat builder', `/bots/${claimed.bot.id}/flow`), openApp('📱 Mini App builder', `/bots/${claimed.bot.id}/app`)],
       ]).catch(() => undefined);
     } else if (claimed.reason === 'failed') {
       fastify.log.warn({ message: claimed.message }, 'Builder bot: managed bot could not be connected');
@@ -237,7 +238,7 @@ async function handleUpdate(fastify: FastifyInstance, token: string, update: Upd
       return void (await send(
         chatId,
         `🤝 <b>${escapeHtml(handle)}</b> was already set up in another Botsmith account. You now share it: you both edit the same bot.`,
-        [[openApp('🛠 Open builder', `/bots/${bot.id}/flow`)]],
+        [[openApp('🤖 Open my bot', `/bots/${bot.id}`)]],
       ));
     }
     try {
