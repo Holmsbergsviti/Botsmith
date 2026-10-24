@@ -33,6 +33,7 @@ import {
 import { DUNGEON_RPG, HOUSE_CUP } from './games';
 import { MURDER_MYSTERY } from './mystery';
 import { TREASURE_HUNT } from './hunt';
+import { GUILD_BOARD } from './guild';
 
 // Templates for teenage LARPers and game masters: running a live-action game, a character sheet, dice, a
 // treasure hunt, a murder mystery... Each is a chat bot and a Mini App made to go together (a bundle), written
@@ -46,7 +47,7 @@ export { LARP_RU };
 const LARPS: Larp[] = [];
 
 // The two with the most depth come first
-LARPS.push(DUNGEON_RPG, HOUSE_CUP, MURDER_MYSTERY, TREASURE_HUNT);
+LARPS.push(DUNGEON_RPG, HOUSE_CUP, MURDER_MYSTERY, TREASURE_HUNT, GUILD_BOARD);
 
 // ---- 1. A LARP weekend ----
 
@@ -229,59 +230,6 @@ LARPS.push({
       ]),
       faq('fq', ['How do I roll?', 'Как бросать?'], [[['In the chat with the bot', 'В чате с ботом'], ['Send /d20, or /roll to pick any die.', 'Отправьте /d20 или /roll, чтобы выбрать любой кубик.']]]),
       { id: 'n', type: 'mylist', title: tr('Game notes', 'Заметки к игре'), list: tr('Game notes', 'Заметки к игре'), placeholder: tr('Write a note…', 'Напишите заметку…') },
-      ...closeButton(withChat),
-    ],
-  }),
-});
-
-// ---- 8. A quest board ----
-
-const QUESTS: { id: string; title: Pair; text: Pair; entry: Pair }[] = [
-  { id: 'herbs', title: ['🌿 Gather the moon herbs', '🌿 Собрать лунные травы'], text: ['Find five green leaves and bring them to the healer.', 'Найдите пять зелёных листьев и принесите лекарю.'], entry: ['Quest: gather the moon herbs', 'Квест: собрать лунные травы'] },
-  { id: 'letter', title: ['📨 Deliver the secret letter', '📨 Доставить тайное письмо'], text: ['Take the sealed letter to the Blacksmith without opening it.', 'Отнесите запечатанное письмо кузнецу, не вскрывая его.'], entry: ['Quest: deliver the secret letter', 'Квест: доставить тайное письмо'] },
-  { id: 'guard', title: ['🛡️ Guard the gate', '🛡️ Охранять ворота'], text: ["Stand watch for ten minutes and note who passes.", 'Простойте на посту десять минут и запишите, кто проходит.'], entry: ['Quest: guard the gate', 'Квест: охранять ворота'] },
-];
-
-LARPS.push({
-  id: 'quest_board',
-  name: ['Quest board', 'Доска заданий'],
-  emoji: '📌',
-  description: ['Players accept quests into their own quest log, tick them off, and report when they finish.', 'Игроки берут задания в свой журнал, отмечают их и сообщают о выполнении.'],
-  appDescription: ['The quests on offer and each player’s own quest log, shared with the chat.', 'Доступные задания и личный журнал каждого игрока, общий с чатом.'],
-  flow: [
-    start('/start', ['Open the quest board', 'Открыть доску заданий'], 'board'),
-    start('/log', ['My quest log', 'Мой журнал заданий'], 'log', 'log_cmd'),
-    m('board', ['📌 The quest board. Pick a quest to read it:', '📌 Доска заданий. Выберите задание, чтобы прочитать его:'], [
-      ...QUESTS.map((qq) => ({ id: qq.id, label: qq.title, next: `read_${qq.id}` })),
-      { id: 'log', label: ['📜 My quest log', '📜 Мой журнал заданий'], next: 'log' },
-      { id: 'app', label: ['📱 Open the board', '📱 Открыть доску'], app: true },
-    ]),
-    ...QUESTS.flatMap((qq) => [
-      m(`read_${qq.id}`, qq.text, [
-        { id: 'take', label: ['✅ Accept the quest', '✅ Принять задание'], next: `take_${qq.id}` },
-        { id: 'back', label: ['⬅️ Back to the board', '⬅️ Назад к доске'], next: 'board' },
-      ]),
-      { id: `take_${qq.id}`, type: 'listAdd' as const, list: tr('Quest log', 'Журнал заданий'), text: t(qq.entry), successText: tr('Quest accepted! ⚔️', 'Задание принято! ⚔️'), next: 'log' },
-    ]),
-    { id: 'log', type: 'listShow', list: 'Quest log', title: tr('📜 Your quest log', '📜 Ваш журнал заданий'), emptyText: tr('No quests yet. Pick one from the board!', 'Заданий пока нет. Выберите на доске!'), next: 'more' },
-    m('more', ['Tick off a quest when you finish it. What next?', 'Отметьте задание, когда выполните его. Что дальше?'], [
-      { id: 'board', label: ['📌 Quest board', '📌 Доска заданий'], next: 'board' },
-      { id: 'report', label: ['📣 Report a finished quest', '📣 Сообщить о выполнении'], next: 'report' },
-    ]),
-    q('report', ['Which quest did you finish, and how?', 'Какое задание вы выполнили и как?'], 'report', 'text', 'save'),
-    form('save', ['Quest reports', 'Отчёты о заданиях'], ['report'], 'notify'),
-    notify('notify', ['📣 Quest report: {{report}}', '📣 Отчёт о задании: {{report}}'], 'done'),
-    m('done', ['Thanks! A game master will check it and reward you. 🏅', 'Спасибо! Мастер проверит и наградит вас. 🏅'], BACK('board', 'board')),
-  ],
-  app: (withChat) => ({
-    version: 1,
-    buttonText: tr('Open the board', 'Открыть доску'),
-    accent: '#92400E',
-    blocks: [
-      header('The Quest Board', ['Take a quest. Finish it. Earn glory.', 'Возьмите задание. Выполните. Заслужите славу.']),
-      list('qs', ['Quests today', 'Задания на сегодня'], QUESTS.map((qq) => ({ emoji: qq.title[0].split(' ')[0]!, title: [qq.title[0].replace(/^\S+\s/, ''), qq.title[1].replace(/^\S+\s/, '')] as Pair, text: qq.text }))),
-      { id: 'ql', type: 'mylist', title: tr('My quest log', 'Мой журнал заданий'), list: tr('Quest log', 'Журнал заданий'), placeholder: tr('Add a quest…', 'Добавьте задание…') },
-      appForm('f', ['Quest reports', 'Отчёты о заданиях'], ['Report', 'Сообщить'], ['Thanks! A game master will check it.', 'Спасибо! Мастер проверит.'], [field('report', ['Which quest, and how?', 'Какое задание и как?'], 'longtext', true)]),
       ...closeButton(withChat),
     ],
   }),
