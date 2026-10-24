@@ -1,122 +1,50 @@
 import type { FlowNode, MiniApp } from '@hob/flow';
+import {
+  AGE,
+  BACK,
+  LARP_CATEGORY,
+  LARP_RU,
+  NAME,
+  PARENT_PHONE,
+  SAFETY_POINTS,
+  SOON,
+  appForm,
+  closeButton,
+  contact,
+  dice,
+  faq,
+  field,
+  form,
+  header,
+  list,
+  m,
+  notify,
+  q,
+  rows,
+  setv,
+  start,
+  t,
+  text,
+  tr,
+  when,
+  type Larp,
+  type Pair,
+} from './gameKit';
+import { DUNGEON_RPG, HOUSE_CUP } from './games';
 
 // Templates for teenage LARPers and game masters: running a live-action game, a character sheet, dice, a
 // treasure hunt, a murder mystery... Each is a chat bot and a Mini App made to go together (a bundle), written
-// once in English and Russian with `tr`, which also builds the Russian list the site reads (LARP_RU).
+// once in English and Russian (see gameKit.ts). The two big ones, the dungeon RPG and the House Cup, are in games.ts.
 //
-// They use the game blocks (Roll dice, Set a value). Games for young people, so they ask for a parent or
-// guardian's contact when someone signs up for a real-world event, and the rules always start with safety.
-//
-// This file imports nothing from the rest of the site, so the template lists can import it without a cycle.
+// Games for young people, so they ask for a parent or guardian's contact when someone signs up for a real-world
+// event, and the rules always start with safety.
 
-export const LARP_RU: Record<string, string> = {};
-/** An English text and its Russian: remembers the pair and returns the English. The same English may not be given two Russians. */
-const tr = (en: string, ru: string): string => {
-  const known = LARP_RU[en];
-  if (known !== undefined && known !== ru) throw new Error(`"${en}" has two translations: "${known}" and "${ru}"`);
-  LARP_RU[en] = ru;
-  return en;
-};
-type Pair = readonly [en: string, ru: string];
-const t = ([en, ru]: Pair): string => tr(en, ru);
-
-export const LARP_CATEGORY = tr('Games & LARP', 'Игры и ролёвки');
-
-// ---- Small builders, so each template reads like its script ----
-
-interface Btn {
-  id: string;
-  label: Pair;
-  next?: string;
-  /** Opens the bot's Mini App */
-  app?: boolean;
-}
-const m = (id: string, text: Pair, buttons?: Btn[], next?: string): FlowNode => ({
-  id,
-  type: 'message',
-  text: t(text),
-  ...(buttons ? { buttons: buttons.map((b) => (b.app ? { id: b.id, label: t(b.label), openOwnApp: true } : { id: b.id, label: t(b.label), next: b.next })) } : null),
-  ...(next ? { next } : null),
-});
-const q = (id: string, text: Pair, variable: string, inputType: 'text' | 'number' | 'phone', next: string): FlowNode => ({ id, type: 'question', text: t(text), variable, inputType, next });
-const start = (trigger: string, description: Pair, next: string, id = 'start'): FlowNode => ({ id, type: 'start', trigger, description: t(description), next });
-const dice = (id: string, count: number, sides: number, variable: string, text: Pair, next?: string, bonus?: number): FlowNode => ({
-  id,
-  type: 'dice',
-  count,
-  sides,
-  variable,
-  text: t(text),
-  ...(bonus ? { bonus } : null),
-  ...(next ? { next } : null),
-});
-const setv = (id: string, variable: string, mode: 'set' | 'add' | 'subtract', value: string, next?: string, text?: Pair, limits: { min?: number; max?: number } = {}): FlowNode => ({
-  id,
-  type: 'setvar',
-  variable,
-  mode,
-  value,
-  ...limits,
-  ...(text ? { text: t(text) } : null),
-  ...(next ? { next } : null),
-});
-const form = (id: string, formName: Pair, fields: string[], next: string): FlowNode => ({ id, type: 'form', formName: t(formName), fields, next });
-const notify = (id: string, text: Pair, next: string): FlowNode => ({ id, type: 'notify', text: t(text), next });
-const when = (id: string, variable: string, operator: 'equals' | 'gt' | 'lt' | 'contains' | 'exists', value: string, yes: string, no: string): FlowNode => ({ id, type: 'condition', variable, operator, value, next: yes, elseNext: no });
-const BACK = (to: string, id = 'back'): Btn[] => [{ id, label: ['⬅️ Back to the menu', '⬅️ Назад в меню'], next: to }];
-
-const back: Pair = ['Back to the chat', 'Вернуться в чат'];
-const closeButton = (withChat: boolean) => (withChat ? [{ id: 'back', type: 'button' as const, label: t(back), action: 'close' as const }] : []);
-const SOON = () => new Date(Date.now() + 30 * 86_400_000).toISOString();
-
-const header = (title: string, subtitle: Pair) => ({ id: 'h', type: 'header' as const, title: tr(title, title), subtitle: t(subtitle) });
-const list = (id: string, title: Pair, items: { emoji: string; title: Pair; text?: Pair }[]) => ({
-  id,
-  type: 'list' as const,
-  title: t(title),
-  items: items.map((i) => ({ emoji: i.emoji, title: t(i.title), ...(i.text ? { text: t(i.text) } : null) })),
-});
-const rows = (id: string, title: Pair, entries: [Pair, Pair][]) => ({ id, type: 'rows' as const, title: t(title), rows: entries.map(([label, value]) => ({ label: t(label), value: t(value) })) });
-const field = (name: string, label: Pair, type: 'text' | 'phone' | 'longtext', required = false) => ({ name, label: t(label), type, ...(required ? { required } : null) });
-const appForm = (id: string, formName: Pair, submit: Pair, success: Pair, fields: ReturnType<typeof field>[]) => ({
-  id,
-  type: 'form' as const,
-  formName: t(formName),
-  submitLabel: t(submit),
-  successText: t(success),
-  fields,
-});
-const text = (id: string, p: Pair) => ({ id, type: 'text' as const, text: t(p) });
-const faq = (id: string, title: Pair, items: [Pair, Pair][]) => ({ id, type: 'faq' as const, title: t(title), items: items.map(([a, b]) => ({ q: t(a), a: t(b) })) });
-const contact = (extra: { email?: string; address?: Pair; hours?: Pair } = {}) => ({
-  id: 'c',
-  type: 'contact' as const,
-  ...(extra.email ? { email: extra.email } : null),
-  ...(extra.address ? { address: t(extra.address) } : null),
-  ...(extra.hours ? { hours: t(extra.hours) } : null),
-});
-
-const NAME: Pair = ['Your name', 'Ваше имя'];
-const AGE: Pair = ['Your age', 'Ваш возраст'];
-const PARENT_PHONE: Pair = ["Parent or guardian's phone", 'Телефон родителя или опекуна'];
-
-interface Larp {
-  id: string;
-  name: Pair;
-  emoji: string;
-  description: Pair;
-  appDescription: Pair;
-  flow: FlowNode[];
-  /** The Mini App; `withChat` adds the way back to the chat */
-  app: (withChat: boolean) => MiniApp;
-}
-
-const SAFETY_POINTS: Pair = [
-  '• Only soft, padded props. No real weapons, ever.\n• Say STOP and the game freezes at once.\n• Be kind: no bullying, in or out of character.\n• Stay with your group and tell a game master if you leave.\n• You can step out of the game any time. That is always okay.',
-  '• Только мягкие реквизитные предметы. Никакого настоящего оружия.\n• Скажите «СТОП», и игра сразу замирает.\n• Будьте добры друг к другу: никакой травли, ни в игре, ни вне её.\n• Держитесь своей группы и скажите мастеру, если уходите.\n• Выйти из игры можно в любой момент. Это всегда нормально.',
-];
+export { LARP_RU };
 
 const LARPS: Larp[] = [];
+
+// The two with the most depth come first
+LARPS.push(DUNGEON_RPG, HOUSE_CUP);
 
 // ---- 1. A LARP weekend ----
 
@@ -304,69 +232,6 @@ LARPS.push({
   }),
 });
 
-// ---- 4. Faction sorting ----
-
-const HOUSES = [
-  { id: 'ember', name: ['House Ember', 'Дом Эмбер'] as Pair, emoji: '🔥', motto: ['Bold hearts burn brightest', 'Смелые сердца горят ярче всех'] as Pair },
-  { id: 'tide', name: ['House Tide', 'Дом Тайд'] as Pair, emoji: '🌊', motto: ['Calm minds ride the waves', 'Спокойный ум покоряет волны'] as Pair },
-  { id: 'thorn', name: ['House Thorn', 'Дом Торн'] as Pair, emoji: '🌿', motto: ['Patient roots grow deep', 'Терпеливые корни растут вглубь'] as Pair },
-  { id: 'storm', name: ['House Storm', 'Дом Шторм'] as Pair, emoji: '⚡', motto: ['Quick wits strike first', 'Быстрый ум бьёт первым'] as Pair },
-];
-/** A house with its emoji, as it is shown and remembered ("🔥 House Ember") */
-const houseLabel = (h: (typeof HOUSES)[number]): Pair => [`${h.emoji} ${h.name[0]}`, `${h.emoji} ${h.name[1]}`];
-
-LARPS.push({
-  id: 'faction_sorting',
-  name: ['Faction sorting', 'Распределение по фракциям'],
-  emoji: '🏰',
-  description: ['Three questions, then fate sorts each player into a house. Each house gets a tag, so you can message one house at a time.', 'Три вопроса, затем судьба распределяет игрока по дому. У каждого дома своя метка, поэтому можно писать одному дому.'],
-  appDescription: ['The four houses with their mottos, and answers to the usual questions.', 'Четыре дома с девизами и ответы на частые вопросы.'],
-  flow: [
-    start('/start', ['Get sorted', 'Пройти распределение'], 'intro'),
-    m('intro', ['Welcome to the Sorting! 🏰 Answer three questions and fate decides your house.', 'Добро пожаловать на распределение! 🏰 Ответьте на три вопроса, и судьба выберет ваш дом.'], undefined, 'who'),
-    q('who', ['First, what is your name?', 'Сначала скажите, как вас зовут?'], 'name', 'text', 'q1'),
-    m('q1', ['{{name}}, which sounds best?', '{{name}}, что звучит лучше всего?'], [
-      { id: 'a', label: ['🔥 A bold charge', '🔥 Смелая атака'], next: 'q2' },
-      { id: 'b', label: ['🌊 A clever plan', '🌊 Хитрый план'], next: 'q2' },
-      { id: 'c', label: ['🌿 A patient wait', '🌿 Терпеливое ожидание'], next: 'q2' },
-      { id: 'd', label: ['⚡ A daring trick', '⚡ Дерзкая уловка'], next: 'q2' },
-    ]),
-    m('q2', ['Your friend is in trouble. What do you do?', 'Друг в беде. Что вы сделаете?'], [
-      { id: 'a', label: ['Run to help at once', 'Сразу побегу на помощь'], next: 'q3' },
-      { id: 'b', label: ['Think of a way first', 'Сначала придумаю, как помочь'], next: 'q3' },
-      { id: 'c', label: ['Stay calm and watch', 'Сохраню спокойствие и посмотрю'], next: 'q3' },
-    ]),
-    m('q3', ['Pick a place to explore:', 'Выберите место для исследования:'], [
-      { id: 'a', label: ['🌋 A volcano', '🌋 Вулкан'], next: 'fate' },
-      { id: 'b', label: ['🏝️ A hidden lagoon', '🏝️ Тайная лагуна'], next: 'fate' },
-      { id: 'c', label: ['🌲 An old forest', '🌲 Старый лес'], next: 'fate' },
-      { id: 'd', label: ['🌩️ A cloud castle', '🌩️ Замок в облаках'], next: 'fate' },
-    ]),
-    m('fate', ['The stones glow… 🔮', 'Камни начинают светиться… 🔮'], undefined, 'pick'),
-    { id: 'pick', type: 'random', branches: HOUSES.map((h) => ({ id: h.id, label: h.name[0], weight: 25, next: `set_${h.id}` })) },
-    ...HOUSES.flatMap((h) => [setv(`set_${h.id}`, 'faction', 'set', t(houseLabel(h)), `tag_${h.id}`), { id: `tag_${h.id}`, type: 'tag' as const, add: [h.id], next: 'reveal' }]),
-    m('reveal', ['✨ {{name}}, you belong to {{faction}}! Find the others wearing your colours.', '✨ {{name}}, вы в доме {{faction}}! Найдите остальных в ваших цветах.'], undefined, 'save'),
-    form('save', ['Faction members', 'Участники фракций'], ['name', 'faction'], 'notify'),
-    notify('notify', ['New member of {{faction}}: {{name}}', 'Новый участник дома {{faction}}: {{name}}'], 'done'),
-    m('done', ['Welcome to the house. Game masters will message you here before the game. 🏰', 'Добро пожаловать в дом. Мастера напишут вам здесь перед игрой. 🏰'], [{ id: 'app', label: ['📱 Meet the houses', '📱 Познакомиться с домами'], app: true }]),
-  ],
-  app: (withChat) => ({
-    version: 1,
-    buttonText: tr('Meet the houses', 'Познакомиться с домами'),
-    accent: '#B45309',
-    blocks: [
-      header('The Four Houses', ['Which one will fate choose for you?', 'Какой дом выберет для вас судьба?']),
-      list('hs', ['The houses', 'Дома'], HOUSES.map((h) => ({ emoji: h.emoji, title: h.name, text: h.motto }))),
-      appForm('f', ['Faction members', 'Участники фракций'], ['Tell the game masters', 'Сообщить мастерам'], ['Thanks! The game masters know your house.', 'Спасибо! Мастера знают ваш дом.'], [field('name', NAME, 'text', true), field('faction', ['Your house', 'Ваш дом'], 'text', true)]),
-      faq('fq', ['Good to know', 'Полезно знать'], [
-        [['Can I change my house?', 'Можно сменить дом?'], ['Only if a game master says so.', 'Только если разрешит мастер.']],
-        [['Is the sorting really random?', 'Распределение правда случайное?'], ["Yes! Your answers are just for fun, so nobody can cheat.", 'Да! Ответы нужны для забавы, поэтому смухлевать нельзя.']],
-      ]),
-      ...closeButton(withChat),
-    ],
-  }),
-});
-
 // ---- 5. A treasure hunt ----
 
 const CLUES: { word: string; clue: Pair; hint: Pair }[] = [
@@ -492,61 +357,6 @@ LARPS.push({
         [['11:00 pm', '23:00'], ['The crown is missing', 'Пропажа короны']],
       ]),
       appForm('f', ['Votes', 'Голоса'], ['Cast my vote', 'Проголосовать'], ['Vote cast! The answer comes at the end.', 'Голос принят! Ответ будет в конце.'], [field('role', ['Who are you?', 'Кто вы?'], 'text', true), field('last_choice', ['Who did it?', 'Кто это сделал?'], 'text', true)]),
-      ...closeButton(withChat),
-    ],
-  }),
-});
-
-// ---- 7. A text adventure ----
-
-LARPS.push({
-  id: 'text_adventure',
-  name: ['Dungeon adventure', 'Приключение в подземелье'],
-  emoji: '📜',
-  description: ['A little choose-your-path game with hit points, gold and dice. Change the story into your own.', 'Небольшая игра с выбором пути, здоровьем, золотом и кубиками. Превратите историю в свою.'],
-  appDescription: ['How to play, what the treasure is worth, and your own adventure log.', 'Как играть, сколько стоят сокровища и свой журнал приключений.'],
-  flow: [
-    start('/start', ['Enter the crypt', 'Войти в склеп'], 'intro'),
-    m('intro', ['📜 The Lost Crypt. You have 10 hit points and no gold. Ready?', '📜 Забытый склеп. У вас 10 здоровья и нет золота. Готовы?'], [
-      { id: 'go', label: ['🕯️ Go in', '🕯️ Войти'], next: 'hp' },
-      { id: 'app', label: ['📱 How to play', '📱 Как играть'], app: true },
-    ]),
-    setv('hp', 'hp', 'set', '10', 'gold'),
-    setv('gold', 'gold', 'set', '0', 'entrance'),
-    m('entrance', ['You stand before a dark crypt. To the left, stairs lead down. To the right, a torch-lit door.', 'Вы стоите перед тёмным склепом. Слева лестница вниз. Справа дверь с факелом.'], [
-      { id: 'stairs', label: ['⬇️ Take the stairs', '⬇️ Спуститься по лестнице'], next: 'skeleton' },
-      { id: 'door', label: ['🚪 Open the door', '🚪 Открыть дверь'], next: 'ghost' },
-    ]),
-    m('skeleton', ['A skeleton blocks the way! Roll to fight: 11 or more wins.', 'Путь преграждает скелет! Бросьте кубик: 11 и больше — победа.'], [{ id: 'attack', label: ['⚔️ Attack', '⚔️ Атаковать'], next: 'attack' }]),
-    dice('attack', 1, 20, 'roll', ['⚔️ You rolled {{roll}}.', '⚔️ Выпало {{roll}}.'], 'hit'),
-    when('hit', 'roll', 'gt', '10', 'win', 'hurt'),
-    setv('win', 'gold', 'add', '15', 'treasure', ['🏆 You beat the skeleton and find 15 gold! You have {{gold}}.', '🏆 Вы победили скелета и нашли 15 золота! Теперь у вас {{gold}}.']),
-    setv('hurt', 'hp', 'subtract', '4', 'alive', ['💔 The skeleton hits you. {{hp}} hit points left.', '💔 Скелет бьёт вас. Осталось {{hp}} здоровья.'], { min: 0 }),
-    when('alive', 'hp', 'gt', '0', 'skeleton', 'dead'),
-    m('ghost', ['A friendly ghost floats out: "What has keys but no locks?"', 'Появляется дружелюбный призрак: «Что имеет клавиши, но не имеет замков?»'], undefined, 'answer'),
-    q('answer', ['Your answer?', 'Ваш ответ?'], 'answer', 'text', 'riddle'),
-    when('riddle', 'answer', 'equals', 'piano', 'right', 'wrong'),
-    setv('right', 'gold', 'add', '10', 'treasure', ['✨ Correct! The ghost gives you 10 gold. You have {{gold}}.', '✨ Верно! Призрак дарит вам 10 золота. Теперь у вас {{gold}}.']),
-    setv('wrong', 'hp', 'subtract', '2', 'treasure', ['👻 Wrong! The ghost pinches you. {{hp}} hit points left.', '👻 Неверно! Призрак щиплет вас. Осталось {{hp}} здоровья.'], { min: 0 }),
-    m('treasure', ['🗝️ You reach the treasure room with {{hp}} hit points and {{gold}} gold. You made it!', '🗝️ Вы добрались до сокровищницы со здоровьем {{hp}} и золотом {{gold}}. У вас получилось!'], [{ id: 'again', label: ['🔁 Play again', '🔁 Сыграть ещё раз'], next: 'intro' }]),
-    m('dead', ['💀 The skeleton wins this time. Try again!', '💀 На этот раз побеждает скелет. Попробуйте ещё раз!'], [{ id: 'again', label: ['🔁 Play again', '🔁 Сыграть ещё раз'], next: 'intro' }]),
-  ],
-  app: (withChat) => ({
-    version: 1,
-    buttonText: tr('How to play', 'Как играть'),
-    accent: '#7F1D1D',
-    blocks: [
-      header('The Lost Crypt', ['A choose-your-path adventure in the chat', 'Приключение с выбором пути в чате']),
-      list('how', ['How to play', 'Как играть'], [
-        { emoji: '👆', title: ['Tap a button to choose your path', 'Нажимайте кнопки, чтобы выбирать путь'] },
-        { emoji: '🎲', title: ['Dice decide fights and luck', 'Кубики решают исход боёв и удачи'] },
-        { emoji: '❤️', title: ['Lose all hit points and the run ends', 'Потеряете всё здоровье — игра окончена'] },
-      ]),
-      rows('v', ['What is it worth?', 'Сколько это стоит?'], [
-        [['Beat the skeleton', 'Победить скелета'], ['15 gold', '15 золота']],
-        [['Solve the riddle', 'Разгадать загадку'], ['10 gold', '10 золота']],
-      ]),
-      { id: 'log', type: 'mylist', title: tr('My adventure log', 'Мой журнал приключений'), list: tr('Adventure log', 'Журнал приключений'), placeholder: tr('What happened?', 'Что произошло?') },
       ...closeButton(withChat),
     ],
   }),

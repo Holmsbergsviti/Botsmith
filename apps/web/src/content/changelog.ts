@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-10-26',
+    title: 'Two real games: a dungeon RPG and the House Cup',
+    tag: 'New',
+    items: [
+      'Crypt of Ashes: a text RPG that lives in the chat. Pick a class, and your hero (hit points, gold, potions, XP, level) is saved between visits. Eight rooms with monsters, chests and traps, dice fights, a camp to rest and shop in, level-ups and a dragon. The buttons on the keyboard open your sheet, backpack and potion from anywhere',
+      'House Cup: players are sorted into four houses and send in the codes of tokens hidden around the venue. Each code is a point for their house, once per player, and the Mini App shows a live scoreboard',
+      'Check an answer can compare with a saved value ("hp is more than {{ehp}}"), Set a value can keep a number within a saved limit like {{maxhp}}, and Roll dice can roll without a message',
+    ],
+  },
+  {
     date: '2026-10-25',
     title: 'Games and LARP: dice, characters and 10 game templates',
     tag: 'New',

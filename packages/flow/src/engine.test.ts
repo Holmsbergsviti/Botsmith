@@ -488,6 +488,30 @@ describe('analytics', () => {
       expect(run({ mode: 'add', value: 'lots' }, { gold: '10' }).session.vars.gold).toBe('10');
     });
 
+    it('keeps a value within limits that are saved values too, and compares saved values', () => {
+      const heal = flowSchema.parse({
+        version: 1,
+        nodes: [
+          { id: 'start', type: 'start', trigger: '/start', next: 'heal' },
+          { id: 'heal', type: 'setvar', variable: 'hp', mode: 'add', value: '12', max: '{{maxhp}}', next: 'weaker' },
+          { id: 'weaker', type: 'condition', variable: 'hp', operator: 'gt', value: '{{ehp}}', next: 'yes', elseNext: 'no' },
+          { id: 'yes', type: 'message', text: 'You are ahead' },
+          { id: 'no', type: 'message', text: 'It is ahead' },
+        ],
+      });
+      const ahead = step(heal, newSession({ hp: '20', maxhp: '25', ehp: '10' }), { kind: 'text', text: '/start' });
+      expect(ahead.session.vars.hp).toBe('25');
+      expect(texts(ahead)).toEqual(['You are ahead']);
+      expect(texts(step(heal, newSession({ hp: '1', maxhp: '30', ehp: '99' }), { kind: 'text', text: '/start' }))).toEqual(['It is ahead']);
+    });
+
+    it('rolls silently when the dice have no message', () => {
+      const silent = flowSchema.parse({ version: 1, nodes: [{ id: 'start', type: 'start', trigger: '/start', next: 'd' }, { id: 'd', type: 'dice', count: 1, sides: 6, variable: 'r' }] });
+      const result = step(silent, newSession(), { kind: 'text', text: '/start' }, { random: () => 0.5 });
+      expect(texts(result)).toEqual([]);
+      expect(result.session.vars.r).toBe('4');
+    });
+
     it('keeps the numbers between messages, so a character sheet lasts', () => {
       const sheet = flowSchema.parse({
         version: 1,

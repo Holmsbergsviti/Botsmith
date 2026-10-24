@@ -32,7 +32,8 @@ describe('templates', () => {
       const opensApp = b.flow.some((n) => n.type === 'message' && n.buttons?.some((btn) => btn.openOwnApp));
       expect(opensApp, `${b.id} chat opens the app`).toBe(true);
       expect(allBlocks(b.app).some((blk) => blk.type === 'button' && blk.action === 'close'), `${b.id} app goes back to the chat`).toBe(true);
-      const appForms = new Set(allBlocks(b.app).flatMap((blk) => (blk.type === 'form' ? [blk.formName] : [])));
+      // A form of the app, or a list that one of its progress bars counts (a scoreboard fed by the chat)
+      const appForms = new Set(allBlocks(b.app).flatMap((blk) => (blk.type === 'form' ? [blk.formName] : blk.type === 'progress' && blk.formName ? [blk.formName] : [])));
       const chatForms = b.flow.flatMap((n) => (n.type === 'form' ? [n.formName] : []));
       for (const name of chatForms) expect(appForms.has(name), `${b.id}: chat form "${name}" exists in the app`).toBe(true);
     }
