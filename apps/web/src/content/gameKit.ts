@@ -70,14 +70,15 @@ export const listAdd = (id: string, listName: Pair, entry: Pair, success: Pair, 
 export const listShow = (id: string, listName: Pair, title: Pair, empty: Pair, next?: string): FlowNode => ({ id, type: 'listShow', list: t(listName), title: t(title), emptyText: t(empty), ...(next ? { next } : null) });
 export const form = (id: string, formName: Pair, fields: string[], next: string): FlowNode => ({ id, type: 'form', formName: t(formName), fields, next });
 export const notify = (id: string, text: Pair, next: string): FlowNode => ({ id, type: 'notify', text: t(text), next });
-export const when = (id: string, variable: string, operator: 'equals' | 'gt' | 'lt' | 'contains' | 'exists', value: string, yes: string, no: string): FlowNode => ({ id, type: 'condition', variable, operator, value, next: yes, elseNext: no });
+export const when = (id: string, variable: string, operator: 'equals' | 'gt' | 'lt' | 'contains' | 'exists', value: string, yes: string, no?: string): FlowNode => ({ id, type: 'condition', variable, operator, value, next: yes, ...(no ? { elseNext: no } : null) });
 export const BACK = (to: string, id = 'back'): Btn[] => [{ id, label: ['⬅️ Back to the menu', '⬅️ Назад в меню'], next: to }];
 
 export const back: Pair = ['Back to the chat', 'Вернуться в чат'];
 export const closeButton = (withChat: boolean) => (withChat ? [{ id: 'back', type: 'button' as const, label: t(back), action: 'close' as const }] : []);
 export const SOON = () => new Date(Date.now() + 30 * 86_400_000).toISOString();
 
-export const header = (title: string, subtitle: Pair) => ({ id: 'h', type: 'header' as const, title: tr(title, title), subtitle: t(subtitle) });
+/** A header: a title that is a name stays as it is; one that is a pair of texts is translated */
+export const header = (title: string | Pair, subtitle: Pair) => ({ id: 'h', type: 'header' as const, title: typeof title === 'string' ? tr(title, title) : t(title), subtitle: t(subtitle) });
 export const list = (id: string, title: Pair, items: { emoji: string; title: Pair; text?: Pair }[]) => ({
   id,
   type: 'list' as const,

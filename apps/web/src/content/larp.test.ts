@@ -26,15 +26,16 @@ function press(flow: Flow, vars: Record<string, string>, move: Move, random: () 
 }
 
 /** Plays a flow from /start: each move is a text or a button press, with the same "random" number every time */
-function play(flow: Flow, moves: Move[], random = 0.5, vars: Record<string, string> = {}) {
+function play(flow: Flow, moves: Move[], random: number | (() => number) = 0.5, vars: Record<string, string> = {}) {
+  const rnd = typeof random === 'function' ? random : () => random;
   let session: Session = newSession(vars);
-  let last = step(flow, session, { kind: 'text', text: '/start' }, { random: () => random });
+  let last = step(flow, session, { kind: 'text', text: '/start' }, { random: rnd });
   session = last.session;
   const said: string[] = sent(last);
   const actions = [...last.actions];
   for (const move of moves) {
     const event: FlowEvent = typeof move === 'string' ? { kind: 'text', text: move } : { kind: 'callback', data: callbackData(move[0], move[1]) };
-    last = step(flow, session, event, { random: () => random });
+    last = step(flow, session, event, { random: rnd });
     session = last.session;
     said.push(...sent(last));
     actions.push(...last.actions);
@@ -83,16 +84,6 @@ describe('LARP templates', () => {
 });
 
 describe('playing the games', () => {
-  it('the character creator: picks a class, rolls the stats and shows the sheet', () => {
-    const run = play(flowOf('character_creator'), [['intro', 'mage'], 'Elara'], 0.5);
-    const said = run.said.join('\n');
-    expect(said).toContain('Elara, the 🔮 Mage');
-    expect(said).toContain('Hit points: 14');
-    // Two six-sided dice at 0.5 are 4 and 4
-    expect(said).toContain('Strength: 8');
-    expect(run.session.vars).toMatchObject({ class: '🔮 Mage', name: 'Elara', hp: '14', str: '8', mag: '8', luck: '8' });
-  });
-
   it('the dice roller: every die rolls within its range', () => {
     const flow = flowOf('dice_roller');
     expect(play(flow, [['menu', 'd100']], 0.999).session.vars.roll).toBe('100');
@@ -603,6 +594,120 @@ describe('playing the games', () => {
     it('shows what the whole guild has done', () => {
       const bars = bundle('quest_board').app.blocks.filter((b) => b.type === 'progress').map((b) => (b.type === 'progress' ? b.formName : ''));
       expect(bars).toEqual(['Quest completions', 'Guild legends']);
+    });
+  });
+
+  describe('the hero forge', () => {
+    const flow = () => flowOf('character_creator');
+    const hero = (overrides: Record<string, string> = {}): Session =>
+      newSession({ name: 'Mira', emoji: '🗡️', racelabel: '🧝 Elf', classlabel: '🗡️ Rogue', motto: 'Never open the door twice', level: '1', hp: '10', maxhp: '10', might: '0', agility: '5', wits: '3', spirit: '0', power: 'Shadow step', traitlabel: '🔭 Curious', traitline: 'Has to open every door.', petlabel: '🦉 Owl', ...overrides });
+    const go = (session: Session, move: Move, random: () => number = () => 0.5) =>
+      step(flow(), session, typeof move === 'string' ? { kind: 'text', text: move } : { kind: 'callback', data: callbackData(move[0], move[1]) }, { random });
+    const said = (r: ReturnType<typeof step>) => sent(r).join('\n');
+    /** The dice that give Might -2, Agility 4, Wits 2 and Spirit 0 (each stat is 2d4 minus 4) */
+    const STATS_ROLL = [0, 0, 0.99, 0.99, 0.5, 0.5, 0.25, 0.25];
+
+    it('rolls the stats from dice: 2d4 minus 4 each', () => {
+      const run = play(flow(), [['intro', 'forge'], 'Mira'], rolls(...STATS_ROLL));
+      expect(run.session.vars).toMatchObject({ might: '-2', agility: '4', wits: '2', spirit: '0' });
+      expect(run.session.nodeId).toBe('stats_msg');
+      expect(run.said.join('\n')).toContain('Might **-2**');
+    });
+
+    it('allows one reroll and no more', () => {
+      const dice = rolls(...STATS_ROLL, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99);
+      const first = play(flow(), [['intro', 'forge'], 'Mira', ['stats_msg', 'reroll']], dice);
+      expect(first.session.vars).toMatchObject({ might: '4', agility: '4', wits: '4', spirit: '4', rerolled: '1' });
+      const again = go(first.session, ['stats_msg', 'reroll']);
+      expect(said(again)).toContain('already used your reroll');
+      expect(again.session.vars.might).toBe('4');
+    });
+
+    it('forges a hero: race and class add to the stats, set the hit points, and give a starting kit', () => {
+      const run = play(flow(), [['intro', 'forge'], 'Mira', ['stats_msg', 'keep'], ['pick_race', 'elf'], ['pick_class', 'rogue'], ['pick_trait', 'curious'], ['pick_pet', 'owl'], 'Never open the door twice'], rolls(...STATS_ROLL));
+      expect(run.session.vars).toMatchObject({
+        name: 'Mira', race: 'elf', class: 'rogue', racelabel: '🧝 Elf', classlabel: '🗡️ Rogue', emoji: '🗡️',
+        // Agility 4 +1 from the elf, Wits 2 +1 from the rogue
+        might: '-2', agility: '5', wits: '3', spirit: '0',
+        // a rogue's 8, plus Might -2
+        maxhp: '6', hp: '6', level: '1', traitlabel: '🔭 Curious', petlabel: '🦉 Owl', motto: 'Never open the door twice',
+      });
+      const gear = run.actions.filter((a) => a.type === 'listAdd').map((a) => (a.type === 'listAdd' ? a.text : ''));
+      expect(gear).toEqual(['A dagger', 'Lockpicks', 'A dark cloak']);
+      expect(run.actions).toContainEqual({ type: 'submit', formName: 'Characters', data: expect.objectContaining({ name: 'Mira', racelabel: '🧝 Elf', classlabel: '🗡️ Rogue', agility: '5', maxhp: '6' }) });
+      expect(run.actions.some((a) => a.type === 'notify')).toBe(true);
+      const sheet = run.said.join('\n');
+      expect(sheet).toContain('Mira');
+      expect(sheet).toContain('HP **6/6**');
+      expect(run.actions.some((a) => a.type === 'send' && a.keyboard === 'reply' && a.buttons?.length === 5)).toBe(true);
+    });
+
+    it('a dwarf is sturdier, and a hero never has fewer than four hit points', () => {
+      const dwarfWarrior = play(flow(), [['intro', 'forge'], 'Dorn', ['stats_msg', 'keep'], ['pick_race', 'dwarf'], ['pick_class', 'warrior'], ['pick_trait', 'brave'], ['pick_pet', 'wolf'], 'Hold the line'], rolls(...STATS_ROLL));
+      // Might -2 +1 dwarf +1 warrior = 0; a warrior's 12 + 0 + the dwarf's 3
+      expect(dwarfWarrior.session.vars).toMatchObject({ might: '0', maxhp: '15', hp: '15' });
+      const frailMage = play(flow(), [['intro', 'forge'], 'Pip', ['stats_msg', 'keep'], ['pick_race', 'human'], ['pick_class', 'mage'], ['pick_trait', 'kind'], ['pick_pet', 'cat'], 'Be gentle'], rolls(...STATS_ROLL));
+      // a mage's 6 plus Might -2 is 4
+      expect(frailMage.session.vars.maxhp).toBe('4');
+      expect(play(flow(), [['intro', 'forge'], 'Pip', ['stats_msg', 'keep'], ['pick_race', 'human'], ['pick_class', 'mage'], ['pick_trait', 'kind'], ['pick_pet', 'cat'], 'Be gentle'], rolls(0.25, 0.25, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5)).session.vars.maxhp).toBe('6');
+    });
+
+    it('picks a hero up where they left off, and asks before forging a new one', () => {
+      expect(said(step(flow(), hero(), { kind: 'text', text: '/start' }))).toContain('Welcome back, **Mira**');
+      const ask = go(hero(), '/new');
+      expect(said(ask)).toContain('replaces your current one');
+      expect(said(go(ask.session, ['new_ask', 'no']))).toContain('Your hero stays');
+    });
+
+    it('rolls an ability check with the right stat, and tells a natural 20 and a natural 1', () => {
+      const normal = go(hero(), ['check', 'agility'], () => 0.5);
+      expect(said(normal)).toContain('d20 **11** + Agility 5 = **16**');
+      expect(said(normal)).not.toContain('Natural');
+      expect(said(go(hero(), ['check', 'wits'], () => 0.999))).toContain('Natural 20');
+      expect(said(go(hero(), ['check', 'might'], () => 0))).toContain('Natural 1');
+      expect(said(go(hero({ might: '-1' }), ['check', 'might'], () => 0.5))).toContain('= **10**');
+    });
+
+    it('tracks hit points: damage stops at zero, healing at the maximum, a rest fills it', () => {
+      const damaged = go(go(hero(), ['hp', 'dmg']).session, '4');
+      expect(damaged.session.vars.hp).toBe('6');
+      const down = go(go(damaged.session, ['hp', 'dmg']).session, '50');
+      expect(down.session.vars.hp).toBe('0');
+      expect(said(down)).toContain('You are down');
+      const healed = go(go(damaged.session, ['hp', 'heal']).session, '100');
+      expect(healed.session.vars.hp).toBe('10');
+      expect(go(damaged.session, ['hp', 'rest']).session.vars.hp).toBe('10');
+    });
+
+    it('shows the gear and adds an item to the shared list', () => {
+      const shown = go(hero(), '/gear');
+      expect(shown.actions.find((a) => a.type === 'listShow')).toMatchObject({ list: 'Gear' });
+      const added = go(go(shown.session, ['gear_more', 'add']).session, 'a glowing stone');
+      expect(added.actions).toContainEqual({ type: 'listAdd', list: 'Gear', text: 'a glowing stone' });
+    });
+
+    it('levels up only with the game master\'s code for the next level', () => {
+      const asked = go(hero(), '/levelup');
+      expect(asked.session.nodeId).toBe('lv_q');
+      expect(said(go(asked.session, 'LEVEL3'))).toContain('not the code for your next level');
+      const right = go(asked.session, 'level2');
+      expect(right.session.nodeId).toBe('lv_pick');
+      const done = go(right.session, ['lv_pick', 'might']);
+      expect(done.session.vars).toMatchObject({ level: '2', might: '1', maxhp: '14', hp: '14' });
+      expect(said(done)).toContain('Level 2!');
+      expect(said(go(hero({ level: '5' }), '/levelup'))).toContain('top level');
+    });
+
+    it('shows the game master the level-up codes, but only with the password', () => {
+      const asked = go(newSession(), '/gm');
+      expect(said(go(asked.session, 'letmein'))).toContain('not the password');
+      const text = said(go(asked.session, 'Forge'));
+      for (const code of ['LEVEL2', 'LEVEL3', 'LEVEL4', 'LEVEL5']) expect(text).toContain(code);
+    });
+
+    it('counts the heroes forged in the Mini App', () => {
+      const bars = bundle('character_creator').app.blocks.filter((b) => b.type === 'progress').map((b) => (b.type === 'progress' ? b.formName : ''));
+      expect(bars).toEqual(['Characters']);
     });
   });
 });
