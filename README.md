@@ -13,6 +13,7 @@ Each bot has a visual flow (`/bots/:id/flow`) made of blocks connected by arrows
 | Question | Asks something and saves the answer (text, number, email or phone, validated) |
 | Condition | Branches on a saved answer (equals, contains, exists, greater/less than) |
 | Save form | Stores collected answers as a submission (viewable and exportable as CSV) |
+| Get data from an API | Calls a public https API (GET or POST, with headers and a JSON body that can use `{{variables}}`), saves values from the JSON answer by path (`items.0.name`) plus `{{response_status}}`, then follows *worked* or *failed*. 5-second timeout, no redirects; the editor's test chat makes the call for real through `POST /api/bots/:id/flow/test-request` |
 | Payment | Sends a Telegram Stars invoice; the `paid` arrow runs after payment |
 | Choose language | Defines the bot's languages (first = main) and sets `{{lang}}`; messages, questions, quizzes and buttons carry `translations`, and people who haven't picked get their Telegram `language_code` when it's one of them |
 | Paid membership | Monthly Telegram Stars subscription (`subscription_period` 30 days); invites members to a private chat and removes them when renewals stop |

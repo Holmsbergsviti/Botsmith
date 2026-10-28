@@ -3,7 +3,7 @@ import ImageField from '../ImageField';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Trash2, Link2, Smartphone } from 'lucide-react';
-import { conditionOperators, flowLanguages, inputTypes, waitUnits, type FlowNode } from '@hob/flow';
+import { conditionOperators, flowLanguages, inputTypes, requestMethods, waitUnits, type FlowNode } from '@hob/flow';
 import Input from '../ui/Input';
 import Textarea from '../ui/Textarea';
 import RichTextarea from '../ui/RichTextarea';
@@ -41,7 +41,13 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
   });
   const meta = BLOCKS[block.type];
   // Every name the flow can fill in: answers to questions, dice results and values it sets
-  const variables = [...new Set(blocks.flatMap((b) => (b.type === 'question' || b.type === 'dice' || b.type === 'setvar' ? [b.variable] : [])))];
+  const variables = [
+    ...new Set(
+      blocks.flatMap((b) =>
+        b.type === 'question' || b.type === 'dice' || b.type === 'setvar' ? [b.variable] : b.type === 'request' ? (b.save ?? []).map((v) => v.variable) : [],
+      ),
+    ),
+  ];
   // Languages after the first (main) one, from the flow's Choose-language blocks
   const otherLanguages = flowLanguages({ nodes: blocks }).slice(1);
 
@@ -397,6 +403,108 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
             ))}
           </div>
           <GoTo label={t('Then go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+        </>
+      )}
+
+      {block.type === 'request' && (
+        <>
+          <div className="flex gap-2 items-end">
+            <label className="flex flex-col gap-1 text-sm font-medium text-hob-charcoal">
+              {t('Method')}
+              <select className={selectClass} value={block.method} onChange={(e) => onChange({ ...block, method: e.target.value as typeof block.method })}>
+                {requestMethods.map((m) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            </label>
+            <div className="flex-1">
+              <Input label={t('Address')} type="url" value={block.url} onChange={(e) => onChange({ ...block, url: e.target.value })} />
+            </div>
+          </div>
+          <p className="text-xs text-gray-500 -mt-2">
+            {t('An https:// address. Put saved answers in it like {example}.', { example: '{{order}}' })}
+          </p>
+          {block.method === 'POST' && (
+            <Textarea
+              label={t('JSON to send')}
+              rows={4}
+              value={block.body ?? ''}
+              placeholder={'{"order": "{{order}}"}'}
+              onChange={(e) => onChange({ ...block, body: e.target.value || undefined })}
+            />
+          )}
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-hob-charcoal">{t('Headers')}</p>
+            <p className="text-xs text-gray-500">{t('For example Authorization with your API key. Anyone who can edit this bot can see them.')}</p>
+            {(block.headers ?? []).map((h, i) => (
+              <div key={i} className="flex gap-1.5">
+                <input
+                  aria-label={t('Header name')}
+                  className={`${selectClass} w-2/5`}
+                  value={h.name}
+                  placeholder="Authorization"
+                  onChange={(e) => onChange({ ...block, headers: (block.headers ?? []).map((x, j) => (j === i ? { ...x, name: e.target.value.trim() } : x)) })}
+                />
+                <input
+                  aria-label={t('Header value')}
+                  className={`${selectClass} flex-1`}
+                  value={h.value}
+                  placeholder="Bearer …"
+                  onChange={(e) => onChange({ ...block, headers: (block.headers ?? []).map((x, j) => (j === i ? { ...x, value: e.target.value } : x)) })}
+                />
+                <Button variant="ghost" size="sm" title={t('Remove')} onClick={() => onChange({ ...block, headers: (block.headers ?? []).filter((_, j) => j !== i) })}>
+                  <Trash2 className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            ))}
+            {(block.headers?.length ?? 0) < 10 && (
+              <Button variant="ghost" size="sm" onClick={() => onChange({ ...block, headers: [...(block.headers ?? []), { name: '', value: '' }] })}>
+                <Plus className="w-3.5 h-3.5" /> {t('Add a header')}
+              </Button>
+            )}
+          </div>
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-hob-charcoal">{t('Save from the answer')}</p>
+            <p className="text-xs text-gray-500">
+              {t('Where the value is in the JSON answer, like {path}. Use it later as {variable}. Leave the place empty to save the whole answer.', {
+                path: 'order.items.0.name',
+                variable: '{{name}}',
+              })}
+            </p>
+            {(block.save ?? []).map((v, i) => (
+              <div key={i} className="flex gap-1.5 items-center">
+                <input
+                  aria-label={t('Place in the answer')}
+                  className={`${selectClass} flex-1`}
+                  value={v.path}
+                  placeholder="status"
+                  onChange={(e) => onChange({ ...block, save: (block.save ?? []).map((x, j) => (j === i ? { ...x, path: e.target.value } : x)) })}
+                />
+                <span className="text-gray-400 text-sm">→</span>
+                <input
+                  aria-label={t('Save as')}
+                  className={`${selectClass} w-2/5`}
+                  value={v.variable}
+                  placeholder="order_status"
+                  onChange={(e) =>
+                    onChange({ ...block, save: (block.save ?? []).map((x, j) => (j === i ? { ...x, variable: e.target.value.replace(/[^a-zA-Z0-9_]/g, '_').slice(0, 32) } : x)) })
+                  }
+                />
+                <Button variant="ghost" size="sm" title={t('Remove')} onClick={() => onChange({ ...block, save: (block.save ?? []).filter((_, j) => j !== i) })}>
+                  <Trash2 className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            ))}
+            {(block.save?.length ?? 0) < 20 && (
+              <Button variant="ghost" size="sm" onClick={() => onChange({ ...block, save: [...(block.save ?? []), { path: '', variable: `value${(block.save?.length ?? 0) + 1}` }] })}>
+                <Plus className="w-3.5 h-3.5" /> {t('Save another value')}
+              </Button>
+            )}
+            <p className="text-xs text-gray-500">{t('The status code is kept as {variable} too.', { variable: '{{response_status}}' })}</p>
+          </div>
+          <GoTo label={t('If it worked, go to')} value={block.next} blocks={blocks} self={block.id} onChange={(next) => onChange({ ...block, next })} />
+          <GoTo label={t('If it failed, go to')} value={block.elseNext} blocks={blocks} self={block.id} onChange={(elseNext) => onChange({ ...block, elseNext })} />
+          <p className="text-xs text-gray-500">{t('Failed means no answer within 5 seconds or an error status (not 2xx). Try it in the test chat: the call is made for real.')}</p>
         </>
       )}
 

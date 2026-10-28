@@ -1,17 +1,28 @@
 import { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Prisma } from '@hob/db';
-import { commandMenu, emptyFlow, flowSchema } from '@hob/flow';
+import { commandMenu, emptyFlow, flowSchema, requestMethods } from '@hob/flow';
 import { NO_CARD_WARNING, ownerCanSell } from '../lib/billing.js';
 import { decryptToken } from '../lib/crypto.js';
 import { sendFlowMessage, setMyCommands } from '../lib/telegram.js';
 import { accessibleBot } from '../lib/access.js';
 import { cancelSubmissions, removeSubmission } from '../lib/submissions.js';
+import { performRequest } from '../lib/apiRequest.js';
+import { LIMITS, blockedFor, recordAttempt, tooMany } from '../lib/throttle.js';
 
 const cancelBody = z.object({
   ids: z.array(z.string().min(1).max(40)).min(1).max(100),
   message: z.string().trim().max(500).optional(),
   notify: z.boolean().default(true),
+});
+
+// An API request block's call, made for the editor's test chat (the browser can't call most services itself)
+const testRequestBody = z.object({
+  method: z.enum(requestMethods),
+  url: z.string().min(1).max(2000),
+  headers: z.record(z.string().max(1000)).default({}),
+  body: z.string().max(8000).optional(),
+  save: z.array(z.object({ path: z.string().max(200), variable: z.string().max(32) })).max(20).default([]),
 });
 
 /** Published versions kept per bot, newest first; older ones are deleted on publish */
@@ -102,6 +113,19 @@ const flowRoutes: FastifyPluginAsync = async (fastify) => {
       warning = `Published. ${NO_CARD_WARNING}`;
     }
     return reply.send({ publishedAt: updated.publishedAt, warning });
+  });
+
+  // Test chat: make an API request block's call for real and say what came back
+  fastify.post('/flow/test-request', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const bot = await ownedBot(request);
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    const body = testRequestBody.safeParse(request.body);
+    if (!body.success) return reply.status(400).send({ error: 'Validation error' });
+    const limits = [LIMITS.testRequestUser(request.user.userId)];
+    const wait = await blockedFor(fastify, limits);
+    if (wait) return reply.status(429).send({ error: tooMany(wait) });
+    await recordAttempt(fastify, limits);
+    return reply.send(await performRequest(body.data));
   });
 
   // Published versions, newest first: when each went live and how many blocks it had

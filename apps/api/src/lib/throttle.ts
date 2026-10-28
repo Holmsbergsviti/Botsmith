@@ -22,6 +22,7 @@ export const LIMITS = {
   forgotIp: (ip: string): Limit => ({ key: `forgot:ip:${ip}`, max: 10, windowMs: 60 * MINUTE }),
   forgotEmail: (email: string): Limit => ({ key: `forgot:email:${email.toLowerCase()}`, max: 3, windowMs: 60 * MINUTE }),
   resetIp: (ip: string): Limit => ({ key: `reset:ip:${ip}`, max: 10, windowMs: 15 * MINUTE }),
+  testRequestUser: (userId: string): Limit => ({ key: `test-request:user:${userId}`, max: 60, windowMs: 60 * MINUTE }),
 };
 
 /** The visitor's address: Netlify's header when behind it, else the socket address. */

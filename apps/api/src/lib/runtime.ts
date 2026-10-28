@@ -1,13 +1,14 @@
 import type { FastifyInstance } from 'fastify';
 import { isPublicHttpsUrl, resolvesToPublicAddress } from './netSafety.js';
 import { Prisma } from '@hob/db';
-import { flowSchema, newSession, step, stripRich, type Flow, type FlowEvent, type Session } from '@hob/flow';
+import { flowSchema, newSession, step, stripRich, type Action, type Flow, type FlowEvent, type Session } from '@hob/flow';
 import { botApi, sendFlowMessage, sendInvoice } from './telegram.js';
 import { sendMembershipOffer } from './memberships.js';
 import { loadPublishedApp, miniAppUrl } from './app.js';
 import { resolveOwnApp } from './ownApp.js';
 import { addItem, sendList } from './lists.js';
 import { PAYMENTS_OFF_TEXT, noteBlockedSale, ownerCanSell } from './billing.js';
+import { performRequest } from './apiRequest.js';
 
 interface RunContext {
   botId: string;
@@ -130,13 +131,17 @@ export async function runFlow(
     return ctx.profile.username ? `${name} (@${ctx.profile.username})` : name;
   };
 
-  // A Must-join check feeds its answer back into the flow, which may then continue
+  // A Must-join check or an API request feeds its answer back into the flow, which may then continue
   for (let round = 0; round < 5; round++) {
     let check: { nodeId: string; channel: string } | null = null;
+    let call: Extract<Action, { type: 'request' }> | null = null;
     for (const action of result.actions) {
       switch (action.type) {
         case 'checkJoin':
           check = action;
+          break;
+        case 'request':
+          call = action;
           break;
         case 'send': {
           const wantsApp = action.buttons?.some((b) => b.ownApp);
@@ -226,9 +231,15 @@ export async function runFlow(
           break;
       }
     }
-    if (!check) break;
-    const member = await isChatMember(ctx.token, check.channel, ctx.chatId);
-    const next = step(flow, result.session, { kind: 'joined', nodeId: check.nodeId, member });
+    let event: FlowEvent;
+    if (call) {
+      const answer = await performRequest(call);
+      if (!answer.ok) fastify.log.warn({ botId: ctx.botId, nodeId: call.nodeId, status: answer.status, note: answer.note?.slice(0, 200) }, 'API request block failed');
+      event = { kind: 'response', nodeId: call.nodeId, ok: answer.ok, status: answer.status, values: answer.values };
+    } else if (check) {
+      event = { kind: 'joined', nodeId: check.nodeId, member: await isChatMember(ctx.token, check.channel, ctx.chatId) };
+    } else break;
+    const next = step(flow, result.session, event);
     if (!next.handled) break;
     next.visited?.forEach((id) => visited.add(id));
     result = next;

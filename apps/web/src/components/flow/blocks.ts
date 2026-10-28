@@ -9,6 +9,7 @@ import {
   Tag,
   Bell,
   Webhook,
+  Globe,
   Headset,
   Shuffle,
   Hourglass,
@@ -45,6 +46,7 @@ export const BLOCKS: Record<NodeType, BlockMeta> = {
   tag: { label: 'Tag person', hint: 'Label people to target broadcasts', icon: Tag, accent: 'bg-pink-100 text-pink-800' },
   notify: { label: 'Notify me', hint: 'Get a Telegram alert from your bot', icon: Bell, accent: 'bg-orange-100 text-orange-800' },
   webhook: { label: 'Send to webhook', hint: 'Pass answers to Sheets, a CRM, Zapier', icon: Webhook, accent: 'bg-slate-200 text-slate-800' },
+  request: { label: 'Get data from an API', hint: 'Look up an order, a price or the weather and use the answer', icon: Globe, accent: 'bg-slate-200 text-slate-800' },
   human: { label: 'Talk to a human', hint: 'Pause the bot; you reply from the inbox', icon: Headset, accent: 'bg-teal-100 text-teal-800' },
   wait: { label: 'Wait', hint: 'Pause, then continue later (follow-ups)', icon: Hourglass, accent: 'bg-lime-100 text-lime-800' },
   language: { label: 'Choose language', hint: 'Let people pick the language the bot speaks', icon: Languages, accent: 'bg-blue-100 text-blue-800' },
@@ -64,7 +66,7 @@ export const PALETTE_GROUPS: { title: string; types: NodeType[] }[] = [
   { title: 'Memory', types: ['listAdd', 'listShow'] },
   { title: 'Games', types: ['dice', 'setvar'] },
   { title: 'Business', types: ['form', 'payment', 'membership', 'tag', 'subscribe', 'human'] },
-  { title: 'Integrations', types: ['notify', 'webhook'] },
+  { title: 'Integrations', types: ['notify', 'webhook', 'request'] },
 ];
 
 export const newId = () => Math.random().toString(36).slice(2, 8);
@@ -107,6 +109,15 @@ export function createBlock(type: NodeType, position: { x: number; y: number }, 
       return { id, type, position, text: t('New lead: {name}', { name: '{{name}}' }) };
     case 'webhook':
       return { id, type, position, url: 'https://hooks.zapier.com/hooks/catch/…' };
+    case 'request':
+      return {
+        id,
+        type,
+        position,
+        method: 'GET',
+        url: 'https://api.example.com/orders/{{order}}',
+        save: [{ path: 'status', variable: 'order_status' }],
+      };
     case 'human':
       return { id, type, position, text: t('Connecting you with our team. We usually reply within a few minutes.') };
     case 'random':
@@ -192,6 +203,11 @@ export function outHandles(node: FlowNode, t: TFn = english): OutHandle[] {
         { id: 'next', label: t('yes'), target: node.next },
         { id: 'else', label: t('no'), target: node.elseNext },
       ];
+    case 'request':
+      return [
+        { id: 'next', label: t('worked'), target: node.next },
+        { id: 'else', label: t('failed'), target: node.elseNext },
+      ];
     case 'payment':
     case 'membership':
       return [{ id: 'next', label: t('paid'), target: node.next }];
@@ -214,7 +230,7 @@ export function connect(node: FlowNode, handle: string, target: string | undefin
     const buttonId = handle.slice(4);
     return { ...node, buttons: (node.buttons ?? []).map((b) => (b.id === buttonId ? { ...b, next: target } : b)) };
   }
-  if (handle === 'else' && node.type === 'condition') return { ...node, elseNext: target };
+  if (handle === 'else' && (node.type === 'condition' || node.type === 'request')) return { ...node, elseNext: target };
   return { ...node, next: target };
 }
 
@@ -257,6 +273,8 @@ export function summary(node: FlowNode, t: TFn = english): string {
       return `🔔 ${node.text}`;
     case 'webhook':
       return node.url.replace(/^https:\/\//, '');
+    case 'request':
+      return `${node.method} ${node.url.replace(/^https:\/\//, '')}${node.save?.length ? `\n→ ${node.save.map((v) => v.variable).join(', ')}` : ''}`;
     case 'human':
       return node.text || t('Hands the chat to you');
     case 'random':

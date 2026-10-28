@@ -128,6 +128,15 @@ export const flowsApi = {
     api.get<{ draft: Flow; publishedAt: string | null; hasUnpublishedChanges: boolean }>(`/bots/${botId}/flow`),
   save: (botId: string, flow: Flow) => api.put<{ draft: Flow }>(`/bots/${botId}/flow`, flow),
   publish: (botId: string) => api.post<{ publishedAt: string; warning?: string }>(`/bots/${botId}/flow/publish`),
+  /** Makes an API request block's call for the test chat */
+  testRequest: (botId: string, call: { method: string; url: string; headers: Record<string, string>; body?: string; save: { path: string; variable: string }[] }) =>
+    api.post<{ ok: boolean; status: number; values: Record<string, string>; note?: string }>(`/bots/${botId}/flow/test-request`, {
+      method: call.method,
+      url: call.url,
+      headers: call.headers,
+      body: call.body,
+      save: call.save,
+    }),
   /** Published versions, newest (live) first */
   versions: (botId: string) =>
     api.get<{ versions: { id: string; publishedAt: string; blocks: number; live: boolean }[] }>(`/bots/${botId}/flow/versions`),

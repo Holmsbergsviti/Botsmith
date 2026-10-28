@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { RotateCcw, Send } from 'lucide-react';
 import { LIST_DEFAULTS, MAX_ITEMS, cleanText, newSession, renderList, step, type Action, type Flow, type FlowEvent, type OutButton, type Session } from '@hob/flow';
 import { useT, type TFn } from '../../i18n';
+import { flowsApi } from '../../lib/api';
 import { linkTarget, splitLinks } from './links';
 import RichText from '../RichText';
 
@@ -28,12 +29,14 @@ interface Props {
   onActiveChange: (nodeId: string | null) => void;
   /** Leave out the heading when something around the chat already shows one (phone sheet) */
   hideTitle?: boolean;
+  /** Lets API request blocks make their call for real (through the API, which the browser can't do itself) */
+  botId?: string;
 }
 
 const PROFILE = { first_name: 'Alex', username: 'alex', last_name: '', ref_link: 'https://t.me/your_bot?start=r12345', referrals: '0' };
 
-export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
-  const { t } = useT();
+export default function TestChat({ flow, onActiveChange, hideTitle, botId }: Props) {
+  const { t, tMessage } = useT();
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const [session, setSession] = useState<Session>(() => newSession(PROFILE));
   const [keyboard, setKeyboard] = useState<OutButton[]>([]);
@@ -58,10 +61,10 @@ export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
     onActiveChange(null);
   };
 
-  const dispatch = (event: FlowEvent, echo?: string) => {
+  const dispatch = (event: FlowEvent, echo?: string, from: Session = session) => {
     if (!flow) return;
     const next: Bubble[] = echo ? [{ from: 'user', text: echo }] : [];
-    const result = step(flow, session, event);
+    const result = step(flow, from, event);
     if (!result.handled) {
       next.push({ from: 'system', text: t("The bot doesn't reply to this. Try a command or a button.") });
     }
@@ -78,6 +81,32 @@ export default function TestChat({ flow, onActiveChange, hideTitle }: Props) {
     setBubbles((b) => [...b, ...next]);
     setSession(result.session);
     onActiveChange(result.session.nodeId);
+    const call = result.actions.find((a): a is Extract<Action, { type: 'request' }> => a.type === 'request');
+    if (call) void callApi(call, result.session);
+  };
+
+  // An API request block: make the call through Botsmith and carry on with the answer
+  const callApi = async (call: Extract<Action, { type: 'request' }>, after: Session) => {
+    let answer = { ok: false, status: 0, values: {} as Record<string, string>, note: t('Open the test chat from your bot to make real calls.') };
+    if (botId) {
+      try {
+        const { data } = await flowsApi.testRequest(botId, call);
+        answer = { ...data, note: data.note ?? '' };
+      } catch (err) {
+        answer.note = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? t('Something went wrong. Please try again.');
+      }
+    }
+    const saved = Object.entries(answer.values).map(([k, v]) => `${k} = ${v || '""'}`).join('\n');
+    setBubbles((b) => [
+      ...b,
+      {
+        from: 'system',
+        text: answer.ok
+          ? `✅ ${t('Answered {status}.', { status: answer.status })}${saved ? `\n${saved}` : ''}`
+          : `⚠️ ${t('The call failed ({status}): {reason}', { status: answer.status || '—', reason: tMessage(answer.note).slice(0, 200) || t('no answer') })}`,
+      },
+    ]);
+    dispatch({ kind: 'response', nodeId: call.nodeId, ok: answer.ok, status: answer.status, values: answer.values }, undefined, after);
   };
 
   const addTestItem = (list: string, text: string) => {
@@ -367,6 +396,15 @@ function render(action: Action, setKeyboard: (k: OutButton[]) => void, t: TFn): 
     case 'listShow':
       // Drawn by the chat itself, which keeps the lists
       return [];
+    case 'request': {
+      let host = action.url;
+      try {
+        host = new URL(action.url).host;
+      } catch {
+        // Shown as typed
+      }
+      return [{ from: 'system', text: `🌐 ${t('Calling {method} {host}…', { method: action.method, host })}` }];
+    }
     case 'checkJoin':
       return [
         {

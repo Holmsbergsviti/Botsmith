@@ -569,7 +569,7 @@ function FlowEditor() {
           </div>
           <div className="flex-1 min-h-0 overflow-y-auto p-4 pt-1">
             {panel === 'test' ? (
-              <TestChat key={chatKey} flow={validFlow} onActiveChange={setActiveId} />
+              <TestChat key={chatKey} flow={validFlow} onActiveChange={setActiveId} botId={botId} />
             ) : selected ? (
               <Inspector
                 key={selected.id}
@@ -879,7 +879,7 @@ function FlowEditor() {
       </Sheet>
       <Sheet open={mobileSheet === 'test'} title={t('Test chat')} tall onClose={() => setMobileSheet(null)}>
         <div className="h-full flex flex-col p-3">
-          <TestChat key={chatKey} flow={validFlow} onActiveChange={setActiveId} hideTitle />
+          <TestChat key={chatKey} flow={validFlow} onActiveChange={setActiveId} hideTitle botId={botId} />
         </div>
       </Sheet>
 

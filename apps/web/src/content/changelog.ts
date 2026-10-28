@@ -12,9 +12,10 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-02',
-    title: 'Go back to an earlier version of your bot',
+    title: 'Roll back a publish, and get data from any API',
     tag: 'New',
     items: [
+      'New block: Get data from an API. Look up an order, a booking or the weather, save values from the answer and use them in later messages, and go one way if it worked and another if it failed. Try it in the test chat: the call is made for real',
       'The flow builder keeps your last 20 published versions. Open Published versions (the clock button) to put an earlier one back on the canvas, try it in the test chat, and publish it to make it live again',
     ],
   },
