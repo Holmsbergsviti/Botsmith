@@ -47,7 +47,9 @@ Owner alerts go through the Botsmith bot for these accounts.
 ## Growth and support tools
 
 - **Broadcasts** (`/bots/:id/broadcasts`): message everyone, or only people with a tag. Sent in
-  small rate-limited batches that the dashboard drives, so it works on serverless hosting.
+  batches of 100 that the dashboard (while open) and the scheduler drive, so it works on serverless hosting.
+  Each batch goes out 20 messages at a time, one wave a second, under Telegram's ~30 per second limit:
+  about 1,200 a minute with the dashboard open, about 400 a minute from the scheduler alone.
 - **Inbox** (`/bots/:id/inbox`): read every conversation and reply as a person. A *Talk to a
   human* block pauses the bot for that person until you press *Resume bot*.
 - **Notifications**: send `/admin <code>` (shown on the bot page) to your bot from your own
