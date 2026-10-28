@@ -128,6 +128,11 @@ export const flowsApi = {
     api.get<{ draft: Flow; publishedAt: string | null; hasUnpublishedChanges: boolean }>(`/bots/${botId}/flow`),
   save: (botId: string, flow: Flow) => api.put<{ draft: Flow }>(`/bots/${botId}/flow`, flow),
   publish: (botId: string) => api.post<{ publishedAt: string; warning?: string }>(`/bots/${botId}/flow/publish`),
+  /** Published versions, newest (live) first */
+  versions: (botId: string) =>
+    api.get<{ versions: { id: string; publishedAt: string; blocks: number; live: boolean }[] }>(`/bots/${botId}/flow/versions`),
+  version: (botId: string, versionId: string) =>
+    api.get<{ flow: Flow; publishedAt: string }>(`/bots/${botId}/flow/versions/${versionId}`),
   submissions: (botId: string, form?: string) =>
     api.get<{ submissions: Submission[]; forms: { name: string; count: number }[] }>(`/bots/${botId}/submissions`, {
       params: form ? { form } : {},

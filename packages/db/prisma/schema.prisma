@@ -114,6 +114,7 @@ model Bot {
   botUsers         BotUser[]
   messages         Message[]
   flow             Flow?
+  flowVersions     FlowVersion[]
   app              MiniAppPage?
   broadcasts       Broadcast[]
   jobs             ScheduledJob[]
@@ -245,6 +246,17 @@ model Flow {
   published   Json?
   publishedAt DateTime?
   updatedAt   DateTime  @updatedAt
+}
+
+// Every published flow, newest kept (see FLOW_VERSIONS_KEPT), so a bad publish can be rolled back
+model FlowVersion {
+  id        String   @id @default(cuid())
+  botId     String
+  bot       Bot      @relation(fields: [botId], references: [id], onDelete: Cascade)
+  flow      Json
+  createdAt DateTime @default(now())
+
+  @@index([botId, createdAt])
 }
 
 // Where each Telegram user currently is in the flow, plus answers collected so far

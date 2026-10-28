@@ -20,7 +20,8 @@ Each bot has a visual flow (`/bots/:id/flow`) made of blocks connected by arrows
 | End | Ends the conversation |
 
 Messages can use `{{first_name}}`, `{{username}}` and any saved answer like `{{email}}`.
-Edits are saved as a draft; the bot runs the last **published** version. A published flow
+Edits are saved as a draft; the bot runs the last **published** version. The last 20 published versions
+are kept (`FlowVersion`); *Published versions* in the editor puts an earlier one back on the canvas to publish again. A published flow
 takes priority over the simple `/command` replies, which still work as a fallback.
 
 Other builder features: a **Test chat** that runs the bot in the editor, starter **templates**,

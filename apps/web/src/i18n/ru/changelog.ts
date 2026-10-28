@@ -1,5 +1,7 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Go back to an earlier version of your bot': 'Вернитесь к прежней версии бота',
+  'The flow builder keeps your last 20 published versions. Open Published versions (the clock button) to put an earlier one back on the canvas, try it in the test chat, and publish it to make it live again': 'Конструктор хранит 20 последних опубликованных версий. Откройте «Опубликованные версии» (кнопка с часами), чтобы вернуть прежнюю на холст, проверить её в тестовом чате и снова опубликовать',
   'Forgot your password? Get back in': 'Забыли пароль? Вернитесь в аккаунт',
   'Forgot password? on the login page sends a link to choose a new password, by email and, if your account has Telegram connected, from the Botsmith bot. The link works once, for one hour': '«Забыли пароль?» на странице входа присылает ссылку, чтобы задать новый пароль: на email и, если к аккаунту подключён Telegram, от бота Botsmith. Ссылка срабатывает один раз и действует час',
   'Choosing the new password signs you out on every other device': 'После смены пароля вы выходите из аккаунта на всех остальных устройствах',

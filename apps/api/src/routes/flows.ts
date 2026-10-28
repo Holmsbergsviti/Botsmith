@@ -14,6 +14,9 @@ const cancelBody = z.object({
   notify: z.boolean().default(true),
 });
 
+/** Published versions kept per bot, newest first; older ones are deleted on publish */
+export const FLOW_VERSIONS_KEPT = 20;
+
 // Mounted under /api/bots/:id
 
 const flowRoutes: FastifyPluginAsync = async (fastify) => {
@@ -73,6 +76,15 @@ const flowRoutes: FastifyPluginAsync = async (fastify) => {
       where: { botId: bot.id },
       data: { published: flow.draft as Prisma.InputJsonObject, publishedAt: new Date() },
     });
+    // Keep what went live, so a bad publish can be rolled back from the editor's History
+    await fastify.prisma.flowVersion.create({ data: { botId: bot.id, flow: flow.draft as Prisma.InputJsonObject, createdAt: updated.publishedAt! } });
+    const old = await fastify.prisma.flowVersion.findMany({
+      where: { botId: bot.id },
+      orderBy: { createdAt: 'desc' },
+      skip: FLOW_VERSIONS_KEPT,
+      select: { id: true },
+    });
+    if (old.length) await fastify.prisma.flowVersion.deleteMany({ where: { id: { in: old.map((v) => v.id) } } });
     // Keep Telegram's "/" menu in sync with the flow's commands. Not fatal: the
     // flow is live either way, so report it as a warning for the editor to show.
     let warning: string | undefined;
@@ -90,6 +102,35 @@ const flowRoutes: FastifyPluginAsync = async (fastify) => {
       warning = `Published. ${NO_CARD_WARNING}`;
     }
     return reply.send({ publishedAt: updated.publishedAt, warning });
+  });
+
+  // Published versions, newest first: when each went live and how many blocks it had
+  fastify.get('/flow/versions', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const bot = await ownedBot(request);
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    const versions = await fastify.prisma.flowVersion.findMany({
+      where: { botId: bot.id },
+      orderBy: { createdAt: 'desc' },
+      take: FLOW_VERSIONS_KEPT,
+    });
+    return reply.send({
+      versions: versions.map((v, i) => ({
+        id: v.id,
+        publishedAt: v.createdAt,
+        blocks: ((v.flow as { nodes?: unknown[] }).nodes ?? []).length,
+        live: i === 0,
+      })),
+    });
+  });
+
+  // One published version, for the editor to load as the draft (it goes live again only when published)
+  fastify.get('/flow/versions/:versionId', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    const bot = await ownedBot(request);
+    if (!bot) return reply.status(404).send({ error: 'Bot not found' });
+    const { versionId } = request.params as { versionId: string };
+    const version = await fastify.prisma.flowVersion.findFirst({ where: { id: versionId, botId: bot.id } });
+    if (!version) return reply.status(404).send({ error: 'That version is no longer kept' });
+    return reply.send({ flow: version.flow, publishedAt: version.createdAt });
   });
 
   // Form submissions, newest first; ?form=Name filters, ?format=csv exports

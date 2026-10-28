@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-02',
+    title: 'Go back to an earlier version of your bot',
+    tag: 'New',
+    items: [
+      'The flow builder keeps your last 20 published versions. Open Published versions (the clock button) to put an earlier one back on the canvas, try it in the test chat, and publish it to make it live again',
+    ],
+  },
+  {
+    date: '2026-11-02',
     title: 'Forgot your password? Get back in',
     tag: 'New',
     items: [

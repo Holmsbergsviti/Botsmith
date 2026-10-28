@@ -9,6 +9,7 @@ const ru: Record<string, string> = {
   'Validation error': 'Проверьте введённые данные',
   'Invalid email': 'Неверный email',
   'Invalid email or password': 'Неверный email или пароль',
+  'That version is no longer kept': 'Эта версия больше не хранится',
   'If an account uses that email, a link to choose a new password is on its way. It works for one hour.': 'Если с этим email есть аккаунт, ссылка для нового пароля уже в пути. Она действует один час.',
   'This link has expired or was already used. Ask for a new one.': 'Срок действия ссылки истёк, или она уже использована. Запросите новую.',
   'Password reset is not set up yet. Sign in with Google or Telegram, or contact support.': 'Сброс пароля пока не настроен. Войдите через Google или Telegram или напишите в поддержку.',
