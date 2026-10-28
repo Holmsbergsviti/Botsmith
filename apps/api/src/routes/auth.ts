@@ -1,7 +1,7 @@
 import { FastifyPluginAsync } from 'fastify';
 import bcrypt from 'bcrypt';
 import { decryptToken } from '../lib/crypto.js';
-import { deleteWebhook, getMe } from '../lib/telegram.js';
+import { botApi, deleteWebhook, getMe } from '../lib/telegram.js';
 import { makeLinkCode, readLoginCode } from '../lib/loginCode.js';
 import { unlinkTelegram } from '../lib/accountLink.js';
 import { verifyInitData } from '../lib/webapp.js';
@@ -14,6 +14,8 @@ import { passwordProblem } from '../lib/passwordPolicy.js';
 import { forgetSession, revokeSessions } from '../lib/sessions.js';
 import { adoptGuest, createGuest } from '../lib/guests.js';
 import { lastManagedEvents, managerDiagnosis, managerInfo, webhookState } from '../lib/managedBots.js';
+import { makeResetCode, readResetCode, resetCodeMatches } from '../lib/resetCode.js';
+import { emailEnabled, sendEmail } from '../lib/email.js';
 import { LIMITS, blockedFor, clearAttempts, clientIp, recordAttempt, tooMany } from '../lib/throttle.js';
 
 const registerSchema = z.object({
@@ -41,6 +43,50 @@ const deleteSchema = z.object({ password: z.string().optional(), confirm: z.stri
 const googleSchema = z.object({ credential: z.string().min(1) });
 const adoptSchema = z.object({ guestToken: z.string().min(1).max(2000) });
 const loginCodeSchema = z.object({ code: z.string().min(1).max(500) });
+const forgotSchema = z.object({ email: z.string().trim().toLowerCase().email() });
+const resetSchema = z.object({
+  code: z.string().min(1).max(500),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+});
+
+export const RESET_SENT = 'If an account uses that email, a link to choose a new password is on its way. It works for one hour.';
+export const RESET_EXPIRED = 'This link has expired or was already used. Ask for a new one.';
+const RESET_UNAVAILABLE = 'Password reset is not set up yet. Sign in with Google or Telegram, or contact support.';
+
+/** Where the dashboard lives, for links in emails and Telegram messages */
+const webUrl = () => (process.env.WEB_URL ?? process.env.API_URL ?? '').replace(/\/$/, '');
+
+/** Sends the reset link by email and, when the account has Telegram connected, through the Botsmith bot. */
+async function sendResetLink(user: { email: string | null; telegramId: string | null }, link: string): Promise<boolean> {
+  let sent = false;
+  if (user.email && emailEnabled()) {
+    sent = await sendEmail({
+      to: user.email,
+      subject: 'Choose a new Botsmith password',
+      text:
+        `Someone asked to reset the password of your Botsmith account.\n\nChoose a new password here (the link works for one hour):\n${link}\n\n` +
+        "If it wasn't you, ignore this email: your password stays the same.",
+      html:
+        '<p>Someone asked to reset the password of your Botsmith account.</p>' +
+        `<p><a href="${link}">Choose a new password</a> (the link works for one hour).</p>` +
+        "<p>If it wasn't you, ignore this email: your password stays the same.</p>",
+    });
+  }
+  const builderToken = process.env.BUILDER_BOT_TOKEN;
+  if (user.telegramId && builderToken) {
+    try {
+      await botApi(builderToken, 'sendMessage', {
+        chat_id: user.telegramId,
+        text: "🔑 Someone asked to reset your Botsmith password. If it was you, tap below within an hour. If it wasn't, ignore this message.",
+        reply_markup: { inline_keyboard: [[{ text: 'Choose a new password', url: link }]] },
+      });
+      sent = true;
+    } catch {
+      // The person may have blocked the bot; email (if any) still went out
+    }
+  }
+  return sent;
+}
 
 // The Botsmith bot's @username, for the website's "Continue with Telegram" button
 let builderUsername: string | null | undefined;
@@ -146,6 +192,56 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.status(401).send({ error: 'Invalid email or password' });
     }
     await clearAttempts(fastify, [limits[0]!]);
+
+    const token = fastify.jwt.sign({ userId: user.id, email: user.email });
+    return reply.send({ token, user: { id: user.id, email: user.email, createdAt: user.createdAt } });
+  });
+
+  // "Forgot password": sends a one-hour link by email (and Telegram, if connected). The answer is the same
+  // whether or not the email has an account, so it can't be used to find out who signed up.
+  fastify.post('/forgot', async (request, reply) => {
+    const body = forgotSchema.safeParse(request.body);
+    if (!body.success) return reply.status(400).send({ error: 'Invalid email' });
+    if (!emailEnabled() && !process.env.BUILDER_BOT_TOKEN) return reply.status(503).send({ error: RESET_UNAVAILABLE });
+
+    const limits = [LIMITS.forgotIp(clientIp(request)), LIMITS.forgotEmail(body.data.email)];
+    const wait = await blockedFor(fastify, limits);
+    if (wait) return reply.status(429).send({ error: tooMany(wait) });
+    await recordAttempt(fastify, limits);
+
+    const user = await fastify.prisma.user.findFirst({
+      where: { email: { equals: body.data.email, mode: 'insensitive' }, isGuest: false },
+      select: { id: true, email: true, telegramId: true, passwordHash: true },
+    });
+    if (user) {
+      const link = `${webUrl()}/reset-password?code=${encodeURIComponent(makeResetCode(user.id, user.passwordHash))}`;
+      const sent = await sendResetLink(user, link);
+      if (!sent) fastify.log.warn({ userId: user.id }, 'Password reset link could not be sent');
+    }
+    return reply.send({ message: RESET_SENT });
+  });
+
+  // The reset link's page: sets the new password, ends every other sign-in and signs this browser in
+  fastify.post('/reset', async (request, reply) => {
+    const body = resetSchema.safeParse(request.body);
+    if (!body.success) return reply.status(400).send({ error: body.error.errors[0]?.message ?? 'Validation error' });
+
+    const limits = [LIMITS.resetIp(clientIp(request))];
+    const wait = await blockedFor(fastify, limits);
+    if (wait) return reply.status(429).send({ error: tooMany(wait) });
+
+    const read = readResetCode(body.data.code);
+    const user = read ? await fastify.prisma.user.findUnique({ where: { id: read.userId } }) : null;
+    if (!read || !user || !resetCodeMatches(read.fingerprint, user.passwordHash)) {
+      await recordAttempt(fastify, limits);
+      return reply.status(400).send({ error: RESET_EXPIRED });
+    }
+    const weak = passwordProblem(body.data.password, user.email);
+    if (weak) return reply.status(400).send({ error: weak });
+
+    await fastify.prisma.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(body.data.password, 12) } });
+    await revokeSessions(fastify, user.id);
+    if (user.email) await clearAttempts(fastify, [LIMITS.loginEmail(user.email)]);
 
     const token = fastify.jwt.sign({ userId: user.id, email: user.email });
     return reply.send({ token, user: { id: user.id, email: user.email, createdAt: user.createdAt } });

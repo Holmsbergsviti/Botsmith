@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-11-02',
+    title: 'Forgot your password? Get back in',
+    tag: 'New',
+    items: [
+      'Forgot password? on the login page sends a link to choose a new password, by email and, if your account has Telegram connected, from the Botsmith bot. The link works once, for one hour',
+      'Choosing the new password signs you out on every other device',
+      'Bots no longer answer twice when Telegram resends a message after a slow reply',
+    ],
+  },
+  {
     date: '2026-11-01',
     title: 'A real foam-weapon tournament',
     tag: 'New',

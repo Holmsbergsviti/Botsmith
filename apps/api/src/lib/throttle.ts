@@ -19,6 +19,9 @@ export const LIMITS = {
   uploadUser: (userId: string): Limit => ({ key: `upload:user:${userId}`, max: 60, windowMs: 60 * MINUTE }),
   waitlistIp: (ip: string): Limit => ({ key: `waitlist:ip:${ip}`, max: 10, windowMs: 60 * MINUTE }),
   password: (userId: string): Limit => ({ key: `password:user:${userId}`, max: 5, windowMs: 15 * MINUTE }),
+  forgotIp: (ip: string): Limit => ({ key: `forgot:ip:${ip}`, max: 10, windowMs: 60 * MINUTE }),
+  forgotEmail: (email: string): Limit => ({ key: `forgot:email:${email.toLowerCase()}`, max: 3, windowMs: 60 * MINUTE }),
+  resetIp: (ip: string): Limit => ({ key: `reset:ip:${ip}`, max: 10, windowMs: 15 * MINUTE }),
 };
 
 /** The visitor's address: Netlify's header when behind it, else the socket address. */

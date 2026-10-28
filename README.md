@@ -123,6 +123,14 @@ module shared by the API and the editor (`pnpm --filter @hob/flow test`).
 - Mini App form posts and purchases are accepted only with Telegram-signed `initData`.
 - *Send to webhook* blocks only call public https URLs.
 
+## Forgot password
+
+*Forgot password?* on the login page sends a link that works for one hour and only once (it carries a
+fingerprint of the current password, `apps/api/src/lib/resetCode.ts`). It goes by email through
+[Resend](https://resend.com) when `RESEND_API_KEY` and `EMAIL_FROM` are set, and through the Botsmith bot
+when the account has Telegram connected. Choosing the new password signs out every other device. With
+neither email nor the Botsmith bot set up, the page says reset isn't available.
+
 ## Terms and privacy
 
 `/terms` and `/privacy` are rendered from `apps/web/src/content/legal.ts`. Before launch, fill in `LEGAL`
@@ -320,6 +328,8 @@ One Netlify site serves both the dashboard and the API (as a Netlify Function, c
    NODE_ENV        = production
    BUILDER_BOT_TOKEN = <token of your Botsmith bot from @BotFather>   # optional, turns on the Botsmith bot
    ANTHROPIC_API_KEY = <your Anthropic API key>   # optional, turns on AI answers for Grow bots
+   RESEND_API_KEY  = <Resend API key>              # optional, emails "forgot password" links
+   EMAIL_FROM      = Botsmith <hello@yourdomain.com>   # a sender on a domain verified in Resend
    ```
    (Optional: `WEB_URL` if the dashboard is on a different address than the API; Mini App links use it.)
    Generate random values with `openssl rand -hex 32`.

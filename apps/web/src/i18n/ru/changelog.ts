@@ -1,5 +1,9 @@
 // What's new entries (content/changelog.ts). Add the Russian for each new entry here.
 const ru: Record<string, string> = {
+  'Forgot your password? Get back in': 'Забыли пароль? Вернитесь в аккаунт',
+  'Forgot password? on the login page sends a link to choose a new password, by email and, if your account has Telegram connected, from the Botsmith bot. The link works once, for one hour': '«Забыли пароль?» на странице входа присылает ссылку, чтобы задать новый пароль: на email и, если к аккаунту подключён Telegram, от бота Botsmith. Ссылка срабатывает один раз и действует час',
+  'Choosing the new password signs you out on every other device': 'После смены пароля вы выходите из аккаунта на всех остальных устройствах',
+  'Bots no longer answer twice when Telegram resends a message after a slow reply': 'Боты больше не отвечают дважды, когда Telegram повторно присылает сообщение после медленного ответа',
   'A real foam-weapon tournament': 'Настоящий турнир на мягком оружии',
   "The Shield Cup for eight teams: a captain registers a team (3 to 8 players, aged 12 or over, with a parent's phone) after a three-question safety quiz and a pledge. Wrong answers explain why and ask again": 'Кубок щита для восьми команд: капитан регистрирует команду (3–8 игроков, от 12 лет, с телефоном родителя) после теста по безопасности из трёх вопросов и обещания. Неверные ответы объясняют, почему, и предлагают попробовать снова',
   'At the gate the game master gives out a weapon-check code, and each team draws a slot card from a hat that sets its first match. After a match the referee hands the winners a card, and typing its code moves the team up the bracket: round one, semi-finals, the final': 'У ворот мастер выдаёт код проверки оружия, а каждая команда тянет из шляпы карточку жребия, которая определяет первый матч. После матча судья вручает победителям карточку, и ввод её кода поднимает команду по сетке: первый раунд, полуфиналы, финал',

@@ -48,6 +48,11 @@ export const authApi = {
   login: (email: string, password: string) =>
     api.post<{ token: string; user: User }>('/auth/login', { email, password }),
   me: () => api.get<{ user: User }>('/auth/me'),
+  /** Sends a one-hour link to choose a new password (the answer is the same whether the email has an account) */
+  forgotPassword: (email: string) => api.post<{ message: string }>('/auth/forgot', { email }),
+  /** Sets the new password from the reset link and signs in */
+  resetPassword: (code: string, password: string) =>
+    api.post<{ token: string; user: User }>('/auth/reset', { code, password }),
   /** Start building before signing up: an account with no email, found again only through its token */
   guest: () => api.post<{ token: string; user: User }>('/auth/guest'),
   /** Bring what was built as a guest into the account that is signed in now */
