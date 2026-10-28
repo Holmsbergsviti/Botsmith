@@ -5,7 +5,7 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "tsc",
-    "test": "vitest run"
+    "test": "vitest run --dir src"
   },
   "dependencies": {
     "zod": "^3.23.8"
