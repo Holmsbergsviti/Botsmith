@@ -5,10 +5,7 @@ import { Bot, Zap, Shield, Star, Check, ArrowRight, MessageSquare, Users, Globe 
 import Button from '../components/ui/Button';
 import { waitlistApi } from '../lib/api';
 import Navbar from '../components/layout/Navbar';
-import { FLOW_TEMPLATES } from '../components/flow/templates';
-import { APP_TEMPLATES } from '../components/miniapp/appBlocks';
-
-const TEMPLATE_COUNT = FLOW_TEMPLATES.length + APP_TEMPLATES.length;
+import { TEMPLATE_COUNT } from '../content/templateCount';
 import { useAuth } from '../context/AuthContext';
 import PricingPlans from '../components/pricing/PricingPlans';
 import { PLANS } from '@hob/flow';

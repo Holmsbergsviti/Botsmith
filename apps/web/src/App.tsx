@@ -9,31 +9,32 @@ import ProtectedRoute from './components/layout/ProtectedRoute';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
-import ForgotPasswordPage from './pages/ForgotPasswordPage';
-import ResetPasswordPage from './pages/ResetPasswordPage';
-import DashboardPage from './pages/DashboardPage';
-import WelcomePage from './pages/WelcomePage';
-import NewBotPage from './pages/NewBotPage';
-import BotEditorPage from './pages/BotEditorPage';
-import CommandFormPage from './pages/CommandFormPage';
-import SubmissionsPage from './pages/SubmissionsPage';
-import InboxPage from './pages/InboxPage';
-import ChannelsPage from './pages/ChannelsPage';
-import GroupsPage from './pages/GroupsPage';
-import GrowthPage from './pages/GrowthPage';
-import AiPage from './pages/AiPage';
-import MembersPage from './pages/MembersPage';
-import AnalyticsPage from './pages/AnalyticsPage';
-import InlinePage from './pages/InlinePage';
-import AccountPage from './pages/AccountPage';
-import NotificationsPage from './pages/NotificationsPage';
-import WhatsNewPage from './pages/WhatsNewPage';
-import LegalPage from './pages/LegalPage';
-import TelegramEntryPage from './pages/TelegramEntryPage';
-import TelegramLoginPage from './pages/TelegramLoginPage';
-import BroadcastsPage from './pages/BroadcastsPage';
-import TemplatesPage from './pages/TemplatesPage';
-import NotFoundPage from './pages/NotFoundPage';
+// Every other screen loads on demand, so a first visit downloads only what it shows
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const WelcomePage = lazy(() => import('./pages/WelcomePage'));
+const NewBotPage = lazy(() => import('./pages/NewBotPage'));
+const BotEditorPage = lazy(() => import('./pages/BotEditorPage'));
+const CommandFormPage = lazy(() => import('./pages/CommandFormPage'));
+const SubmissionsPage = lazy(() => import('./pages/SubmissionsPage'));
+const InboxPage = lazy(() => import('./pages/InboxPage'));
+const ChannelsPage = lazy(() => import('./pages/ChannelsPage'));
+const GroupsPage = lazy(() => import('./pages/GroupsPage'));
+const GrowthPage = lazy(() => import('./pages/GrowthPage'));
+const AiPage = lazy(() => import('./pages/AiPage'));
+const MembersPage = lazy(() => import('./pages/MembersPage'));
+const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
+const InlinePage = lazy(() => import('./pages/InlinePage'));
+const AccountPage = lazy(() => import('./pages/AccountPage'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
+const WhatsNewPage = lazy(() => import('./pages/WhatsNewPage'));
+const LegalPage = lazy(() => import('./pages/LegalPage'));
+const TelegramEntryPage = lazy(() => import('./pages/TelegramEntryPage'));
+const TelegramLoginPage = lazy(() => import('./pages/TelegramLoginPage'));
+const BroadcastsPage = lazy(() => import('./pages/BroadcastsPage'));
+const TemplatesPage = lazy(() => import('./pages/TemplatesPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 // The canvas library is large, so the builder loads on demand
 const FlowEditorPage = lazy(() => import('./pages/FlowEditorPage'));
@@ -58,6 +59,7 @@ export default function App() {
         <ConfirmProvider>
         <Page>
         <GuestAdopter />
+        <Suspense fallback={null}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -241,6 +243,7 @@ export default function App() {
           <Route path="/tg-login" element={<TelegramLoginPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </Suspense>
         </Page>
         </ConfirmProvider>
       </ToastProvider>

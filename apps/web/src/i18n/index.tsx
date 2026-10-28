@@ -1,5 +1,4 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { RU } from './ru';
 
 // The site is written in English; other languages map each English string to its translation.
 // Wrap visible text in t('...'); strings with no translation yet show in English.
@@ -11,7 +10,17 @@ export const LANGUAGES = [
 ] as const;
 export type Lang = (typeof LANGUAGES)[number]['id'];
 
-const DICTIONARIES: Record<Lang, Record<string, string> | null> = { en: null, ru: RU };
+// Russian (with every template's text) is a separate download, fetched only by people who use it
+const DICTIONARIES: Partial<Record<Lang, Record<string, string>>> = {};
+const LOADERS: Partial<Record<Lang, () => Promise<Record<string, string>>>> = { ru: () => import('./ru').then((m) => m.RU) };
+
+export const languageLoaded = (lang: Lang) => !LOADERS[lang] || !!DICTIONARIES[lang];
+
+/** Fetches a language's dictionary once; English needs none. */
+export async function loadLanguage(lang: Lang): Promise<void> {
+  const load = LOADERS[lang];
+  if (load && !DICTIONARIES[lang]) DICTIONARIES[lang] = await load();
+}
 const STORAGE_KEY = 'lang';
 
 // The language on screen, for code outside React (the API client translates server errors with it)
@@ -125,26 +134,39 @@ const I18nContext = createContext<I18n>({
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>(initialLang);
+  // False while a Russian visitor's dictionary downloads, so English doesn't flash first
+  const [ready, setReady] = useState(() => languageLoaded(lang));
   activeLang = lang;
 
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
 
+  useEffect(() => {
+    if (ready) return;
+    loadLanguage(lang)
+      // Offline or the download failed: carry on in English
+      .catch(() => setLangState('en'))
+      .finally(() => setReady(true));
+  }, [lang, ready]);
+
   const setLang = useCallback((next: Lang) => {
-    setLangState(next);
     try {
       localStorage.setItem(STORAGE_KEY, next);
     } catch {
       // Not saved; the choice still applies until the page reloads
     }
+    // Switch once the words are there
+    loadLanguage(next)
+      .then(() => setLangState(next))
+      .catch(() => undefined);
   }, []);
 
   const value = useMemo<I18n>(
     () => ({ lang, setLang, t: (text, vars) => translate(lang, text, vars), tMessage: (message) => translateServerError(lang, message), locale: activeLocale() }),
     [lang, setLang],
   );
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+  return <I18nContext.Provider value={value}>{ready ? children : null}</I18nContext.Provider>;
 }
 
 export const useT = () => useContext(I18nContext);
