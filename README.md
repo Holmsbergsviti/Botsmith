@@ -123,6 +123,14 @@ module shared by the API and the editor (`pnpm --filter @hob/flow test`).
 - Mini App form posts and purchases are accepted only with Telegram-signed `initData`.
 - *Send to webhook* blocks only call public https URLs.
 
+## Error reports
+
+With `SENTRY_DSN` set, every error the API logs (failed requests, webhook handler errors, scheduler failures)
+is sent to [Sentry](https://sentry.io) or a Sentry-compatible service such as GlitchTip. With `VITE_SENTRY_DSN`
+set at build time, the dashboard and Mini Apps report crashes too. No SDK: `packages/flow/src/errorReport.ts`
+builds the reports, at most one per distinct error a minute. A screen that crashes shows a Reload button
+instead of a blank page.
+
 ## Forgot password
 
 *Forgot password?* on the login page sends a link that works for one hour and only once (it carries a
@@ -330,6 +338,8 @@ One Netlify site serves both the dashboard and the API (as a Netlify Function, c
    ANTHROPIC_API_KEY = <your Anthropic API key>   # optional, turns on AI answers for Grow bots
    RESEND_API_KEY  = <Resend API key>              # optional, emails "forgot password" links
    EMAIL_FROM      = Botsmith <hello@yourdomain.com>   # a sender on a domain verified in Resend
+   SENTRY_DSN      = <Sentry DSN>                  # optional, reports API, webhook and scheduler errors
+   VITE_SENTRY_DSN = <Sentry DSN>                  # optional, reports dashboard and Mini App crashes (can be the same)
    ```
    (Optional: `WEB_URL` if the dashboard is on a different address than the API; Mini App links use it.)
    Generate random values with `openssl rand -hex 32`.
