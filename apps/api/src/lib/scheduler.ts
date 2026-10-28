@@ -9,6 +9,7 @@ import { expireMemberships } from './memberships.js';
 import { checkUsageWarnings } from './usage.js';
 import { reportUsage } from './billing.js';
 import { pruneAttempts } from './throttle.js';
+import { pruneUpdates } from './updates.js';
 import { pauseIdleBots } from './idle.js';
 import { checkBotKeys } from './notices.js';
 import { deleteStaleGuests } from './guests.js';
@@ -74,6 +75,7 @@ export async function runDueJobs(fastify: FastifyInstance, budgetMs = 20_000): P
   await expireMemberships(fastify, now, deadline);
   // Once an hour: warn owners nearing their plan's monthly people
   if (now.getUTCMinutes() === 0) await pruneAttempts(fastify).catch(() => undefined);
+  if (now.getUTCMinutes() === 0) await pruneUpdates(fastify.prisma, now.getTime()).catch(() => undefined);
   if (now.getUTCMinutes() === 0) await checkUsageWarnings(fastify, now).catch((err) => fastify.log.warn({ err }, 'Usage check failed'));
   // Once an hour: report each billed owner's period-to-date amount to Lemon Squeezy
   // The Botsmith bot's webhook (and the updates it asks for) set again every ten minutes, and waited for: on a
