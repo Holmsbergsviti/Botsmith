@@ -344,6 +344,7 @@ One Netlify site serves both the dashboard and the API (as a Netlify Function, c
    EMAIL_FROM      = Botsmith <hello@yourdomain.com>   # a sender on a domain verified in Resend
    SENTRY_DSN      = <Sentry DSN>                  # optional, reports API, webhook and scheduler errors
    VITE_SENTRY_DSN = <Sentry DSN>                  # optional, reports dashboard and Mini App crashes (can be the same)
+   VITE_PLAUSIBLE_DOMAIN = botsmither.netlify.app  # optional, counts visitors with Plausible (no cookies)
    ```
    (Optional: `WEB_URL` if the dashboard is on a different address than the API; Mini App links use it.)
    Generate random values with `openssl rand -hex 32`.
