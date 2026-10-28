@@ -8,6 +8,8 @@ const HOST = '0.0.0.0';
 
 async function main() {
   const server = await buildServer();
+  // Errors nothing caught still get logged, and so reported when SENTRY_DSN is set
+  process.on('unhandledRejection', (reason) => server.log.error({ err: reason }, 'Unhandled rejection'));
 
   try {
     await server.listen({ port: PORT, host: HOST });

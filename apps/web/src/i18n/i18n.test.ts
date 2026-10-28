@@ -1,8 +1,10 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { RU } from './ru';
-import { ruPlural, translate, translateServerError } from './index';
+import { loadLanguage, ruPlural, translate, translateServerError } from './index';
+
+beforeAll(() => loadLanguage('ru'));
 
 // Every t('literal') in the app must have a Russian translation with the same {placeholders}.
 const SRC = join(__dirname, '..');

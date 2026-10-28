@@ -28,6 +28,7 @@ import {
   Pencil,
   LayoutTemplate,
   Undo2,
+  History,
   Redo2,
   Copy,
   Trash2,
@@ -55,6 +56,7 @@ import Inspector from '../components/flow/Inspector';
 import StepsView from '../components/flow/StepsView';
 import { addCommand, commandsToBlocks, insertStep, removeCommand, removeStep, type Slot } from '../components/flow/steps';
 import TestChat from '../components/flow/TestChat';
+import VersionHistory from '../components/flow/VersionHistory';
 import { FLOW_CATEGORIES, FLOW_TEMPLATES, type FlowTemplate } from '../components/flow/templates';
 import { localizeNodes } from '../components/flow/localize';
 import { BLOCKS, PALETTE_GROUPS, connect, createBlock, layout, newId, outHandles } from '../components/flow/blocks';
@@ -84,7 +86,7 @@ export default function FlowEditorPage() {
 function FlowEditor() {
   const { id: botId } = useParams<{ id: string }>();
   const { toast } = useToast();
-  const { t, tMessage } = useT();
+  const { t, tMessage, locale } = useT();
   const qc = useQueryClient();
   const { screenToFlowPosition, fitView, setCenter, getZoom } = useReactFlow();
   const navigate = useNavigate();
@@ -119,6 +121,7 @@ function FlowEditor() {
   const [panel, setPanel] = useState<'edit' | 'test'>('edit');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
+  const [showVersions, setShowVersions] = useState(false);
   // Steps: the bot as a plain list (the default). Map: the canvas with arrows, for people who want it.
   const [view, setViewState] = useState<'steps' | 'map'>(() => {
     try {
@@ -378,6 +381,16 @@ function FlowEditor() {
     setTimeout(() => fitView({ maxZoom: 1, duration: 300 }), 50);
   };
 
+  // An earlier published version back on the canvas, as one undoable step; it goes live when published
+  const openVersion = (nodes: FlowNode[], publishedAt: string) => {
+    update(() => layout(nodes));
+    selectOnly([]);
+    setShowVersions(false);
+    setChatKey((k) => k + 1);
+    setTimeout(() => fitView({ maxZoom: 1, duration: 300 }), 50);
+    toast(t('The version from {date} is on the canvas. Publish to make it live again.', { date: new Date(publishedAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) }), 'info');
+  };
+
   const save = async (): Promise<boolean> => {
     if (!blocks) return false;
     setSaving(true);
@@ -408,6 +421,7 @@ function FlowEditor() {
       if (dirty && !(await save())) return;
       const { data } = await flowsApi.publish(botId!);
       qc.invalidateQueries({ queryKey: ['flow', botId] });
+      qc.invalidateQueries({ queryKey: ['flow-versions', botId] });
       if (bot?.practice) return setConnecting(true);
       if (data.warning) toast(tMessage(data.warning), 'info');
       else toast(bot?.isActive ? t('Published! Your bot is running the new flow.') : t('Published. Activate the bot to go live.'), 'success');
@@ -555,7 +569,7 @@ function FlowEditor() {
           </div>
           <div className="flex-1 min-h-0 overflow-y-auto p-4 pt-1">
             {panel === 'test' ? (
-              <TestChat key={chatKey} flow={validFlow} onActiveChange={setActiveId} />
+              <TestChat key={chatKey} flow={validFlow} onActiveChange={setActiveId} botId={botId} />
             ) : selected ? (
               <Inspector
                 key={selected.id}
@@ -638,6 +652,9 @@ function FlowEditor() {
               <IconButton title={t('Tidy up: arrange all blocks neatly')} onClick={tidyUp}>
                 <Wand2 className="w-4 h-4" />
               </IconButton>
+              <IconButton title={t('Published versions: go back to an earlier one')} onClick={() => setShowVersions(true)}>
+                <History className="w-4 h-4" />
+              </IconButton>
             </span>
           </div>
           {/* Phones: the less common actions live in a menu */}
@@ -646,6 +663,7 @@ function FlowEditor() {
             items={[
               { label: t('Templates'), icon: <LayoutTemplate className="w-4 h-4" />, onClick: () => setShowTemplates(true) },
               { label: t('Tidy up the blocks'), icon: <Wand2 className="w-4 h-4" />, onClick: tidyUp },
+              { label: t('Published versions'), icon: <History className="w-4 h-4" />, onClick: () => setShowVersions(true) },
               { label: t('How it works'), icon: <Pencil className="w-4 h-4" />, onClick: () => { selectOnly([]); setMobileSheet('edit'); } },
               { label: t('Submissions'), icon: <ClipboardList className="w-4 h-4" />, onClick: () => navigate(`/bots/${botId}/submissions`) },
               // A way out of the builder: inside Telegram there is no browser back button
@@ -861,10 +879,11 @@ function FlowEditor() {
       </Sheet>
       <Sheet open={mobileSheet === 'test'} title={t('Test chat')} tall onClose={() => setMobileSheet(null)}>
         <div className="h-full flex flex-col p-3">
-          <TestChat key={chatKey} flow={validFlow} onActiveChange={setActiveId} hideTitle />
+          <TestChat key={chatKey} flow={validFlow} onActiveChange={setActiveId} hideTitle botId={botId} />
         </div>
       </Sheet>
 
+      {showVersions && <VersionHistory botId={botId!} onOpen={openVersion} onClose={() => setShowVersions(false)} />}
       {showTemplates && (
         <TemplatePicker replaces={(blocks?.length ?? 0) > 2} onPick={applyTemplate} onClose={() => setShowTemplates(false)} />
       )}

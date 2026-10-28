@@ -14,6 +14,7 @@ import { aiAnswer, aiMessageFields } from '../lib/ai.js';
 import { recordMembershipPayment } from '../lib/memberships.js';
 import { answerInline } from '../lib/inline.js';
 import { joinGiveaway } from '../lib/giveaways.js';
+import { claimUpdate } from '../lib/updates.js';
 import { handleGroupMessage, handleJoinRequest, passCaptcha, type GroupMessage } from '../lib/groups.js';
 
 interface TelegramFrom {
@@ -101,6 +102,8 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
     const handleUpdate = async () => {
       try {
         if (!bot.isActive) return;
+        // A resend of an update already handled (Telegram retries slow answers): skip it
+        if (!(await claimUpdate(fastify.prisma, bot.id, update?.update_id))) return;
 
         let rawToken: string;
         try {

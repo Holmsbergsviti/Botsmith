@@ -7,3 +7,4 @@ export * from './plans';
 export * from './lists';
 export * from './booking';
 export * from './richText';
+export * from './errorReport';

@@ -9,6 +9,7 @@ import { botApi } from '../lib/telegram.js';
 import { makeLoginCode, readLinkCode } from '../lib/loginCode.js';
 import { linkTelegramToAccount, maskEmail, type LinkResult } from '../lib/accountLink.js';
 import { accessibleBot, accessibleBots } from '../lib/access.js';
+import { claimUpdate } from '../lib/updates.js';
 
 // The Botsmith bot itself: people create and manage their bots by chatting with it,
 // and open the builders as a Mini App. Enabled when BUILDER_BOT_TOKEN is set.
@@ -83,7 +84,9 @@ const builderBotRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.status(401).send({ ok: false });
     }
     try {
-      await handleUpdate(fastify, token, request.body as Update);
+      const update = request.body as Update & { update_id?: number };
+      // A resend of an update already handled (Telegram retries slow answers): skip it
+      if (await claimUpdate(fastify.prisma, 'builder', update?.update_id)) await handleUpdate(fastify, token, update);
     } catch (err) {
       fastify.log.error({ err }, 'Builder bot update failed');
     }

@@ -92,6 +92,11 @@ export default function LoginPage() {
               error={errors.password}
               autoComplete="current-password"
             />
+            <div className="-mt-2 text-right">
+              <Link to="/forgot-password" className="text-sm text-hob-indigo hover:underline">
+                {t('Forgot password?')}
+              </Link>
+            </div>
             <Button type="submit" loading={loading} className="w-full" size="lg">
               {t('Log in')}
             </Button>

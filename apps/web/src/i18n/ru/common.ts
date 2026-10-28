@@ -89,6 +89,8 @@ const ru: Record<string, string> = {
   Everyone: 'Все',
   'Could not save': 'Не удалось сохранить',
   'Something went wrong': 'Что-то пошло не так',
+  'This page hit an error. Your saved work is safe. Reload to carry on.': 'На странице произошла ошибка. Сохранённая работа в безопасности. Перезагрузите страницу, чтобы продолжить.',
+  'Reload the page': 'Перезагрузить страницу',
   Close: 'Закрыть',
   'More actions': 'Ещё действия',
   'Drag to move': 'Перетащите, чтобы переместить',

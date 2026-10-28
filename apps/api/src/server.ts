@@ -30,6 +30,7 @@ import uploadRoutes from './routes/uploads.js';
 import builderBotRoutes, { setupBuilderBot } from './routes/builderBot.js';
 import { backfillTelegramBotIds } from './lib/botService.js';
 import { isAllowedOrigin } from './lib/cors.js';
+import { reportError, reportFromLog } from './lib/errorReports.js';
 
 // Anyone who knows the signing secret can log in as any user, so never fall
 // back to a guessable one outside local development.
@@ -51,6 +52,13 @@ export async function buildServer() {
       level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
       // Never write credentials into the logs
       redact: ['req.headers.authorization', 'req.headers.cookie', 'req.headers["x-telegram-bot-api-secret-token"]'],
+      // Every error-level line also goes to Sentry when SENTRY_DSN is set (lib/errorReports.ts)
+      hooks: {
+        logMethod(args, method, level) {
+          if (level >= 50) reportError(reportFromLog(args));
+          return method.apply(this, args);
+        },
+      },
     },
   });
 

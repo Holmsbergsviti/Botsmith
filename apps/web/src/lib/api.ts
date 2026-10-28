@@ -48,6 +48,11 @@ export const authApi = {
   login: (email: string, password: string) =>
     api.post<{ token: string; user: User }>('/auth/login', { email, password }),
   me: () => api.get<{ user: User }>('/auth/me'),
+  /** Sends a one-hour link to choose a new password (the answer is the same whether the email has an account) */
+  forgotPassword: (email: string) => api.post<{ message: string }>('/auth/forgot', { email }),
+  /** Sets the new password from the reset link and signs in */
+  resetPassword: (code: string, password: string) =>
+    api.post<{ token: string; user: User }>('/auth/reset', { code, password }),
   /** Start building before signing up: an account with no email, found again only through its token */
   guest: () => api.post<{ token: string; user: User }>('/auth/guest'),
   /** Bring what was built as a guest into the account that is signed in now */
@@ -123,6 +128,20 @@ export const flowsApi = {
     api.get<{ draft: Flow; publishedAt: string | null; hasUnpublishedChanges: boolean }>(`/bots/${botId}/flow`),
   save: (botId: string, flow: Flow) => api.put<{ draft: Flow }>(`/bots/${botId}/flow`, flow),
   publish: (botId: string) => api.post<{ publishedAt: string; warning?: string }>(`/bots/${botId}/flow/publish`),
+  /** Makes an API request block's call for the test chat */
+  testRequest: (botId: string, call: { method: string; url: string; headers: Record<string, string>; body?: string; save: { path: string; variable: string }[] }) =>
+    api.post<{ ok: boolean; status: number; values: Record<string, string>; note?: string }>(`/bots/${botId}/flow/test-request`, {
+      method: call.method,
+      url: call.url,
+      headers: call.headers,
+      body: call.body,
+      save: call.save,
+    }),
+  /** Published versions, newest (live) first */
+  versions: (botId: string) =>
+    api.get<{ versions: { id: string; publishedAt: string; blocks: number; live: boolean }[] }>(`/bots/${botId}/flow/versions`),
+  version: (botId: string, versionId: string) =>
+    api.get<{ flow: Flow; publishedAt: string }>(`/bots/${botId}/flow/versions/${versionId}`),
   submissions: (botId: string, form?: string) =>
     api.get<{ submissions: Submission[]; forms: { name: string; count: number }[] }>(`/bots/${botId}/submissions`, {
       params: form ? { form } : {},

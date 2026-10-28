@@ -13,34 +13,34 @@ datasource db {
 }
 
 model User {
-  id              String      @id @default(cuid())
+  id                 String         @id @default(cuid())
   // People who sign up through the Botsmith Telegram bot have no email or password
-  email           String?     @unique
-  passwordHash    String?
-  telegramId      String?     @unique
+  email              String?        @unique
+  passwordHash       String?
+  telegramId         String?        @unique
   // Signed in with Google (no password needed)
-  googleId        String?     @unique
+  googleId           String?        @unique
   // Sign-ins issued before this moment no longer work (password change, "sign out everywhere")
   sessionsValidAfter DateTime?
-  telegramName    String?
+  telegramName       String?
   // Someone who started building before signing up: no email, no way to sign in again, deleted when stale.
   // Their bots move to the account they sign up or sign in with (see lib/guests.ts)
-  isGuest         Boolean     @default(false)
-  plan            Plan        @default(FREE)
+  isGuest            Boolean        @default(false)
+  plan               Plan           @default(FREE)
   // Last monthly-usage warning sent to the owner, e.g. "2026-10:80" (see USAGE_WARNINGS in @hob/flow)
-  usageWarning    String?
+  usageWarning       String?
   // Billing through Lemon Squeezy: a card on file is needed to sell, and Grow bills monthly usage
-  billing         Billing?
+  billing            Billing?
   // Bots shared with this account by another owner (see BotMember)
-  botMemberships  BotMember[]
+  botMemberships     BotMember[]
   // When the owner was last told a bot couldn't take a payment because there's no card on file
-  sellNoticeAt    DateTime?
+  sellNoticeAt       DateTime?
   // When the person ticked "I agree to the terms" at sign-up (null for Telegram sign-ups)
-  termsAcceptedAt DateTime?
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
-  bots            Bot[]
-  notifications   Notification[]
+  termsAcceptedAt    DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  bots               Bot[]
+  notifications      Notification[]
 
   @@index([isGuest, createdAt])
 }
@@ -66,67 +66,68 @@ model Notification {
 }
 
 model Bot {
-  id             String         @id @default(cuid())
-  userId         String
-  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  token          String         @unique
+  id               String         @id @default(cuid())
+  userId           String
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token            String         @unique
   // Telegram's id for the bot (the digits before ":" in its token). One Telegram
   // bot is one Botsmith bot; other accounts that add it join it as members.
-  telegramBotId  String?        @unique
+  telegramBotId    String?        @unique
   // A practice bot: build and test without a Telegram bot, connect a token later to go live
-  isDemo         Boolean        @default(false)
-  members        BotMember[]
-  name           String
-  username       String?
-  avatarUrl      String?
-  welcomeMessage String         @default("Welcome! I'm ready to help.")
-  isActive       Boolean        @default(false)
+  isDemo           Boolean        @default(false)
+  members          BotMember[]
+  name             String
+  username         String?
+  avatarUrl        String?
+  welcomeMessage   String         @default("Welcome! I'm ready to help.")
+  isActive         Boolean        @default(false)
   // Free-plan bots pause after a month without use (see FREE_IDLE_PAUSE_DAYS in @hob/flow).
   // activatedAt: when the bot was last turned on (starts a fresh idle clock);
   // idleWarnedAt: when the owner was told it is about to pause; autoPausedAt: when it was paused for being idle.
-  activatedAt    DateTime?
-  idleWarnedAt   DateTime?
-  autoPausedAt   DateTime?
+  activatedAt      DateTime?
+  idleWarnedAt     DateTime?
+  autoPausedAt     DateTime?
   // Sent by Telegram in X-Telegram-Bot-Api-Secret-Token on every webhook call
-  webhookSecret  String?
+  webhookSecret    String?
   // Owner's own Telegram chat, linked with /admin <code>, for "Notify me" alerts
-  adminChatId    String?
-  templateId     String?
+  adminChatId      String?
+  templateId       String?
   // What Telegram shows in an empty chat before Start (up to 512 characters), and on the bot's profile (up to 120).
   // Null leaves Telegram's own text. Sent to Telegram when the bot is live, and again when it goes live.
   description      String?
   shortDescription String?
   // A draft waiting for its Telegram bot to be created through Managed Bots: the username Botsmith suggested (lowercase),
   // until when it counts, and whether to clear the practice data when the bot goes live
-  pendingUsername String?
-  pendingUntil    DateTime?
-  pendingFresh    Boolean        @default(true)
+  pendingUsername  String?
+  pendingUntil     DateTime?
+  pendingFresh     Boolean        @default(true)
   // AI answers: reply to messages the flow doesn't handle, using what the owner wrote about their business
-  aiEnabled      Boolean        @default(false)
-  aiInstructions String         @default("")
+  aiEnabled        Boolean        @default(false)
+  aiInstructions   String         @default("")
   // Owner's own Anthropic API key (encrypted); without one the platform key and daily limit apply
-  aiApiKey       String?
+  aiApiKey         String?
   // Inline mode: answers people can send from any chat by typing @bot (see InlineItem in @hob/flow)
-  inlineItems    Json?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-  commands       Command[]
-  botUsers       BotUser[]
-  messages       Message[]
-  flow           Flow?
-  app            MiniAppPage?
-  broadcasts     Broadcast[]
-  jobs           ScheduledJob[]
-  chats          TelegramChat[]
-  channelPosts   ChannelPost[]
-  giveaways      Giveaway[]
-  memberships    Membership[]
-  blockStats     BlockStat[]
-  sessions       Session[]
-  submissions    Submission[]
-  payments       Payment[]
-  seen           BotSeen[]
-  listItems      ListItem[]
+  inlineItems      Json?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  commands         Command[]
+  botUsers         BotUser[]
+  messages         Message[]
+  flow             Flow?
+  flowVersions     FlowVersion[]
+  app              MiniAppPage?
+  broadcasts       Broadcast[]
+  jobs             ScheduledJob[]
+  chats            TelegramChat[]
+  channelPosts     ChannelPost[]
+  giveaways        Giveaway[]
+  memberships      Membership[]
+  blockStats       BlockStat[]
+  sessions         Session[]
+  submissions      Submission[]
+  payments         Payment[]
+  seen             BotSeen[]
+  listItems        ListItem[]
 
   @@index([pendingUsername])
 }
@@ -182,11 +183,11 @@ model BotUser {
   session        Session?
   submissions    Submission[]
   payments       Payment[]
+  listItems      ListItem[]
 
   @@unique([botId, telegramUserId])
   @@index([referredById])
   @@index([botId, lastSeenAt])
-  listItems      ListItem[]
 }
 
 model Message {
@@ -245,6 +246,17 @@ model Flow {
   published   Json?
   publishedAt DateTime?
   updatedAt   DateTime  @updatedAt
+}
+
+// Every published flow, newest kept (see FLOW_VERSIONS_KEPT), so a bad publish can be rolled back
+model FlowVersion {
+  id        String   @id @default(cuid())
+  botId     String
+  bot       Bot      @relation(fields: [botId], references: [id], onDelete: Cascade)
+  flow      Json
+  createdAt DateTime @default(now())
+
+  @@index([botId, createdAt])
 }
 
 // Where each Telegram user currently is in the flow, plus answers collected so far
@@ -633,5 +645,16 @@ model ManagedBotEvent {
   // connected, no-draft, or failed: the reason
   result      String
 
+  @@index([createdAt])
+}
+
+// Telegram updates already handled, so one Telegram resends (after a slow reply or a timeout)
+// isn't answered twice. "source" is a bot id, or "builder" for the Botsmith bot. Kept a day.
+model ProcessedUpdate {
+  source    String
+  updateId  BigInt
+  createdAt DateTime @default(now())
+
+  @@id([source, updateId])
   @@index([createdAt])
 }

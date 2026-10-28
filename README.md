@@ -13,6 +13,7 @@ Each bot has a visual flow (`/bots/:id/flow`) made of blocks connected by arrows
 | Question | Asks something and saves the answer (text, number, email or phone, validated) |
 | Condition | Branches on a saved answer (equals, contains, exists, greater/less than) |
 | Save form | Stores collected answers as a submission (viewable and exportable as CSV) |
+| Get data from an API | Calls a public https API (GET or POST, with headers and a JSON body that can use `{{variables}}`), saves values from the JSON answer by path (`items.0.name`) plus `{{response_status}}`, then follows *worked* or *failed*. 5-second timeout, no redirects; the editor's test chat makes the call for real through `POST /api/bots/:id/flow/test-request` |
 | Payment | Sends a Telegram Stars invoice; the `paid` arrow runs after payment |
 | Choose language | Defines the bot's languages (first = main) and sets `{{lang}}`; messages, questions, quizzes and buttons carry `translations`, and people who haven't picked get their Telegram `language_code` when it's one of them |
 | Paid membership | Monthly Telegram Stars subscription (`subscription_period` 30 days); invites members to a private chat and removes them when renewals stop |
@@ -20,7 +21,8 @@ Each bot has a visual flow (`/bots/:id/flow`) made of blocks connected by arrows
 | End | Ends the conversation |
 
 Messages can use `{{first_name}}`, `{{username}}` and any saved answer like `{{email}}`.
-Edits are saved as a draft; the bot runs the last **published** version. A published flow
+Edits are saved as a draft; the bot runs the last **published** version. The last 20 published versions
+are kept (`FlowVersion`); *Published versions* in the editor puts an earlier one back on the canvas to publish again. A published flow
 takes priority over the simple `/command` replies, which still work as a fallback.
 
 Other builder features: a **Test chat** that runs the bot in the editor, starter **templates**,
@@ -45,7 +47,9 @@ Owner alerts go through the Botsmith bot for these accounts.
 ## Growth and support tools
 
 - **Broadcasts** (`/bots/:id/broadcasts`): message everyone, or only people with a tag. Sent in
-  small rate-limited batches that the dashboard drives, so it works on serverless hosting.
+  batches of 100 that the dashboard (while open) and the scheduler drive, so it works on serverless hosting.
+  Each batch goes out 20 messages at a time, one wave a second, under Telegram's ~30 per second limit:
+  about 1,200 a minute with the dashboard open, about 400 a minute from the scheduler alone.
 - **Inbox** (`/bots/:id/inbox`): read every conversation and reply as a person. A *Talk to a
   human* block pauses the bot for that person until you press *Resume bot*.
 - **Notifications**: send `/admin <code>` (shown on the bot page) to your bot from your own
@@ -122,6 +126,22 @@ module shared by the API and the editor (`pnpm --filter @hob/flow test`).
 - Each activated bot registers a random webhook secret; `/webhook/:botId` rejects calls without it.
 - Mini App form posts and purchases are accepted only with Telegram-signed `initData`.
 - *Send to webhook* blocks only call public https URLs.
+
+## Error reports
+
+With `SENTRY_DSN` set, every error the API logs (failed requests, webhook handler errors, scheduler failures)
+is sent to [Sentry](https://sentry.io) or a Sentry-compatible service such as GlitchTip. With `VITE_SENTRY_DSN`
+set at build time, the dashboard and Mini Apps report crashes too. No SDK: `packages/flow/src/errorReport.ts`
+builds the reports, at most one per distinct error a minute. A screen that crashes shows a Reload button
+instead of a blank page.
+
+## Forgot password
+
+*Forgot password?* on the login page sends a link that works for one hour and only once (it carries a
+fingerprint of the current password, `apps/api/src/lib/resetCode.ts`). It goes by email through
+[Resend](https://resend.com) when `RESEND_API_KEY` and `EMAIL_FROM` are set, and through the Botsmith bot
+when the account has Telegram connected. Choosing the new password signs out every other device. With
+neither email nor the Botsmith bot set up, the page says reset isn't available.
 
 ## Terms and privacy
 
@@ -264,7 +284,19 @@ Bots activated before this was added must be paused and activated once more.
 Pricing lives in `packages/flow/src/plans.ts`, shared by the website and the API. "People" means different Telegram accounts that messaged, tapped or paid any of the owner's bots in the last 30 days (`BotUser.lastSeenAt`).
 
 | | Free | Grow |
-|
+|---|---|---|
+| People a month | up to 50 | unlimited |
+| Price | $0 | $4.99 includes 500 people, then per 1,000 extra: $5 (to 5k), $3 (to 25k), $2 (to 100k), $1 (beyond) |
+| Share of Stars earned | 5% | 2% |
+| Bots | 1 | unlimited |
+| AI answers | none | 300 a month included, then $1 per 1,000 (no charge with the owner's own Anthropic key) |
+
+Examples on Grow: 5,000 people $27.49, 25,000 $87.49, 100,000 $237.49; the price per person falls from 1¢ to about 0.24¢. Telegram pays Stars to the owner's bot, so the sales share is added to the monthly bill (estimated at $0.013 per Star) using the recorded `Payment` rows.
+
+- Free owners get a Telegram message at 80% and 100% of their people (hourly check, once per level per month).
+- `PLAN_LIMITS_ENFORCED=true` makes Free bots stop taking on *new* people past 50; people already active that month keep being served. Leave it off until plans can be bought.
+- Free bots' simple `/command` replies end with "Powered by Botsmith".
+- Free bots nobody has used or edited for 30 days are paused (with a warning 7 days before).
 
 ### Billing (Lemon Squeezy)
 
@@ -278,29 +310,6 @@ Setup in Lemon Squeezy:
 2. Settings → Webhooks: URL `https://<your-site>/api/billing/webhook`, a signing secret, and all `subscription_*` events.
 3. Settings → API: create a key.
 4. Netlify env vars: `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_VARIANT_ID`, `LEMONSQUEEZY_WEBHOOK_SECRET`. Without them billing is off: nothing is charged and selling isn't gated (handy for local development).
-
----|---|---|
-| People a month | up to 50 | unlimited |
-| Price | $0 | $9 includes 500 people, then per 1,000 extra: $10 (to 5k), $7 (to 25k), $4 (to 100k), $2 (beyond) |
-| Share of Stars earned | 5% | 2% |
-| Bots | 1 | unlimited |
-| AI answers | none | 300 a month included, then $1 per 1,000 (no charge with the owner's own Anthropic key) |
-
-Examples on Grow: 5,000 people $54, 25,000 $194, 100,000 $494; the price per person falls from 1.8¢ to 0.5¢. Telegram pays Stars to the owner's bot, so the sales share is added to the monthly bill (estimated at $0.013 per Star) using the recorded `Payment` rows.
-
-- Free owners get a Telegram message at 80% and 100% of their people (hourly check, once per level per month).
-- `PLAN_LIMITS_ENFORCED=true` makes Free bots stop taking on *new* people past 50; people already active that month keep being served. Leave it off until plans can be bought.
-- Free bots' simple `/command` replies end with "Powered by Botsmith".
-
-------|-------|----------------|------|--------------------------|
-| Free | $0 | 250 | 1 | 20 |
-| Starter | $9/mo | 1,000 | 3 | 100 |
-| Growth | $29/mo | 5,000 | 10 | 500 |
-| Business | $79/mo | 25,000 | Unlimited | 2,000 |
-
-- Owners get a Telegram message at 80% and 100% of their people (checked hourly by the scheduler, once per level per month).
-- `PLAN_LIMITS_ENFORCED=true` makes bots stop taking on *new* people past the limit; people already active that month keep being served. Leave it off until plans can be bought.
-- Free bots' simple `/command` replies end with "Powered by Botsmith".
 
 ---
 
@@ -330,7 +339,12 @@ One Netlify site serves both the dashboard and the API (as a Netlify Function, c
    API_URL         = https://<your-site>.netlify.app
    NODE_ENV        = production
    BUILDER_BOT_TOKEN = <token of your Botsmith bot from @BotFather>   # optional, turns on the Botsmith bot
-   ANTHROPIC_API_KEY = <your Anthropic API key>   # optional, free daily AI answers for every bot
+   ANTHROPIC_API_KEY = <your Anthropic API key>   # optional, turns on AI answers for Grow bots
+   RESEND_API_KEY  = <Resend API key>              # optional, emails "forgot password" links
+   EMAIL_FROM      = Botsmith <hello@yourdomain.com>   # a sender on a domain verified in Resend
+   SENTRY_DSN      = <Sentry DSN>                  # optional, reports API, webhook and scheduler errors
+   VITE_SENTRY_DSN = <Sentry DSN>                  # optional, reports dashboard and Mini App crashes (can be the same)
+   VITE_PLAUSIBLE_DOMAIN = botsmither.netlify.app  # optional, counts visitors with Plausible (no cookies)
    ```
    (Optional: `WEB_URL` if the dashboard is on a different address than the API; Mini App links use it.)
    Generate random values with `openssl rand -hex 32`.

@@ -146,6 +146,25 @@ export const webhookNodeSchema = z.object({
   next: id.optional(),
 });
 
+export const requestMethods = ['GET', 'POST'] as const;
+
+// Calls another service and uses its answer: looks up an order, a price, the weather. Saved values
+// come from the JSON answer by path ("data.items.0.name"); "worked" runs on a 2xx answer, "failed"
+// on anything else. The address and body can use {{variables}}. Only public https addresses are called.
+export const requestNodeSchema = z.object({
+  ...base,
+  type: z.literal('request'),
+  method: z.enum(requestMethods),
+  url: z.string().min(1).max(1000).startsWith('https://', 'Use an https:// address'),
+  // JSON sent with POST; {{variables}} inside are filled in and escaped
+  body: z.string().max(4000).optional(),
+  // E.g. Authorization: Bearer <key>. Stored with the flow, so anyone who can edit the bot can see them
+  headers: z.array(z.object({ name: z.string().regex(/^[A-Za-z0-9-]{1,64}$/, 'Header names use letters, digits and -'), value: z.string().max(1000) })).max(10).optional(),
+  save: z.array(z.object({ path: z.string().max(200), variable: z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]{0,31}$/) })).max(20).optional(),
+  next: id.optional(),
+  elseNext: id.optional(),
+});
+
 // Pauses the bot for this person so a human can reply from the inbox
 export const humanNodeSchema = z.object({
   ...base,
@@ -286,6 +305,7 @@ export const nodeSchema = z.discriminatedUnion('type', [
   tagNodeSchema,
   notifyNodeSchema,
   webhookNodeSchema,
+  requestNodeSchema,
   humanNodeSchema,
   randomNodeSchema,
   diceNodeSchema,
@@ -378,6 +398,7 @@ export function outgoing(node: FlowNode): string[] {
       out.push(node.next, ...(node.buttons ?? []).map((b) => b.next));
       break;
     case 'condition':
+    case 'request':
       out.push(node.next, node.elseNext);
       break;
     default:

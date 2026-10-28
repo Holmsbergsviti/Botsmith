@@ -18,7 +18,9 @@ export type FlowEvent =
   /** Time is up for a Wait block the person is parked on */
   | { kind: 'resume'; nodeId: string }
   /** The caller checked whether the person is in a Must-join block's channel */
-  | { kind: 'joined'; nodeId: string; member: boolean };
+  | { kind: 'joined'; nodeId: string; member: boolean }
+  /** The caller made an API request block's call: whether it worked and the values it saved */
+  | { kind: 'response'; nodeId: string; ok: boolean; status: number; values: Record<string, string> };
 
 export interface OutButton {
   label: string;
@@ -58,7 +60,17 @@ export type Action =
   /** Offer a monthly Stars subscription (the caller makes a subscription invoice link) */
   | { type: 'membershipInvoice'; nodeId: string; title: string; description: string; amount: number; payload: string }
   /** Check whether the person is in `channel`, then feed back a `joined` event */
-  | { type: 'checkJoin'; nodeId: string; channel: string };
+  | { type: 'checkJoin'; nodeId: string; channel: string }
+  /** Make this call, then feed back a `response` event (see requestNodeSchema) */
+  | {
+      type: 'request';
+      nodeId: string;
+      method: 'GET' | 'POST';
+      url: string;
+      headers: Record<string, string>;
+      body?: string;
+      save: { path: string; variable: string }[];
+    };
 
 export interface StepOptions {
   /** Random number in [0, 1) for Random split blocks; injectable for tests */
@@ -227,6 +239,14 @@ export function step(flow: Flow, session: Session, event: FlowEvent, options: St
     return { handled: true, actions, session: { nodeId: node.id, vars } };
   }
 
+  if (event.kind === 'response') {
+    const node = nodes.get(event.nodeId);
+    if (node?.type !== 'request' || session.nodeId !== node.id) return unhandled;
+    Object.assign(vars, event.values);
+    vars.response_status = String(event.status);
+    return run(event.ok ? node.next : node.elseNext);
+  }
+
   // Successful payment
   const [tag, nodeId] = event.payload.split(':');
   const node = nodeId ? nodes.get(nodeId) : undefined;
@@ -357,6 +377,19 @@ function advance(
         break;
       }
 
+      case 'request':
+        actions.push({
+          type: 'request',
+          nodeId: node.id,
+          method: node.method,
+          // Values go into the address percent-encoded and into the body JSON-escaped, so they can't change its shape
+          url: node.url.replace(VARIABLE, (_, name: string) => encodeURIComponent(vars[name] ?? '')),
+          headers: Object.fromEntries((node.headers ?? []).map((h) => [h.name, interpolate(h.value, vars)])),
+          body: node.method === 'POST' && node.body ? node.body.replace(VARIABLE, (_, name: string) => JSON.stringify(vars[name] ?? '').slice(1, -1)) : undefined,
+          save: node.save ?? [],
+        });
+        return node.id;
+
       case 'human':
         actions.push({ type: 'handoff', text: node.text ? interpolate(node.text, vars) : undefined });
         return node.id;
@@ -472,6 +505,22 @@ function findKeyboardButton(flow: Flow, current: FlowNode | undefined, text: str
 /** Like `interpolate`, for a text that may have bold, italic and the like: what people answered can't format the message */
 export function interpolateRich(text: string, vars: Record<string, string>): string {
   return text.replace(/\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}/g, (_, name: string) => escapeRich(vars[name] ?? ''));
+}
+
+const VARIABLE = /\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}/g;
+
+/**
+ * A value from a JSON answer by dotted path: "order.status", "items.0.name". Objects and lists come back
+ * as JSON, everything is cut to 1,000 characters, and a missing path gives "".
+ */
+export function valueAtPath(data: unknown, path: string): string {
+  let current: unknown = data;
+  for (const key of path.split('.').map((k) => k.trim()).filter(Boolean)) {
+    if (current === null || typeof current !== 'object') return '';
+    current = (current as Record<string, unknown>)[key];
+  }
+  if (current === undefined || current === null) return '';
+  return (typeof current === 'object' ? JSON.stringify(current) : String(current)).slice(0, 1000);
 }
 
 export function interpolate(text: string, vars: Record<string, string>): string {
