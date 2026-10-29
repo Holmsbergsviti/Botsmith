@@ -54,6 +54,9 @@ export const messageNodeSchema = z.object({
   // With buttons the flow waits for a click; without, it continues to `next`.
   buttons: z.array(buttonSchema).max(12).optional(),
   buttonStyle: z.enum(buttonStyles).optional(),
+  // After a tap, the buttons under this message turn into "✓ <choice>", so an old message
+  // can't be tapped again (a fight that's over, an answer already given). For games.
+  oneTap: z.boolean().optional(),
   next: id.optional(),
 });
 

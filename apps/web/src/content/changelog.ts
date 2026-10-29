@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-11-03',
+    title: 'Game buttons can\'t be tapped twice',
+    tag: 'Fixed',
+    items: [
+      'New for message blocks: Buttons work once. After a tap the buttons turn into "✓ the choice", so an old message can\'t be tapped again. Links and Mini App buttons stay',
+      'The game templates use it: tapping Attack on a fight already won no longer pays out again, and a sorting quiz, an accusation or a sign-up can\'t be sent twice. Help buttons keep working',
+      'Crypt of Ashes: no running to camp in the middle of a fight, fleeing gives the room back, and after the dragon you can play again with the same hero',
+    ],
+  },
+  {
     date: '2026-11-02',
     title: 'Roll back a publish, and get data from any API',
     tag: 'New',

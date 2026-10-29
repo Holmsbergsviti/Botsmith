@@ -80,7 +80,8 @@ function monsterNodes(mo: Monster, boss: boolean): FlowNode[] {
     setv(`${p}_4`, 'ebonus', 'set', String(mo.bonus), `${p}_5`),
     setv(`${p}_5`, 'exp', 'set', String(mo.xp), `${p}_6`),
     setv(`${p}_6`, 'egold', 'set', String(mo.gold), `${p}_7`),
-    setv(`${p}_7`, 'isboss', 'set', boss ? '1' : '0', `${p}_intro`),
+    setv(`${p}_7`, 'isboss', 'set', boss ? '1' : '0', `${p}_8`),
+    setv(`${p}_8`, 'fighting', 'set', '1', `${p}_intro`),
     m(`${p}_intro`, mo.intro, undefined, 'fight'),
   ];
 }
@@ -97,7 +98,7 @@ const dungeonFlow: FlowNode[] = [
   start('/new', ['Start a new hero', 'Начать с новым героем'], 'welcome', 'new_cmd'),
   start('/sheet', ['Show my hero', 'Показать моего героя'], 'sheet', 'sheet_cmd'),
   start('/bag', ['Open my backpack', 'Открыть рюкзак'], 'bag', 'bag_cmd'),
-  start('/camp', ['Go to camp', 'Вернуться в лагерь'], 'camp', 'camp_cmd'),
+  start('/camp', ['Go to camp', 'Вернуться в лагерь'], 'to_camp', 'camp_cmd'),
 
   // A hero who already exists is picked up where they left off
   when('boot', 'name', 'exists', '', 'again', 'welcome'),
@@ -121,14 +122,15 @@ const dungeonFlow: FlowNode[] = [
   setv('init4', 'xp', 'set', '0', 'init5'),
   setv('init5', 'lvl', 'set', '1', 'init6'),
   setv('init6', 'room', 'set', '0', 'init7'),
-  setv('init7', 'kills', 'set', '0', 'ask_name'),
+  setv('init7', 'kills', 'set', '0', 'init8'),
+  setv('init8', 'fighting', 'set', '0', 'ask_name'),
   q('ask_name', ["What is your hero's name?", 'Как зовут вашего героя?'], 'name', 'text', 'ready'),
   // The phone's keyboard buttons: they work from anywhere in the game
   m('ready', ['**{{name}} the {{class}}** steps into the Crypt of Ashes. 🕯️\n\nThe buttons under your keyboard work any time: 📜 your sheet, 🎒 your backpack, 🧪 a potion.\n\nPress **⛺ Camp** to begin.', '**{{name}}, {{class}},** входит в Склеп Пепла. 🕯️\n\nКнопки под клавиатурой работают всегда: 📜 лист героя, 🎒 рюкзак, 🧪 зелье.\n\nНажмите **⛺ Лагерь**, чтобы начать.'], [
     { id: 'sheet', label: ['📜 Sheet', '📜 Лист'], next: 'sheet' },
     { id: 'bag', label: ['🎒 Backpack', '🎒 Рюкзак'], next: 'bag' },
     { id: 'quaff', label: ['🧪 Potion', '🧪 Зелье'], next: 'quaff' },
-    { id: 'camp', label: ['⛺ Camp', '⛺ Лагерь'], next: 'camp' },
+    { id: 'camp', label: ['⛺ Camp', '⛺ Лагерь'], next: 'to_camp' },
   ], undefined, { keyboard: true }),
 
   m('sheet', ['📜 **{{name}}** the {{class}}, level {{lvl}}\n❤️ {{hp}}/{{maxhp}}   ⚔️ +{{atk}}\n🪙 {{gold}} gold   ✨ {{xp}} XP\n🧪 {{potions}} potions   ☠️ {{kills}} kills\n🗺️ Room {{room}} of 8', '📜 **{{name}}**, {{class}}, уровень {{lvl}}\n❤️ {{hp}}/{{maxhp}}   ⚔️ +{{atk}}\n🪙 {{gold}} золота   ✨ {{xp}} опыта\n🧪 Зелий: {{potions}}   ☠️ Побед: {{kills}}\n🗺️ Комната {{room}} из 8']),
@@ -138,7 +140,11 @@ const dungeonFlow: FlowNode[] = [
   setv('quaff2', 'hp', 'add', '12', undefined, ['🧪 You drink a potion. ❤️ {{hp}}/{{maxhp}}', '🧪 Вы выпиваете зелье. ❤️ {{hp}}/{{maxhp}}'], { max: '{{maxhp}}' }),
   m('nopotion', ['No potions left. Buy one at camp for 10 🪙.', 'Зелий не осталось. Купите одно в лагере за 10 🪙.']),
 
-  // Camp: rest, shop, go deeper
+  // Camp: rest, shop, go deeper. Not in the middle of a fight, though: running to camp would skip the flee roll
+  when('to_camp', 'fighting', 'equals', '1', 'no_camp', 'camp'),
+  m('no_camp', ["You can't rest in the middle of a fight! Win it or flee.", 'Нельзя отдыхать посреди боя! Победите или бегите.'], undefined, 'fight'),
+  // An old fight message tapped after the fight was won, lost or fled
+  m('no_fight', ['That fight is over.', 'Этот бой уже окончен.'], [{ id: 'camp', label: ['⛺ Camp', '⛺ Лагерь'], next: 'to_camp' }]),
   m('camp', ['⛺ **Camp** · room {{room}} of 8\n❤️ {{hp}}/{{maxhp}}   🪙 {{gold}}   🧪 {{potions}}\n\nThe fire crackles. What now?', '⛺ **Лагерь** · комната {{room}} из 8\n❤️ {{hp}}/{{maxhp}}   🪙 {{gold}}   🧪 {{potions}}\n\nКостёр потрескивает. Что дальше?'], [
     { id: 'go', label: ['🕯️ Go deeper', '🕯️ Идти глубже'], next: 'explore' },
     { id: 'buy', label: ['🧪 Buy a potion · 10 🪙', '🧪 Купить зелье · 10 🪙'], next: 'buy' },
@@ -152,7 +158,8 @@ const dungeonFlow: FlowNode[] = [
   setv('rest', 'hp', 'add', '8', 'camp', ['🛌 You rest by the fire. ❤️ {{hp}}/{{maxhp}}', '🛌 Вы отдыхаете у костра. ❤️ {{hp}}/{{maxhp}}'], { max: '{{maxhp}}' }),
 
   // Going deeper: a random room, or the dragon in the last one
-  setv('explore', 'room', 'add', '1', 'roomcheck', ['🕯️ **Room {{room}}**', '🕯️ **Комната {{room}}**']),
+  when('explore', 'fighting', 'equals', '1', 'no_camp', 'explore2'),
+  setv('explore2', 'room', 'add', '1', 'roomcheck', ['🕯️ **Room {{room}}**', '🕯️ **Комната {{room}}**']),
   when('roomcheck', 'room', 'gt', '7', 'mon_dragon_1', 'enc'),
   // Most rooms hold a monster (which one is a second roll), some a chest, a few a trap
   {
@@ -211,7 +218,8 @@ const dungeonFlow: FlowNode[] = [
     { id: 'potion', label: ['🧪 Potion', '🧪 Зелье'], next: 'fpotion' },
     { id: 'flee', label: ['🏃 Flee', '🏃 Бежать'], next: 'flee' },
   ]),
-  dice('atk', 1, 20, 'roll', null, 'atk2'),
+  when('atk', 'fighting', 'equals', '1', 'atk1', 'no_fight'),
+  dice('atk1', 1, 20, 'roll', null, 'atk2'),
   setv('atk2', 'roll', 'add', '{{atk}}', 'atk3', ['🎲 You swing: **{{roll}}** (to hit, beat {{eac}})', '🎲 Вы бьёте: **{{roll}}** (чтобы попасть, нужно больше {{eac}})']),
   when('atk3', 'roll', 'gt', '{{eac}}', 'hit', 'miss'),
   dice('hit', 1, 6, 'dmg', null, 'hit2'),
@@ -226,17 +234,23 @@ const dungeonFlow: FlowNode[] = [
   setv('ehit3', 'hp', 'subtract', '{{edmg}}', 'alive_p', ['🩸 {{ename}} hits you for **{{edmg}}**. ❤️ {{hp}}/{{maxhp}}', '🩸 {{ename}} бьёт вас на **{{edmg}}**. ❤️ {{hp}}/{{maxhp}}'], { min: 0 }),
   when('alive_p', 'hp', 'gt', '0', 'fight', 'dead'),
   m('emiss', ['{{ename}} misses you!', '{{ename}} промахивается!'], undefined, 'fight'),
-  when('fpotion', 'potions', 'gt', '0', 'fp1', 'fp_none'),
+  when('fpotion', 'fighting', 'equals', '1', 'fpotion2', 'no_fight'),
+  when('fpotion2', 'potions', 'gt', '0', 'fp1', 'fp_none'),
   setv('fp1', 'potions', 'subtract', '1', 'fp2'),
   setv('fp2', 'hp', 'add', '12', 'eturn', ['🧪 You drink a potion. ❤️ {{hp}}/{{maxhp}}', '🧪 Вы выпиваете зелье. ❤️ {{hp}}/{{maxhp}}'], { max: '{{maxhp}}' }),
   m('fp_none', ['No potions!', 'Зелий нет!'], undefined, 'fight'),
-  dice('flee', 1, 20, 'roll', null, 'flee2'),
+  when('flee', 'fighting', 'equals', '1', 'flee1', 'no_fight'),
+  dice('flee1', 1, 20, 'roll', null, 'flee2'),
   when('flee2', 'roll', 'gt', '8', 'fled', 'stuck'),
-  m('fled', ['🏃 You scramble away and reach the camp.', '🏃 Вы удираете и добираетесь до лагеря.'], undefined, 'camp'),
+  // Fleeing gives the room back: the monster is still in it, so running can't skip the way to the dragon
+  setv('fled', 'fighting', 'set', '0', 'fled2'),
+  setv('fled2', 'room', 'subtract', '1', 'fled3', undefined, { min: 0 }),
+  m('fled3', ['🏃 You scramble back to camp. The monster still guards that room.', '🏃 Вы удираете в лагерь. Монстр всё ещё сторожит ту комнату.'], undefined, 'camp'),
   m('stuck', ["You can't get away!", 'Убежать не получается!'], undefined, 'eturn'),
 
   // Winning: rewards, then maybe a level
-  setv('victory', 'kills', 'add', '1', 'vic2'),
+  setv('victory', 'fighting', 'set', '0', 'vic1'),
+  setv('vic1', 'kills', 'add', '1', 'vic2'),
   setv('vic2', 'xp', 'add', '{{exp}}', 'vic3'),
   setv('vic3', 'gold', 'add', '{{egold}}', 'lv1', ['🏆 **{{ename}} defeated!**  +{{exp}} XP, +{{egold}} 🪙', '🏆 **{{ename}} повержен!**  +{{exp}} опыта, +{{egold}} 🪙']),
   ...LEVELS.flatMap((lv, i) => {
@@ -252,14 +266,18 @@ const dungeonFlow: FlowNode[] = [
 
   m('win', ['🐉 **THE ASHEN DRAGON FALLS!**\n\n{{name}} the {{class}} cleared the Crypt of Ashes at level {{lvl}}, with 🪙 {{gold}} and {{kills}} kills. Your name goes in the Hall of Fame! 🏆', '🐉 **ПЕПЕЛЬНЫЙ ДРАКОН ПОВЕРЖЕН!**\n\n{{name}}, {{class}}, прошёл Склеп Пепла на уровне {{lvl}}, с 🪙 {{gold}} и победами: {{kills}}. Ваше имя попадает в Зал славы! 🏆'], undefined, 'hof'),
   form('hof', ['Hall of Fame', 'Зал славы'], ['name', 'class', 'lvl', 'gold', 'kills'], 'hof_notify'),
-  notify('hof_notify', ['🏆 {{name}} ({{class}}, level {{lvl}}) beat the dragon!', '🏆 {{name}} ({{class}}, уровень {{lvl}}) победил дракона!'], 'end'),
+  notify('hof_notify', ['🏆 {{name}} ({{class}}, level {{lvl}}) beat the dragon!', '🏆 {{name}} ({{class}}, уровень {{lvl}}) победил дракона!'], 'win_reset'),
+  // The crypt starts over, so "Continue" doesn't meet the dragon again in room 9
+  setv('win_reset', 'room', 'set', '0', 'end'),
   m('end', ['Thanks for playing! Ready for another run?', 'Спасибо за игру! Готовы к новому прохождению?'], [
+    { id: 'again', label: ['⛺ Play again', '⛺ Играть снова'], next: 'camp' },
     { id: 'new', label: ['🆕 New hero', '🆕 Новый герой'], next: 'welcome' },
     { id: 'app', label: ['📱 Hall of Fame', '📱 Зал славы'], app: true },
   ]),
 
   // Falling: the crypt keeps the gold, the hero wakes up at camp
-  setv('dead', 'gold', 'set', '0', 'dead2'),
+  setv('dead', 'fighting', 'set', '0', 'dead1'),
+  setv('dead1', 'gold', 'set', '0', 'dead2'),
   setv('dead2', 'hp', 'set', '{{maxhp}}', 'dead_msg'),
   m('dead_msg', ['💀 **You fall…**\n\nThe crypt keeps your gold, but your friends drag you back to camp. You wake up with full health.', '💀 **Вы падаете…**\n\nСклеп забирает ваше золото, но друзья оттаскивают вас в лагерь. Вы приходите в себя со здоровьем на максимуме.'], [
     { id: 'camp', label: ['⛺ Back to camp', '⛺ В лагерь'], next: 'camp' },

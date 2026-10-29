@@ -124,6 +124,17 @@ export default function Inspector({ block, blocks, onChange, onDelete }: Props) 
                 )}
               </p>
             )}
+            {block.buttonStyle !== 'keyboard' && !!block.buttons?.length && (
+              <label className="flex items-start gap-2 text-xs text-gray-600">
+                <input
+                  type="checkbox"
+                  checked={!!block.oneTap}
+                  onChange={(e) => onChange({ ...block, oneTap: e.target.checked || undefined })}
+                  className="mt-0.5"
+                />
+                <span>{t('Buttons work once: after a tap they show "✓ the choice", so old messages can\'t be tapped again. Good for games and one-time answers.')}</span>
+              </label>
+            )}
             <SortableList
               className="space-y-2"
               items={block.buttons ?? []}

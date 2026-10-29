@@ -94,7 +94,7 @@ describe('playing the games', () => {
   describe('the dungeon RPG', () => {
     const flow = () => flowOf('dungeon_rpg');
     const hero = { name: 'Rhea', class: '⚔️ Warrior', hp: '30', maxhp: '30', atk: '3', gold: '5', potions: '2', xp: '0', lvl: '1', room: '0', kills: '0' };
-    const goblin = { ename: '👺 Goblin', ehp: '8', eac: '8', ebonus: '0', exp: '10', egold: '4', isboss: '0' };
+    const goblin = { ename: '👺 Goblin', ehp: '8', eac: '8', ebonus: '0', exp: '10', egold: '4', isboss: '0', fighting: '1' };
 
     it('creates a hero: class, stats, a name, and the keyboard buttons', () => {
       const run = play(flow(), [['welcome', 'mage'], 'Ilyra']);
@@ -174,7 +174,7 @@ describe('playing the games', () => {
     it('meets the dragon in the last room, and the Hall of Fame takes the winner', () => {
       const dragon = press(flow(), { ...hero, room: '7' }, ['camp', 'go']);
       expect(dragon.vars).toMatchObject({ room: '8', ename: '🐉 Ashen Dragon', ehp: '45', isboss: '1' });
-      const win = press(flow(), { ...hero, ename: '🐉 Ashen Dragon', ehp: '1', eac: '12', ebonus: '3', exp: '120', egold: '100', isboss: '1', room: '8' }, ['fight', 'attack'], rolls(0.95, 0.5));
+      const win = press(flow(), { ...hero, ename: '🐉 Ashen Dragon', ehp: '1', eac: '12', ebonus: '3', exp: '120', egold: '100', isboss: '1', room: '8', fighting: '1' }, ['fight', 'attack'], rolls(0.95, 0.5));
       expect(win.said).toContain('THE ASHEN DRAGON FALLS');
       expect(win.actions).toContainEqual({ type: 'submit', formName: 'Hall of Fame', data: expect.objectContaining({ name: 'Rhea', class: '⚔️ Warrior' }) });
     });
@@ -183,6 +183,35 @@ describe('playing the games', () => {
       expect(press(flow(), hero, ['trap', 'dodge'], rolls(0)).vars.hp).toBe('24');
       expect(press(flow(), hero, ['trap', 'dodge'], rolls(0.99)).vars.hp).toBe('30');
       expect(Number(press(flow(), { ...hero, gold: '0' }, '/camp').vars.gold)).toBe(0);
+    });
+
+    it('an old Attack after the fight is over pays nothing', () => {
+      const won = press(flow(), { ...hero, ...goblin, ehp: '1' }, ['fight', 'attack'], rolls(0.95, 0.5));
+      expect(won.vars).toMatchObject({ fighting: '0', xp: '10', kills: '1' });
+      const again = press(flow(), won.vars, ['fight', 'attack'], rolls(0.95, 0.5));
+      expect(again.said).toContain('That fight is over.');
+      expect(again.vars).toMatchObject({ xp: '10', kills: '1', gold: '9' });
+    });
+
+    it("can't run to camp or deeper in the middle of a fight", () => {
+      for (const move of ['/camp', '⛺ Camp', ['camp', 'go']] as Move[]) {
+        const run = press(flow(), { ...hero, ...goblin, room: '3' }, move);
+        expect(run.said).toContain("You can't rest in the middle of a fight! Win it or flee.");
+        expect(run.vars.room).toBe('3');
+        expect(run.nodeId).toBe('fight');
+      }
+    });
+
+    it('fleeing gives the room back, so the dragon is still eight rooms away', () => {
+      const run = press(flow(), { ...hero, ...goblin, room: '3' }, ['fight', 'flee'], rolls(0.99));
+      expect(run.vars).toMatchObject({ room: '2', fighting: '0' });
+      expect(run.said).toContain('The monster still guards that room.');
+    });
+
+    it('starts the crypt over after the dragon, with the same hero', () => {
+      const win = press(flow(), { ...hero, ename: '🐉 Ashen Dragon', ehp: '1', eac: '12', ebonus: '3', exp: '120', egold: '100', isboss: '1', room: '8', fighting: '1' }, ['fight', 'attack'], rolls(0.95, 0.5));
+      expect(win.vars.room).toBe('0');
+      expect(press(flow(), win.vars, ['end', 'again']).said).toContain('room 0 of 8');
     });
   });
 

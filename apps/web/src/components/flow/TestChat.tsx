@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RotateCcw, Send } from 'lucide-react';
-import { LIST_DEFAULTS, MAX_ITEMS, cleanText, newSession, renderList, step, type Action, type Flow, type FlowEvent, type OutButton, type Session } from '@hob/flow';
+import { LIST_DEFAULTS, MAX_ITEMS, TAPPED_DATA, cleanText, newSession, renderList, step, type Action, type Flow, type FlowEvent, type OutButton, type Session } from '@hob/flow';
 import { useT, type TFn } from '../../i18n';
 import { flowsApi } from '../../lib/api';
 import { linkTarget, splitLinks } from './links';
@@ -20,7 +20,7 @@ type ListRef = { nodeId: string; list: string; title?: string; emptyText?: strin
 type Bubble =
   | { from: 'user'; text: string }
   | { from: 'list'; ref: ListRef }
-  | { from: 'bot'; text: string; rich?: boolean; imageUrl?: string; buttons?: OutButton[]; inline: boolean }
+  | { from: 'bot'; text: string; rich?: boolean; imageUrl?: string; buttons?: OutButton[]; inline: boolean; oneTap?: boolean }
   | { from: 'system'; text: string };
 
 interface Props {
@@ -186,7 +186,18 @@ export default function TestChat({ flow, onActiveChange, hideTitle, botId }: Pro
     else note(t('The browser blocked this link, so it cannot be followed here. It will work on the bot in Telegram.'));
   };
 
-  const press = (b: OutButton) => {
+  const press = (b: OutButton, bubble?: number) => {
+    // The ✓ a one-tap message is left with does nothing, as in Telegram
+    if (b.data === TAPPED_DATA) return;
+    if (bubble !== undefined && b.data) {
+      setBubbles((all) =>
+        all.map((m, i) =>
+          i === bubble && m.from === 'bot' && m.oneTap
+            ? { ...m, buttons: [{ label: `✓ ${b.label}`, data: TAPPED_DATA }, ...(m.buttons ?? []).filter((x) => !x.data)] }
+            : m,
+        ),
+      );
+    }
     if (b.ownApp) {
       setBubbles((all) => [...all, { from: 'system', text: t("This opens your Mini App inside Telegram once the bot is published.") }]);
       return;
@@ -269,7 +280,7 @@ export default function TestChat({ flow, onActiveChange, hideTitle, botId }: Pro
                 b.buttons?.map((btn, j) => (
                   <button
                     key={j}
-                    onClick={() => press(btn)}
+                    onClick={() => press(btn, i)}
                     className="w-full rounded-lg bg-white/80 hover:bg-white px-3 py-1.5 text-sm text-sky-700 font-medium shadow-sm"
                   >
                     {btn.ownApp ? '📱 ' : btn.url ? (btn.app ? '📱 ' : '🔗 ') : ''}
@@ -345,7 +356,7 @@ function render(action: Action, setKeyboard: (k: OutButton[]) => void, t: TFn): 
     case 'send':
       if (action.keyboard === 'reply') setKeyboard((action.buttons ?? []).filter((b) => !b.url || b.app || b.ownApp));
       return [
-        { from: 'bot', text: action.text, rich: action.rich, imageUrl: action.imageUrl, buttons: action.buttons, inline: action.keyboard !== 'reply' },
+        { from: 'bot', text: action.text, rich: action.rich, imageUrl: action.imageUrl, buttons: action.buttons, inline: action.keyboard !== 'reply', oneTap: action.oneTap },
       ];
     case 'invoice':
       return [

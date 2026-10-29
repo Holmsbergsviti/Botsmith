@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { FastifyPluginAsync } from 'fastify';
-import { allBlocks, type FlowEvent } from '@hob/flow';
+import { allBlocks, isOneTap, TAPPED_DATA, type FlowEvent } from '@hob/flow';
 import type { Plan } from '@hob/db';
 import { activeSince, canServeNewPerson, planInfo } from '../lib/plans.js';
 import { sendMessage, answerCallbackQuery, answerPreCheckoutQuery, botApi } from '../lib/telegram.js';
@@ -15,6 +15,7 @@ import { recordMembershipPayment } from '../lib/memberships.js';
 import { answerInline } from '../lib/inline.js';
 import { joinGiveaway } from '../lib/giveaways.js';
 import { claimUpdate } from '../lib/updates.js';
+import { claimOneTap, type InlineButton } from '../lib/oneTap.js';
 import { handleGroupMessage, handleJoinRequest, passCaptcha, type GroupMessage } from '../lib/groups.js';
 
 interface TelegramFrom {
@@ -31,6 +32,7 @@ interface TelegramMessage {
   from?: TelegramFrom;
   chat: { id: number; type?: string };
   text?: string;
+  reply_markup?: { inline_keyboard?: InlineButton[][] };
   successful_payment?: {
     currency: string;
     total_amount: number;
@@ -386,6 +388,18 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
               cb.message?.message_id,
             );
             await answerCallbackQuery(rawToken, cb.id, notice);
+            return;
+          }
+
+          // The ✓ left on a one-tap message after its tap
+          const alreadyChosen = from.language_code?.startsWith('ru') ? 'Уже выбрано ✓' : 'Already chosen ✓';
+          if (data === TAPPED_DATA) {
+            await answerCallbackQuery(rawToken, cb.id, alreadyChosen);
+            return;
+          }
+          // A one-tap message works once: a second tap of the same message is ignored
+          if (flow && chatId && cb.message && isOneTap(flow, data) && !(await claimOneTap(rawToken, chatId, cb.message, data))) {
+            await answerCallbackQuery(rawToken, cb.id, alreadyChosen);
             return;
           }
 
