@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME_PAGE, allBlocks, appPages, appSchema, flowSchema } from '@hob/flow';
+import { HOME_PAGE, allBlocks, appPages, appSchema, flowSchema, flowWarnings } from '@hob/flow';
 import { FLOW_TEMPLATES } from './templates';
 import { APP_TEMPLATES } from '../miniapp/appBlocks';
 import { BUNDLES } from '../../content/bundles';
@@ -16,6 +16,11 @@ describe('templates', () => {
   it('are valid flows and apps', () => {
     for (const t of FLOW_TEMPLATES) expect(flowSchema.safeParse({ version: 1, nodes: t.nodes }).success, t.id).toBe(true);
     for (const t of APP_TEMPLATES) expect(appSchema.safeParse(t.app).success, t.id).toBe(true);
+  });
+
+  it('have no dead buttons, endless loops or blocks nobody reaches', () => {
+    const found = FLOW_TEMPLATES.flatMap((tpl) => flowWarnings(flowSchema.parse({ version: 1, nodes: tpl.nodes })).map((w) => `${tpl.id}: ${JSON.stringify(w)}`));
+    expect(found).toEqual([]);
   });
 
   it('bundles have unique ids and are valid on both sides', () => {
