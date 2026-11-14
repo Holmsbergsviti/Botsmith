@@ -38,7 +38,7 @@ import {
   ListOrdered,
   Network,
 } from 'lucide-react';
-import { flowSchema, type Flow, type FlowNode, type NodeType } from '@hob/flow';
+import { flowSchema, flowWarnings, type Flow, type FlowNode, type FlowWarning, type NodeType } from '@hob/flow';
 import { botsApi, commandsApi, flowsApi } from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
@@ -64,13 +64,25 @@ import { isTyping, useHistory, type UpdateOptions } from '../lib/useHistory';
 import Sheet from '../components/mobile/Sheet';
 import MoreMenu from '../components/mobile/MoreMenu';
 import PickerGrid from '../components/mobile/PickerGrid';
-import { useT } from '../i18n';
+import { useT, type TFn } from '../i18n';
 
 const DRAG_TYPE = 'application/x-botsmith-block';
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 const MOD = IS_MAC ? '⌘' : 'Ctrl';
 
 const nodeTypes = { block: BlockNode };
+
+/** What a flow warning means, in words, and how to fix it */
+function warningText(w: FlowWarning, t: TFn): string {
+  switch (w.kind) {
+    case 'deadButton':
+      return t('The button "{button}" leads nowhere yet. Draw an arrow from it to the next block.', { button: w.button });
+    case 'loop':
+      return t('These blocks go round in a circle without waiting for the person, so the bot stops partway. Add a button or a question to the circle.');
+    case 'unreachable':
+      return t("Nothing leads to this block, so nobody will see it. Connect it with an arrow, or delete it.");
+  }
+}
 
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
@@ -371,6 +383,16 @@ function FlowEditor() {
   );
   const problem = validation && !validation.success ? validation.error.issues[0] : null;
   const validFlow: Flow | null = validation?.success ? validation.data : null;
+  // Allowed, but almost always a mistake: shown one at a time, with the blocks selected
+  const warnings = useMemo(() => (validFlow ? flowWarnings(validFlow) : []), [validFlow]);
+  const [warningAt, setWarningAt] = useState(0);
+  const showWarning = () => {
+    const w = warnings[warningAt % warnings.length];
+    if (!w) return;
+    setWarningAt((i) => i + 1);
+    selectOnly(w.kind === 'loop' ? w.nodeIds : [w.nodeId]);
+    toast(warningText(w, t), 'info');
+  };
 
   const applyTemplate = (template: FlowTemplate) => {
     update(() => layout(localizeNodes(template.nodes, t)));
@@ -638,6 +660,17 @@ function FlowEditor() {
               onClick={() => toast(tMessage(problem.message), 'error')}
             >
               <AlertTriangle className="w-5 h-5" />
+            </button>
+          )}
+          {!problem && warnings.length > 0 && (
+            <button
+              onClick={showWarning}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs text-amber-700 bg-amber-50 hover:bg-amber-100 whitespace-nowrap"
+              title={t('Things to check before you publish. Tap to see the next one.')}
+            >
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">{t('{count} to check', { count: warnings.length })}</span>
+              <span className="sm:hidden">{warnings.length}</span>
             </button>
           )}
           <EditorHelp kind="flow" />

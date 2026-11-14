@@ -129,6 +129,13 @@ const ru: Record<string, string> = {
   Buttons: 'Кнопки',
   'Under the message': 'Под сообщением',
   'As keyboard': 'Клавиатурой',
+  'Things to check before you publish. Tap to see the next one.': 'Что стоит проверить перед публикацией. Нажмите, чтобы увидеть следующее.',
+  '{count} to check': 'Проверить: {count}',
+  'The button "{button}" leads nowhere yet. Draw an arrow from it to the next block.': 'Кнопка «{button}» пока никуда не ведёт. Проведите от неё стрелку к следующему блоку.',
+  'These blocks go round in a circle without waiting for the person, so the bot stops partway. Add a button or a question to the circle.': 'Эти блоки ходят по кругу, не дожидаясь человека, поэтому бот останавливается на полпути. Добавьте в круг кнопку или вопрос.',
+  "Nothing leads to this block, so nobody will see it. Connect it with an arrow, or delete it.": 'К этому блоку ничего не ведёт, поэтому его никто не увидит. Соедините его стрелкой или удалите.',
+  'Buttons work once: after a tap they show "✓ the choice", so old messages can\'t be tapped again. Good for games and one-time answers.':
+    'Кнопки срабатывают один раз: после нажатия вместо них видно «✓ выбор», и старое сообщение нельзя нажать снова. Подходит для игр и однократных ответов.',
   "Keyboard buttons replace the phone keyboard and stay there, like an app menu. Plain links can't go on the keyboard, so use \"Open inside Telegram\" for links.": 'Кнопки клавиатуры заменяют клавиатуру телефона и остаются на месте, как меню приложения. Обычные ссылки на клавиатуру не ставятся, поэтому для ссылок включите «Открывать внутри Telegram».',
   'Remove button': 'Удалить кнопку',
   'Open inside Telegram (Mini App)': 'Открывать внутри Telegram (мини-приложение)',

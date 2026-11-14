@@ -1,6 +1,5 @@
 import type { FastifyInstance } from 'fastify';
 import { isPublicHttpsUrl, resolvesToPublicAddress } from './netSafety.js';
-import { Prisma } from '@hob/db';
 import { flowSchema, newSession, step, stripRich, type Action, type Flow, type FlowEvent, type Session } from '@hob/flow';
 import { botApi, sendFlowMessage, sendInvoice } from './telegram.js';
 import { sendMembershipOffer } from './memberships.js';
@@ -9,6 +8,7 @@ import { resolveOwnApp } from './ownApp.js';
 import { addItem, sendList } from './lists.js';
 import { PAYMENTS_OFF_TEXT, noteBlockedSale, ownerCanSell } from './billing.js';
 import { performRequest } from './apiRequest.js';
+import { claimStep, saveClaimed } from './sessionClaim.js';
 
 interface RunContext {
   botId: string;
@@ -102,13 +102,14 @@ export async function runFlow(
   ctx: RunContext,
   event: FlowEvent,
 ): Promise<boolean> {
-  const row = await fastify.prisma.session.findUnique({ where: { botUserId: ctx.botUserId } });
-  const session: Session = row
-    ? { nodeId: row.nodeId, vars: { ...(row.vars as Record<string, string>), ...ctx.profile } }
-    : newSession(ctx.profile);
-
-  let result = step(flow, session, event);
-  if (!result.handled) return false;
+  const claimed = await claimStep(fastify.prisma.session, { botId: ctx.botId, botUserId: ctx.botUserId }, (saved) => {
+    const session: Session = saved ? { nodeId: saved.nodeId, vars: { ...saved.vars, ...ctx.profile } } : newSession(ctx.profile);
+    const stepped = step(flow, session, event);
+    return stepped.handled ? stepped : null;
+  });
+  if (!claimed) return false;
+  let result = claimed.result;
+  const claimedSession = JSON.stringify(result.session);
   const visited = new Set(result.visited ?? []);
 
   const owner: OwnerContact = {
@@ -247,12 +248,8 @@ export async function runFlow(
 
   await recordVisits(fastify, ctx.botId, [...visited]);
 
-  const vars = result.session.vars as Prisma.InputJsonObject;
-  await fastify.prisma.session.upsert({
-    where: { botUserId: ctx.botUserId },
-    create: { botId: ctx.botId, botUserId: ctx.botUserId, nodeId: result.session.nodeId, vars },
-    update: { nodeId: result.session.nodeId, vars },
-  });
+  // A tag, an API answer or a Must-join check changed the session after the claim
+  if (JSON.stringify(result.session) !== claimedSession) await saveClaimed(fastify.prisma.session, ctx.botUserId, claimed.stamp, result.session);
   return true;
 }
 

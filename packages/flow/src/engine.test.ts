@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { commandMenu, flowSchema, type Flow } from './schema';
-import { newSession, step, callbackData, paymentPayload, type Action, type Session } from './engine';
+import { newSession, step, callbackData, isOneTap, paymentPayload, type Action, type Session } from './engine';
 
 const flow: Flow = flowSchema.parse({
   version: 1,
@@ -525,6 +525,33 @@ describe('analytics', () => {
       const second = step(sheet, first.session, { kind: 'callback', data: callbackData('ask', 'h') });
       expect(texts(second)).toEqual(['HP 8']);
       expect(second.session.vars.hp).toBe('8');
+    });
+  });
+
+  describe('one-tap buttons', () => {
+    const game = flowSchema.parse({
+      version: 1,
+      nodes: [
+        { id: 'start', type: 'start', trigger: '/start', next: 'fight' },
+        { id: 'fight', type: 'message', text: 'Goblin!', oneTap: true, buttons: [{ id: 'hit', label: 'Attack', next: 'win' }, { id: 'tips', label: 'Tips', url: 'https://example.com' }] },
+        { id: 'win', type: 'message', text: 'You win' },
+        { id: 'menu', type: 'message', text: 'Menu', buttons: [{ id: 'a', label: 'A', next: 'win' }] },
+        { id: 'keys', type: 'message', text: 'Keys', oneTap: true, buttonStyle: 'keyboard', buttons: [{ id: 'k', label: 'K', next: 'win' }] },
+      ],
+    });
+
+    it('are marked on the message they are sent with', () => {
+      const send = step(game, newSession(), { kind: 'text', text: '/start' }).actions[0];
+      expect(send?.type === 'send' && send.oneTap).toBe(true);
+    });
+
+    it('are told apart from buttons that keep working', () => {
+      expect(isOneTap(game, callbackData('fight', 'hit'))).toBe(true);
+      expect(isOneTap(game, callbackData('fight', 'nope'))).toBe(false);
+      expect(isOneTap(game, callbackData('menu', 'a'))).toBe(false);
+      // Keyboard buttons send text and stay on the phone, so they can't be one-tap
+      expect(isOneTap(game, callbackData('keys', 'k'))).toBe(false);
+      expect(isOneTap(game, 'q:fight:hit')).toBe(false);
     });
   });
 });

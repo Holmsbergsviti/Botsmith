@@ -43,6 +43,8 @@ export type Action =
       buttons?: OutButton[];
       /** How to show `buttons`: under the message, or as the phone keyboard */
       keyboard?: 'inline' | 'reply';
+      /** The buttons work once: after a tap they turn into "✓ <choice>" */
+      oneTap?: boolean;
     }
   | { type: 'invoice'; title: string; description: string; amount: number; currency: string; payload: string }
   | { type: 'submit'; formName: string; data: Record<string, string> }
@@ -94,6 +96,17 @@ export const membershipPayload = (nodeId: string) => `m:${nodeId}`;
 export const joinedData = (nodeId: string) => `j:${nodeId}`;
 export const quizData = (nodeId: string, optionId: string) => `q:${nodeId}:${optionId}`;
 export const languageData = (nodeId: string, code: string) => `l:${nodeId}:${code}`;
+
+/** Data of the stand-in button a one-tap message is left with after its tap: it does nothing */
+export const TAPPED_DATA = 'x';
+
+/** Whether `data` is a button of a one-tap message (see messageNodeSchema), whose buttons work once */
+export function isOneTap(flow: Flow, data: string): boolean {
+  const [tag, nodeId, buttonId] = data.split(':');
+  if (tag !== 'b' || !nodeId) return false;
+  const node = flow.nodes.find((n) => n.id === nodeId);
+  return node?.type === 'message' && !!node.oneTap && node.buttonStyle !== 'keyboard' && !!node.buttons?.some((b) => b.id === buttonId);
+}
 
 type Translate = (text: string, translations?: Record<string, string>) => string;
 
@@ -297,6 +310,7 @@ function advance(
               )
             : undefined,
           keyboard: buttons.length ? (reply ? 'reply' : 'inline') : undefined,
+          oneTap: (node.oneTap && !reply) || undefined,
         });
         if (buttons.some((b) => !b.url && !b.openOwnApp)) return node.id;
         id = node.next;

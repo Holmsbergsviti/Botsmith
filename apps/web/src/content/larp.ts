@@ -172,6 +172,49 @@ export interface LarpApp extends LarpTemplate {
   app: MiniApp;
 }
 
+// Old buttons keep working in Telegram, so without care a hero could tap the Attack of a fight already won
+// for more gold, or send the same answer twice. Games played in the chat make every choice one-tap (see
+// oneTap in @hob/flow). Real-world event bots keep their menus, so people can scroll up and tap Rules again,
+// and only make one-tap the choices that send something (a sign-up, a note to the game masters). Help menus
+// always keep working.
+const PLAYED_IN_CHAT = new Set(['dungeon_rpg', 'house_cup', 'murder_mystery', 'treasure_hunt', 'quest_board', 'character_creator']);
+
+/** Whether going on from `id` sends a form or a note to the owner before the next stop */
+function sends(byId: Map<string, FlowNode>, id: string | undefined, seen = new Set<string>()): boolean {
+  const node = id ? byId.get(id) : undefined;
+  if (!node || seen.has(node.id)) return false;
+  seen.add(node.id);
+  switch (node.type) {
+    case 'form':
+    case 'notify':
+      return true;
+    case 'condition':
+      return sends(byId, node.next, seen) || sends(byId, node.elseNext, seen);
+    case 'random':
+      return node.branches.some((b) => sends(byId, b.next, seen));
+    case 'message':
+      return !node.buttons?.some((b) => !b.url && !b.openOwnApp) && sends(byId, node.next, seen);
+    case 'start':
+    case 'setvar':
+    case 'dice':
+    case 'tag':
+    case 'listAdd':
+      return sends(byId, node.next, seen);
+    default:
+      return false;
+  }
+}
+
+export function withOneTap(id: string, flow: FlowNode[]): FlowNode[] {
+  const byId = new Map(flow.map((n) => [n.id, n]));
+  return flow.map((node) => {
+    if (node.type !== 'message' || node.buttonStyle === 'keyboard' || node.id === 'help') return node;
+    const choices = node.buttons?.filter((b) => !b.url && !b.openOwnApp) ?? [];
+    if (!choices.length) return node;
+    return PLAYED_IN_CHAT.has(id) || choices.some((b) => sends(byId, b.next)) ? { ...node, oneTap: true } : node;
+  });
+}
+
 /** Chat and Mini App together, for the "Chat + app" templates (and, taken apart, the chat-only and app-only ones) */
 export const LARP_BUNDLES: LarpBundle[] = LARPS.map((l) => ({
   id: l.id,
@@ -179,7 +222,7 @@ export const LARP_BUNDLES: LarpBundle[] = LARPS.map((l) => ({
   emoji: l.emoji,
   category: LARP_CATEGORY,
   description: t(l.description),
-  flow: l.flow,
+  flow: withOneTap(l.id, l.flow),
   app: l.app(true),
 }));
 
